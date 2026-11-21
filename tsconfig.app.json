@@ -28,6 +28,6 @@
   "include": [
     "src",
     "shared",
-    "server/**/*.test.ts"
+    "tests"
   ]
 }

@@ -17,7 +17,7 @@ export default defineConfig({
     // Node par defaut ; les tests qui rendent l'interface le disent en tete de fichier
     // (`@vitest-environment jsdom`), comme dans Comptes.
     environment: 'node',
-    setupFiles: ['src/test/setup.ts'],
+    setupFiles: ['tests/support/setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**', 'shared/**', 'server/**'],
@@ -27,8 +27,6 @@ export default defineConfig({
         'src/fx/sprites.ts',
         'src/main.tsx',
         'server/index.mjs',
-        'src/test/**',
-        'src/conops/**',
         '**/*.test.*',
         '**/*.d.ts',
       ],

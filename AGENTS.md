@@ -8,9 +8,10 @@ dépendance. Ce n'est pas une application Next.js.
 - `src/` contient l'interface, les écrans, les composants et l'état client.
 - `shared/` contient les opérations appliquées à l'identique par le client et le serveur.
 - `server/` contient la persistance JSON et l'API.
-- `src/conops/` contient les scénarios métier de bout en bout sous jsdom.
+- `tests/` regroupe les tests du client, du serveur et du code partagé.
+- `tests/conops/` contient les scénarios métier de bout en bout sous jsdom.
 - `scripts/` contient l'état initial, les opérations rejouables et les outils d'import.
-- `fixtures/` contient les états figés utilisés par les tests de migration.
+- `tests/fixtures/` contient les états figés utilisés par les tests de migration.
 
 Lire `README.md` avant toute modification qui touche le comportement métier, les données,
 le déploiement ou l'habillage.
@@ -43,9 +44,9 @@ npm test
 
 `npm test` lance Vitest avec couverture et exige au moins 80 % pour les lignes, fonctions,
 branches et instructions. Si le changement concerne l'interface, les scénarios concernés
-dans `src/conops/` doivent être exécutés ou ajoutés. Si le changement concerne l'API, la
-persistance, la migration ou les opérations, vérifier aussi les tests de `server/`, `shared/`
-et `src/store/` concernés.
+dans `tests/conops/` doivent être exécutés ou ajoutés. Si le changement concerne l'API, la
+persistance, la migration ou les opérations, vérifier aussi les tests de `tests/server/`,
+`tests/shared/` et `tests/client/store/` concernés.
 
 Ne jamais déclarer une tâche terminée sans indiquer les commandes de vérification exécutées
 et leurs résultats. Ne pas masquer un test échoué en réduisant un seuil ou en excluant du code
