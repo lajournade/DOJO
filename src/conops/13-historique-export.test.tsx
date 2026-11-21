@@ -40,7 +40,7 @@ describe("l'historique et l'export", () => {
     expect(t).toContain('Traction');
     expect(t).toContain('0 kg');
     expect(t).toContain('—'); // la serie vide des dips
-    expect(t).toContain('sér.reps');
+    expect(t).toContain('sér.valeur');
   });
 
   it("deplie et replie une seance d'un appui, et la supprime d'un appui long", async () => {
@@ -93,8 +93,8 @@ describe("l'historique et l'export", () => {
     const res = await fetch(lien.getAttribute('href') as string);
     const csv = await res.text();
     const lignes = csv.split('\r\n');
-    expect(lignes[0]).toBe('Utilisateur;Programme;Date;Exercice;Série;Répétitions;Charge (kg);RIR');
-    expect(lignes[1]).toBe('Ludo;P1-A;01/09/2026;Squat barre;1;8;60;');
+    expect(lignes[0]).toBe('Utilisateur;Programme;Date;Exercice;Série;Répétitions;Durée (s);Charge (kg);RIR');
+    expect(lignes[1]).toBe('Ludo;P1-A;01/09/2026;Squat barre;1;8;;60;');
     expect(lignes).toHaveLength(8); // 6 series, une ligne vide finale
   });
 

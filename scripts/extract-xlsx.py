@@ -154,7 +154,7 @@ def build_logs(rows):
                 "sessionId": None,
                 "date": day,
                 "startedAt": None,
-                "endedAt": None,
+                "endedAt": day,
                 "entries": [],
             }
         log["entries"].append(
@@ -216,7 +216,6 @@ def main():
         "exercises": catalogue,
         "programs": [program],
         "logs": logs,
-        "liveSession": None,
     }
     OUT.write_text(json.dumps(seed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     sets = sum(len(l["entries"]) for l in logs)

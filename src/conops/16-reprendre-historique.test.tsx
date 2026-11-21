@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { currentSession } from '../../shared/ops.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../test/serveur';
 import { demarrerAppareil, type Appareil } from '../test/appareil';
@@ -41,9 +42,9 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('Compléter la séance');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
-    expect(state.liveSessions['u-1'].entries).toHaveLength(2);
-    expect(state.logs[0].entries).toHaveLength(1);
-    expect(state.logs[0].plan![0].sets).toBe(1);
+    expect(currentSession(state, 'u-1')!.entries).toHaveLength(2);
+    expect(state.logs[0].entries).toHaveLength(2);
+    expect(state.logs[0].plan![0].sets).toBe(2);
   });
 
   it('ajoute un exercice puis clôture en remplaçant le journal', async () => {
@@ -56,7 +57,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
-    expect(state.liveSessions).toEqual({});
+    expect(state.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({ id: log.id, startedAt: log.startedAt });
     expect(state.logs[0].entries).toHaveLength(3);
@@ -74,7 +75,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('choisis ton combat');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
-    expect(state.liveSessions).toEqual({});
+    expect(state.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(state.logs[0].entries).toHaveLength(3);
   });
 });

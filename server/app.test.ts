@@ -111,11 +111,11 @@ describe("l'API", () => {
     const octets = Buffer.from(await res.arrayBuffer());
     expect([...octets.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lignes = octets.toString('utf8').slice(1).split('\r\n');
-    expect(lignes[0]).toBe('Utilisateur;Programme;Date;Exercice;Série;Répétitions;Charge (kg);RIR');
-    expect(lignes[1]).toBe('Ludo;P1-A;11/09/2026;Squat barre;1;8;60;');
-    expect(lignes[2]).toBe('Ludo;P1-A;11/09/2026;Squat barre;2;8;102,5;2');
-    expect(lignes[3]).toBe('Ludo;P1-A;11/09/2026;Dips;1;;;');
-    expect(lignes[4]).toBe('Lisa;P1-B;12/09/2026;"Traction; ""lestée""";1;10;0;1');
+    expect(lignes[0]).toBe('Utilisateur;Programme;Date;Exercice;Série;Répétitions;Durée (s);Charge (kg);RIR');
+    expect(lignes[1]).toBe('Ludo;P1-A;11/09/2026;Squat barre;1;8;;60;');
+    expect(lignes[2]).toBe('Ludo;P1-A;11/09/2026;Squat barre;2;8;;102,5;2');
+    expect(lignes[3]).toBe('Ludo;P1-A;11/09/2026;Dips;1;;;;');
+    expect(lignes[4]).toBe('Lisa;P1-B;12/09/2026;"Traction; ""lestée""";1;10;;0;1');
     expect(lignes.at(-1)).toBe('');
 
     const lisa = await (await fetch(`${base}/api/export.csv?user=u-2`)).text();
@@ -123,8 +123,8 @@ describe("l'API", () => {
   });
 
   it('nomme un joueur disparu par son identifiant', () => {
-    const csv = toCsv({ users: [], logs: [journal({ date: '2026-01-02', user: 'u-x', series: [serie('dips', 1, 0, 5)] })] }, null);
-    expect(csv).toContain('u-x;P1-A;02/01/2026;Dips;1;5;0;');
+    const csv = toCsv({ users: [], exercises: [], logs: [journal({ date: '2026-01-02', user: 'u-x', series: [serie('dips', 1, 0, 5)] })] }, null);
+    expect(csv).toContain('u-x;P1-A;02/01/2026;Dips;1;5;;0;');
   });
 
   it('repond 404 aux routes inconnues de l\'API et 405 aux methodes hors GET/HEAD', async () => {
@@ -181,4 +181,15 @@ describe("l'application compilee", () => {
     expect(res.status).toBe(200);
     expect(res.body).toBe('<h1>dojo</h1>');
   });
+});
+
+it('exclut du CSV les journaux encore ouverts', () => {
+  const entry = serie('dips', 1, 20, 8);
+  const state = etat({ logs: [
+    journal({ id: 'closed', date: '2026-09-01', series: [entry] }),
+    journal({ id: 'open', date: '2026-09-02', series: [entry], endedAt: null }),
+  ] });
+  const csv = toCsv(state, 'u-1');
+  expect(csv).toContain('01/09/2026');
+  expect(csv).not.toContain('02/09/2026');
 });

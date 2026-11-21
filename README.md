@@ -84,6 +84,27 @@ Un fichier antérieur aux profils est converti au premier démarrage : tout ce q
 revient à un joueur nommé *Joueur 1*, les programmes rejoignent la famille *hypertrophie*, et
 le fichier d'origine est archivé sous `sport-v1-<date>.json` avant la moindre écriture.
 
+Le journal `logs` contient toutes les séances dès leur démarrage. La séance en cours est
+le dernier journal du joueur dont `endedAt` est nul (tri par `date`, puis `startedAt`).
+`cursor` conserve la position exercice/série et `resumedAt` marque une réouverture.
+La clôture renseigne `endedAt` en place, sans copier ni déplacer le journal ; le curseur
+et la date de reprise sont conservés. L'historique, les suggestions de progression et
+le CSV ne lisent que les journaux terminés. Une séance vide clôturée est supprimée.
+Abandonner une nouvelle séance la supprime ; quitter une reprise la clôture en conservant
+ses saisies, comme l'indique la confirmation dans l'arène.
+
+Les anciens `liveSessions` sont intégrés au journal au chargement, en privilégiant la
+séance ouverte lorsqu'une reprise et son ancien journal partagent le même identifiant.
+Les journaux anciens sans heure de fin reçoivent leur date de séance dans `endedAt` :
+la précision reste le jour, sans heure inventée ni durée calculée pour les imports.
+Le fichier original est archivé dans `data/backups/sport-before-unified-journal.json`
+avant écriture (ou dans l'archive v1 pour un fichier antérieur aux profils).
+Les fixtures historiques restent inchangées pour vérifier ces migrations.
+
+Le [schéma ERD](docs/sport-erd.mmd) décrit les relations logiques des tableaux imbriqués ;
+il ne représente pas des contraintes SQL. Les références du journal sont historiques
+et le plan y reste figé, même si le programme change ensuite.
+
 Sauvegarder revient à copier `data/sport.json`. Le supprimer réinitialise
 l'application à partir de `scripts/seed.json` au prochain démarrage.
 

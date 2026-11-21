@@ -16,6 +16,7 @@ import type {
   User,
   UserView,
 } from '../types';
+import { currentSession } from '../../shared/ops.mjs';
 import { slug } from '../store/programs';
 
 export const serie = (
@@ -109,7 +110,7 @@ export function journal(p: {
     sessionId: p.sessionId === undefined ? 'ses-a' : p.sessionId,
     date: p.date,
     startedAt: p.startedAt ?? null,
-    endedAt: p.endedAt ?? null,
+    endedAt: p.endedAt === undefined ? p.date : p.endedAt,
     entries: p.series,
   };
 }
@@ -122,7 +123,6 @@ export const etat = (patch: Partial<AppState> = {}): AppState => ({
   programs: [programme()],
   users: [joueur()],
   logs: [],
-  liveSessions: {},
   ...patch,
 });
 
@@ -136,8 +136,8 @@ export function vue(e: AppState, userId = 'u-1'): UserView {
     user,
     exercises: e.exercises,
     programs: e.programs,
-    logs: e.logs.filter((l) => l.userId === userId),
-    liveSession: e.liveSessions[userId] ?? null,
+    logs: e.logs.filter((l) => l.userId === userId && !!l.endedAt),
+    liveSession: currentSession(e, userId) ?? null,
   };
 }
 
@@ -154,6 +154,7 @@ export function seanceEnCours(p: {
   return {
     ...journal({ date: '2026-09-18', series: p.entries ?? [], user: p.user, sessionId: p.sessionId }),
     startedAt: '2026-09-18T08:00:00.000Z',
+    endedAt: null,
     plan: p.plan,
     cursor: p.cursor ?? { planIndex: 0, setIndex: 1 },
   };

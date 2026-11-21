@@ -11,7 +11,7 @@
  * Les selecteurs n'ont ainsi jamais a se demander de qui ils parlent.
  */
 import { useSyncExternalStore } from 'react';
-import { applyOp } from '../../shared/ops.mjs';
+import { applyOp, currentSession } from '../../shared/ops.mjs';
 import type { AppState, Op, OpType, User, UserView } from '../types';
 import { queue } from './queue';
 
@@ -27,7 +27,6 @@ const emptyState: AppState = {
   programs: [],
   users: [],
   logs: [],
-  liveSessions: {},
 };
 
 /** Le joueur de repli, le temps qu'un profil soit choisi : l'ecran Players passe avant. */
@@ -69,8 +68,8 @@ function view(): UserView {
     user: user ?? NOBODY,
     exercises: state.exercises,
     programs: state.programs,
-    logs: user ? state.logs.filter((l) => l.userId === user.id) : [],
-    liveSession: (user && state.liveSessions[user.id]) || null,
+    logs: user ? state.logs.filter((l) => l.userId === user.id && !!l.endedAt) : [],
+    liveSession: (user && currentSession(state, user.id)) || null,
   };
 }
 

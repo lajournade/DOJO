@@ -10,6 +10,7 @@ import { readFile, writeFile, rename, mkdir, readdir, unlink, copyFile } from 'n
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { migrateJournal } from '../shared/journal.mjs';
 import { withExerciseFamily } from '../shared/exercise-families.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -24,7 +25,6 @@ const emptyState = () => ({
   programs: [],
   users: [],
   logs: [],
-  liveSessions: {},
 });
 
 /**
@@ -36,7 +36,7 @@ const emptyState = () => ({
  * corriger d'un geste dans l'editeur. Renvoie vrai si quelque chose a bouge.
  */
 function migrate(s) {
-  if (Array.isArray(s.users) && s.liveSessions) return false;
+  if (Array.isArray(s.users)) return false;
 
   const active = s.programs?.find((p) => p.active);
   s.users = [
@@ -109,6 +109,12 @@ export function createStore({
 
     const converted = migrate(state);
     if (converted && !fresh) await archiveV1();
+    const unified = migrateJournal(state);
+    if (unified && !fresh && !converted) {
+      await mkdir(backupDir, { recursive: true });
+      const archive = join(backupDir, 'sport-before-unified-journal.json');
+      if (!existsSync(archive)) await copyFile(file, archive);
+    }
 
     let classified = false;
     for (const [index, exercise] of (state.exercises ?? []).entries()) {
@@ -117,7 +123,7 @@ export function createStore({
       state.exercises[index] = classifiedExercise;
       classified = true;
     }
-    if (converted || fresh || classified) await persist();
+    if (converted || unified || fresh || classified) await persist();
 
     return state;
   }

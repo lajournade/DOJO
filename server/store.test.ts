@@ -1,3 +1,4 @@
+import { currentSession } from '../shared/ops.mjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -30,7 +31,7 @@ describe('le premier demarrage', () => {
     expect(state.users).toEqual([{ id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0 }]);
     expect(state.programs.every((p: { goal?: string; active?: boolean }) => p.goal === 'hypertrophie' && !('active' in p))).toBe(true);
     expect(state.logs.every((l: { userId?: string }) => l.userId === 'u-1')).toBe(true);
-    expect(state.liveSessions).toEqual({});
+    expect(state.logs.filter((l: { endedAt: string | null }) => !l.endedAt)).toEqual([]);
     expect('liveSession' in state).toBe(false);
     expect(state.exercises).toHaveLength(20);
     expect(state.exercises.every((exercise: Exercise) => exercise.family && Object.hasOwn(EXERCISE_FAMILIES, exercise.family))).toBe(true);
@@ -42,7 +43,7 @@ describe('le premier demarrage', () => {
 
   it('part de zero quand il n\'y a pas de seed', async () => {
     const store = createStore({ file: fichier, seed: join(dossier, 'absent.json'), log: () => {} });
-    expect(await store.load()).toMatchObject({ rev: 0, users: [], programs: [], logs: [], liveSessions: {} });
+    expect(await store.load()).toMatchObject({ rev: 0, users: [], programs: [], logs: [] });
     expect(existsSync(fichier)).toBe(true);
   });
 
@@ -64,7 +65,7 @@ describe('la migration d\'un fichier d\'avant les profils', () => {
     expect(state.programs[0].goal).toBe('hypertrophie');
     expect(state.programs[0].active).toBeUndefined();
     expect(state.logs[0].userId).toBe('u-1');
-    expect(state.liveSessions['u-1']).toMatchObject({ id: 'log-2026-08-31-a', userId: 'u-1' });
+    expect(currentSession(state, 'u-1')).toMatchObject({ id: 'log-2026-08-31-a', userId: 'u-1' });
     expect(state.liveSession).toBeUndefined();
 
     const archive = join(dossier, 'backups', `sport-v1-${jour()}.json`);
@@ -78,6 +79,7 @@ describe('la migration d\'un fichier d\'avant les profils', () => {
     const state = await createStore({ file: fichier, log: () => {} }).load();
     expect(state).toEqual({
       ...avant,
+      liveSessions: undefined,
       exercises: [{ id: 'squat-barre', name: 'Squat barre', family: 'quads' }],
     });
     expect(await lire()).toEqual(state);
@@ -86,7 +88,7 @@ describe('la migration d\'un fichier d\'avant les profils', () => {
     await writeFile(fichier, apres);
     expect(await createStore({ file: fichier, log: () => {} }).load()).toEqual(state);
     expect(await readFile(fichier, 'utf8')).toBe(apres);
-    expect(existsSync(join(dossier, 'backups'))).toBe(false);
+    expect(existsSync(join(dossier, 'backups', 'sport-before-unified-journal.json'))).toBe(true);
   });
 
   it("n'archive pas deux fois le meme jour", async () => {
@@ -149,5 +151,29 @@ describe('backup', () => {
     const store = createStore({ file: fichier, log: () => {} });
     await store.backup();
     expect(existsSync(join(dossier, 'backups'))).toBe(false);
+  });
+});
+
+describe('le journal unifié', () => {
+  it('migre les deux joueurs, privilégie la reprise, archive puis ne migre plus', async () => {
+    const { etat, etape, item, journal, seanceEnCours, serie } = await import('../src/test/fabrique');
+    const plan = [etape(item('squat-barre'))];
+    const a = { ...seanceEnCours({ plan, entries: [serie('squat-barre', 1, 60, 8)] }), resumedAt: '2026-09-18T10:00:00Z' };
+    const b = { ...seanceEnCours({ plan, user: 'u-2' }), id: 'live-b' };
+    const ancien = {
+      ...etat({ logs: [journal({ id: a.id, date: a.date, series: [] }), journal({ date: '2026-09-01', series: [], endedAt: null })] }),
+      liveSessions: { 'u-1': a, 'u-2': b },
+    };
+    await writeFile(fichier, JSON.stringify(ancien));
+    const state = await createStore({ file: fichier, log: () => {} }).load();
+    expect(state).not.toHaveProperty('liveSessions');
+    expect(state.logs).toHaveLength(3);
+    expect(currentSession(state, 'u-1')).toEqual(a);
+    expect(currentSession(state, 'u-2')).toEqual(b);
+    expect(state.logs.find((l: { date: string }) => l.date === '2026-09-01').endedAt).toBe('2026-09-01');
+    const archive = join(dossier, 'backups', 'sport-before-unified-journal.json');
+    expect(JSON.parse(await readFile(archive, 'utf8'))).toEqual(ancien);
+    expect(await createStore({ file: fichier, log: () => {} }).load()).toEqual(state);
+    expect(JSON.parse(await readFile(archive, 'utf8'))).toEqual(ancien);
   });
 });

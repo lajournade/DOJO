@@ -1,0 +1,85 @@
+erDiagram
+    PROGRAMME o|--o{ JOUEUR : "programme actif"
+    PROGRAMME ||--o{ SEANCE_PROGRAMME : contient
+    SEANCE_PROGRAMME ||--o{ EXERCICE_PRESCRIT : contient
+    EXERCICE ||--o{ EXERCICE_PRESCRIT : reference
+    JOUEUR ||--o{ JOURNAL : possede
+    SEANCE_PROGRAMME o|..o{ JOURNAL : "origine historique optionnelle"
+    JOURNAL ||--o{ SERIE : contient
+    JOURNAL ||--o{ ETAPE_PLAN : "conserve un instantane"
+    EXERCICE o|..o{ SERIE : "reference historique"
+    EXERCICE o|..o{ ETAPE_PLAN : "reference historique"
+
+    JOUEUR {
+        string id PK
+        string name
+        string activeProgramId FK "nullable"
+        int palette
+        string theme
+    }
+    PROGRAMME {
+        string id PK
+        string code
+        string name
+        string goal
+    }
+    SEANCE_PROGRAMME {
+        string id PK
+        string code
+        string name
+    }
+    EXERCICE {
+        string id PK
+        string name
+        string family
+        string tracking "reps ou duration"
+    }
+    EXERCICE_PRESCRIT {
+        string id PK
+        string exerciseId FK
+        int sets
+        int repMin
+        int repMax
+        int targetRirMin
+        int targetRirMax
+        int restSec
+        string notes
+        string supersetGroup "optionnel"
+    }
+    JOURNAL {
+        string id PK
+        string userId FK
+        string programCode "valeur historique"
+        string sessionId "nullable"
+        string mode "program ou free"
+        date date
+        datetime startedAt "nullable"
+        datetime endedAt "null si en cours - date seule pour ancien import"
+        datetime resumedAt "optionnel"
+        object cursor "planIndex et setIndex - optionnel pour ancien import"
+    }
+    SERIE {
+        string itemId "optionnel - identifiant du pas dans le plan fige"
+        string exerciseId
+        string exerciseName "nom conserve"
+        int setIndex
+        int reps "nullable"
+        int seconds "optionnel"
+        float weight "nullable"
+        int rir "nullable"
+    }
+    ETAPE_PLAN {
+        string id "identifiant du pas dans ce journal"
+        string exerciseId
+        string exerciseName
+        string tracking
+        int sets
+        int repMin
+        int repMax
+        int targetRirMin
+        int targetRirMax
+        int restSec
+        string notes
+        string supersetGroup
+        object carry "optionnel - weight et reps"
+    }

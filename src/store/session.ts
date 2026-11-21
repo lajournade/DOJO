@@ -138,6 +138,7 @@ export function previewSession(state: UserView, session: ProgramSession): Sessio
 
 export function startSession(program: Program, session: ProgramSession): LiveSession {
   const state = getView();
+  if (state.liveSession) return state.liveSession;
   const date = todayIso();
   const live: LiveSession = {
     id: `log-${date}-${session.id}-${Date.now().toString(36)}`,
@@ -454,7 +455,7 @@ export function finishSession() {
 }
 
 export function abortSession() {
-  dispatch('session.abort');
+  dispatch('session.abort', { endedAt: new Date().toISOString() });
 }
 
 /**

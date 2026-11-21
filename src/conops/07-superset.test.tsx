@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { currentSession } from '../../shared/ops.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../test/serveur';
 import { demarrerAppareil, type Appareil } from '../test/appareil';
@@ -79,13 +80,13 @@ describe('le superset', () => {
     await app.clic('+ série');
     await app.attendre('série 2/4');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).liveSessions['u-1'].plan.map((s) => s.sets)).toEqual([4, 4]);
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toEqual([4, 4]);
 
     await app.clic('annuler la dernière');
     await app.attendre('exo 2/2');
     expect(app.texte()).toContain('série 1/4');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).liveSessions['u-1'].entries).toHaveLength(1);
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
   });
 
   it("la derniere serie de la seance n'est pas forcement celle du dernier exercice", async () => {

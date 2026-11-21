@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Op } from '../types';
-import { etat } from '../test/fabrique';
+import { applyBatch } from '../../shared/ops.mjs';
+import { etat, seanceEnCours, serie } from '../test/fabrique';
 
 /**
  * La synchronisation, avec un `fetch` simule et des horloges factices : ce que
@@ -99,6 +100,24 @@ describe('flush et pull', () => {
     expect(getSnapshot().status).toBe('syncing');
     expect(getSnapshot().state.exercises.some((e) => e.id === 'dips')).toBe(true);
     expect(serveur.exercises.some((e) => e.id === 'dips')).toBe(true); // applique en place
+  });
+
+  it('pull ne duplique pas une série reçue par le serveur avant une coupure', async () => {
+    const serveur = etat({ logs: [seanceEnCours({ plan: [] })] });
+    const action: Op = { opId: 'serie-recue', type: 'set.log', payload: {
+      userId: 'u-1', entry: serie('squat-barre', 1, 60, 8), cursor: { planIndex: 0, setIndex: 2 },
+    } };
+    applyBatch(serveur, [action]);
+    vi.stubGlobal('fetch', vi.fn(async () => reponse(structuredClone(serveur))));
+    const { pull, queue, getView, getState, setCurrentUser } = await charger();
+    setCurrentUser('u-1');
+    queue.push(action);
+    expect(await pull()).toBe(true);
+    expect(getView().liveSession?.entries).toHaveLength(1);
+    expect(getView().logs).toEqual([]);
+    expect(getState().logs).toHaveLength(1);
+    expect(getState().rev).toBe(1);
+    expect(queue.size).toBe(1); // Seul l'accusé de POST permet de retirer l'opération.
   });
 
   it("pull signale un serveur muet ou en erreur", async () => {

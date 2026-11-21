@@ -17,7 +17,7 @@ export const doneEntries = (entries: SetEntry[]) =>
 
 /** Les seances du journal, de la plus recente a la plus ancienne. */
 export const recentLogs = (s: UserView) =>
-  [...s.logs].sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
+  s.logs.filter((log) => !!log.endedAt).sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
 
 /** Toutes les series d'un exercice, seance par seance, de la plus recente a la plus ancienne. */
 export function historyOf(s: UserView, exerciseId: string): { log: SessionLog; entries: SetEntry[] }[] {
@@ -53,6 +53,7 @@ export function knownSets(s: UserView, exerciseId: string): number | null {
 export function bestWeight(s: UserView, exerciseId: string): number {
   let best = 0;
   for (const log of s.logs) {
+    if (!log.endedAt) continue;
     for (const e of log.entries) {
       if (e.reps !== 0 && e.exerciseId === exerciseId && (e.weight ?? 0) > best) best = e.weight ?? 0;
     }

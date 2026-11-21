@@ -16,7 +16,7 @@ async function boot(free = false) {
     cursor: { planIndex: 0, setIndex: 2 },
   });
   if (free) live.mode = 'free';
-  serveur = await demarrerServeur(etat({ liveSessions: { 'u-1': live } }));
+  serveur = await demarrerServeur(etat({ logs: [live] }));
   app = await demarrerAppareil(serveur, { url: '/arena', localStorage: { 'dojo.user.v1': 'u-1' } });
   await app.attendre('série 2');
 }

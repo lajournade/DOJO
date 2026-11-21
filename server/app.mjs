@@ -73,7 +73,7 @@ export function toCsv(state, userId) {
   const nameOf = (id) => state.users.find((u) => u.id === id)?.name ?? id ?? '';
   const lines = [header.join(';')];
   for (const log of state.logs) {
-    if (userId && log.userId !== userId) continue;
+    if (!log.endedAt || (userId && log.userId !== userId)) continue;
     for (const e of log.entries) {
       lines.push(
         [nameOf(log.userId), log.programCode, frDate(log.date), e.exerciseName, e.setIndex, e.reps,

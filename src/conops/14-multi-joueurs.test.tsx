@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { currentSession } from '../../shared/ops.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../test/serveur';
 import { demarrerAppareil, type Appareil } from '../test/appareil';
@@ -62,8 +63,8 @@ describe('deux joueurs, deux appareils', () => {
     const json = await serveur.lireJson();
     const [ludo, marie] = json.users;
     expect([ludo.name, marie.name]).toEqual(['Ludo', 'Marie']);
-    expect(json.liveSessions[ludo.id].entries).toHaveLength(1);
-    expect(json.liveSessions[marie.id].entries).toHaveLength(2);
+    expect(currentSession(json, ludo.id)!.entries).toHaveLength(1);
+    expect(currentSession(json, marie.id)!.entries).toHaveLength(2);
   });
 
   it("retour sur A : Ludo reprend exactement ou il en etait", async () => {
@@ -79,8 +80,8 @@ describe('deux joueurs, deux appareils', () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     const [ludo, marie] = json.users;
-    expect(Object.keys(json.liveSessions)).toEqual([marie.id]);
-    expect(json.logs.map((l) => l.userId)).toEqual([ludo.id]);
+    expect(json.logs.filter((l) => !l.endedAt).map((l) => l.userId)).toEqual([marie.id]);
+    expect(json.logs.filter((l) => !!l.endedAt).map((l) => l.userId)).toEqual([ludo.id]);
   });
 
   it('un changement de joueur sur un appareil change le regard, pas les donnees', async () => {

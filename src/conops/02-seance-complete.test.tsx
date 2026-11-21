@@ -25,7 +25,7 @@ describe('une seance complete', () => {
 
   it('annonce le combat au briefing sans engager de seance', async () => {
     await app.attendre('choisis ton combat');
-    expect(app.texte()).toMatch(/il y a \d+ (j|sem)\./);
+    expect(app.texte()).toMatch(/il y a \d+ (j|sem\.|mois)/);
     await app.clic('A');
     await app.attendre('fight');
     const t = app.texte();
@@ -41,7 +41,7 @@ describe('une seance complete', () => {
 
     await app.clic('← retour');
     await app.attendre('choisis ton combat');
-    expect((await serveur.lireJson()).liveSessions).toEqual({});
+    expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toEqual([]);
   });
 
   it("entre dans l'arene et valide chaque serie", async () => {
@@ -99,7 +99,7 @@ describe('une seance complete', () => {
   it('a tout ecrit dans sport.json', async () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.liveSessions).toEqual({});
+    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(json.logs).toHaveLength(2);
     const log = json.logs[1];
     expect(log).toMatchObject({ userId: 'u-1', programCode: 'P1-A', sessionId: 'ses-a' });
@@ -112,9 +112,9 @@ describe('une seance complete', () => {
       ['developpe-couche', 2, 50, 11, null],
       ['developpe-couche', 3, 50, 11, 3],
     ]);
-    // Le plan est conservé pour la reprise ; le curseur reste propre à la séance en cours.
+    // Le plan et le curseur restent dans le même journal après clôture.
     expect(log?.plan).toHaveLength(2);
-    expect('cursor' in log).toBe(false);
+    expect(log?.cursor).toEqual({ planIndex: 2, setIndex: 1 });
     expect(localStorage.getItem('dojo.queue.v1')).toBe('[]');
   });
 });

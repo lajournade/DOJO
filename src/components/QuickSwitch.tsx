@@ -8,6 +8,7 @@
  * dans les donnees, seul le regard change (`setCurrentUser`) ; chaque seance reste
  * dans le sous-arbre de son joueur. Seul dans le dojo, le portrait n'est qu'un dessin.
  */
+import { currentSession } from '../../shared/ops.mjs';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
 import { navigate } from '../router';
@@ -28,7 +29,7 @@ export function switchToNextUser() {
   if (!id) return;
   sfx.select();
   setCurrentUser(id);
-  navigate(state.liveSessions[id] ? '/arena' : '/', { replace: true });
+  navigate(currentSession(state, id) ? '/arena' : '/', { replace: true });
 }
 
 interface Props {

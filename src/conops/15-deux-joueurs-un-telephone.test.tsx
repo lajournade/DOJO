@@ -100,7 +100,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     await app.attendreSynchro();
 
     const json = await serveur.lireJson();
-    expect(json.liveSessions).toEqual({});
+    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(json.logs.map((l) => [l.userId, l.programCode])).toEqual([
       ['u-1', 'P1-A'],
       ['u-2', 'P1-B'],
@@ -124,7 +124,7 @@ describe("seul dans le dojo, le portrait n'est qu'un dessin", () => {
   beforeAll(async () => {
     const p = programme();
     const live = seanceEnCours({ plan: p.sessions[0].items.map(etape) });
-    serveur = await demarrerServeur(etat({ programs: [p], liveSessions: { 'u-1': live } }));
+    serveur = await demarrerServeur(etat({ programs: [p], logs: [live] }));
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
   });
 

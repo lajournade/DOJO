@@ -92,7 +92,7 @@ describe('machine prise : la carte de la seance', () => {
     await app.attendre('choisis ton combat');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.liveSessions).toEqual({});
+    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(json.logs[0].entries.map((e) => [e.exerciseId, e.setIndex])).toEqual([
       ['traction', 1],
       ['traction', 2],

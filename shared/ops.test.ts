@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBatch, applyOp } from './ops.mjs';
+import { applyBatch, applyOp, currentSession } from './ops.mjs';
 import type { AppState, Op, OpType } from '../src/types';
 import { etat, etape, item, journal, programme, seanceEnCours, serie } from '../src/test/fabrique';
 
@@ -17,56 +17,57 @@ function avecSeance(entries = 0): AppState {
     entries: Array.from({ length: entries }, (_, i) => ({ ...serie('squat-barre', i + 1, 60, 8), itemId: plan[0].id })),
     cursor: { planIndex: 0, setIndex: entries + 1 },
   });
-  return etat({ liveSessions: { 'u-1': live } });
+  return etat({ logs: [live] });
 }
 
 describe('les operations de seance', () => {
-  it('session.start pose la seance en cours du joueur, et remplace la precedente', () => {
+  it('session.start ouvre un journal et préserve la séance déjà en cours', () => {
     const s = etat();
     const live = seanceEnCours({ plan: [etape(item('squat-barre'))] });
     applyOp(s, op('session.start', { userId: 'u-1', session: live }));
-    expect(s.liveSessions['u-1']).toBe(live);
+    expect(currentSession(s, 'u-1')).toEqual(live);
     const autre = seanceEnCours({ plan: [], sessionId: 'ses-b' });
     applyOp(s, op('session.start', { userId: 'u-1', session: autre }));
-    expect(s.liveSessions['u-1']).toBe(autre);
+    expect(currentSession(s, 'u-1')).toEqual(live);
+    expect(s.logs).toHaveLength(1);
   });
 
   it('session.cursor deplace le curseur, et ne fait rien sans seance', () => {
     const s = avecSeance();
     applyOp(s, op('session.cursor', { userId: 'u-1', cursor: { planIndex: 1, setIndex: 2 } }));
-    expect(s.liveSessions['u-1'].cursor).toEqual({ planIndex: 1, setIndex: 2 });
+    expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 1, setIndex: 2 });
     applyOp(s, op('session.cursor', { userId: 'u-2', cursor: { planIndex: 0, setIndex: 1 } }));
-    expect(s.liveSessions['u-2']).toBeUndefined();
+    expect(currentSession(s, 'u-2')).toBeUndefined();
   });
 
   it('session.plan retouche un pas du plan sans toucher les autres', () => {
     const s = avecSeance();
     applyOp(s, op('session.plan', { userId: 'u-1', planIndex: 1, patch: { sets: 5, notes: 'lent' } }));
-    expect(s.liveSessions['u-1'].plan[1]).toMatchObject({ sets: 5, notes: 'lent', exerciseId: 'developpe-couche' });
-    expect(s.liveSessions['u-1'].plan[0].sets).toBe(3);
+    expect(currentSession(s, 'u-1')!.plan[1]).toMatchObject({ sets: 5, notes: 'lent', exerciseId: 'developpe-couche' });
+    expect(currentSession(s, 'u-1')!.plan[0].sets).toBe(3);
     applyOp(s, op('session.plan', { userId: 'u-1', planIndex: 9, patch: { sets: 1 } }));
-    expect(s.liveSessions['u-1'].plan).toHaveLength(2);
+    expect(currentSession(s, 'u-1')!.plan).toHaveLength(2);
   });
 
   it('session.append ajoute un pas en fin de plan et y emmene le curseur', () => {
     const s = avecSeance();
     const step = etape(item('dips'));
     applyOp(s, op('session.append', { userId: 'u-1', step, cursor: { planIndex: 2, setIndex: 1 } }));
-    expect(s.liveSessions['u-1'].plan[2]).toBe(step);
-    expect(s.liveSessions['u-1'].cursor).toEqual({ planIndex: 2, setIndex: 1 });
+    expect(currentSession(s, 'u-1')!.plan[2]).toBe(step);
+    expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 2, setIndex: 1 });
     applyOp(s, op('session.append', { userId: 'u-1', step: etape(item('traction')) }));
-    expect(s.liveSessions['u-1'].cursor).toEqual({ planIndex: 2, setIndex: 1 });
+    expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 2, setIndex: 1 });
     applyOp(s, op('session.append', { userId: 'u-x', step }));
-    expect(s.liveSessions['u-x']).toBeUndefined();
+    expect(currentSession(s, 'u-x')).toBeUndefined();
   });
 
   it("session.reorder, que plus rien n'emet, reste applicable pour les vieilles files", () => {
     const s = avecSeance();
-    const [a, b] = s.liveSessions['u-1'].plan;
+    const [a, b] = currentSession(s, 'u-1')!.plan;
     applyOp(s, op('session.reorder', { userId: 'u-1', order: [1, 0], cursor: { planIndex: 0, setIndex: 1 } }));
-    expect(s.liveSessions['u-1'].plan).toEqual([b, a]);
+    expect(currentSession(s, 'u-1')!.plan).toEqual([b, a]);
     applyOp(s, op('session.reorder', { userId: 'u-1', order: [1, 0] }));
-    expect(s.liveSessions['u-1'].plan).toEqual([a, b]);
+    expect(currentSession(s, 'u-1')!.plan).toEqual([a, b]);
     applyOp(s, op('session.reorder', { userId: 'u-x', order: [] }));
   });
 
@@ -74,39 +75,39 @@ describe('les operations de seance', () => {
     const s = avecSeance();
     const entry = serie('squat-barre', 1, 60, 8);
     applyOp(s, op('set.log', { userId: 'u-1', entry, cursor: { planIndex: 0, setIndex: 2 } }));
-    expect(s.liveSessions['u-1'].entries).toEqual([entry]);
-    expect(s.liveSessions['u-1'].cursor.setIndex).toBe(2);
+    expect(currentSession(s, 'u-1')!.entries).toEqual([entry]);
+    expect(currentSession(s, 'u-1')!.cursor.setIndex).toBe(2);
     applyOp(s, op('set.log', { userId: 'u-1', entry }));
-    expect(s.liveSessions['u-1'].entries).toHaveLength(2);
+    expect(currentSession(s, 'u-1')!.entries).toHaveLength(2);
     applyOp(s, op('set.log', { userId: 'u-x', entry }));
   });
 
   it('set.edit corrige une serie, set.remove la retire', () => {
     const s = avecSeance(2);
     applyOp(s, op('set.edit', { userId: 'u-1', index: 1, patch: { reps: 6 } }));
-    expect(s.liveSessions['u-1'].entries[1].reps).toBe(6);
+    expect(currentSession(s, 'u-1')!.entries[1].reps).toBe(6);
     applyOp(s, op('set.edit', { userId: 'u-1', index: 5, patch: { reps: 6 } }));
     applyOp(s, op('set.remove', { userId: 'u-1', index: 0 }));
-    expect(s.liveSessions['u-1'].entries.map((e) => e.reps)).toEqual([6]);
+    expect(currentSession(s, 'u-1')!.entries.map((e) => e.reps)).toEqual([6]);
     applyOp(s, op('set.remove', { userId: 'u-x', index: 0 }));
   });
 
-  it('session.finish verse la seance au journal, avec le plan mais sans curseur, et trie', () => {
+  it('session.finish clôture le journal avec son plan et son curseur, et trie', () => {
     const s = avecSeance(2);
     s.logs.push(journal({ date: '2026-09-20', series: [] }));
     applyOp(s, op('session.finish', { userId: 'u-1', endedAt: '2026-09-18T09:00:00.000Z' }));
-    expect(s.liveSessions['u-1']).toBeUndefined();
+    expect(currentSession(s, 'u-1')).toBeUndefined();
     expect(s.logs.map((l) => l.date)).toEqual(['2026-09-18', '2026-09-20']);
     const log = s.logs[0] as unknown as Record<string, unknown>;
     expect(log.endedAt).toBe('2026-09-18T09:00:00.000Z');
     expect(log.plan).toHaveLength(2);
-    expect('cursor' in log).toBe(false);
+    expect(log.cursor).toEqual({ planIndex: 0, setIndex: 3 });
   });
 
-  it('session.finish remplace un journal de meme identifiant, et ignore une seance vide', () => {
+  it('session.finish conserve un seul journal et retire une séance vide', () => {
     const s = avecSeance(1);
-    const id = s.liveSessions['u-1'].id;
-    s.logs.push(journal({ id, date: '2026-09-18', series: [serie('dips', 1, 0, 5)] }));
+    const id = currentSession(s, 'u-1')!.id;
+    expect(s.logs[0].id).toBe(id);
     applyOp(s, op('session.finish', { userId: 'u-1', endedAt: 'x' }));
     expect(s.logs).toHaveLength(1);
     expect(s.logs[0].entries[0].exerciseId).toBe('squat-barre');
@@ -114,14 +115,14 @@ describe('les operations de seance', () => {
     const vide = avecSeance(0);
     applyOp(vide, op('session.finish', { userId: 'u-1', endedAt: 'x' }));
     expect(vide.logs).toEqual([]);
-    expect(vide.liveSessions).toEqual({});
+    expect(vide.logs.filter((l) => !l.endedAt)).toEqual([]);
     applyOp(vide, op('session.finish', { userId: 'u-x', endedAt: 'x' }));
   });
 
   it('session.abort jette la seance en cours', () => {
     const s = avecSeance(2);
     applyOp(s, op('session.abort', { userId: 'u-1' }));
-    expect(s.liveSessions).toEqual({});
+    expect(s.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(s.logs).toEqual([]);
   });
 });
@@ -173,7 +174,7 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
     applyOp(s, op('user.remove', { userId: 'u-1' }));
     expect(s.users.map((u) => u.id)).toEqual(['u-2']);
     expect(s.logs.map((l) => l.userId)).toEqual(['u-2']);
-    expect(s.liveSessions).toEqual({});
+    expect(s.logs.filter((l) => !l.endedAt)).toEqual([]);
   });
 
   it('log.edit et log.remove touchent le journal', () => {
@@ -190,7 +191,7 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
     // Sans payload, le handler recoit un objet vide plutot que de planter.
     const s = etat();
     applyOp(s, { opId: 'x', type: 'session.abort' } as Op);
-    expect(s.liveSessions).toEqual({});
+    expect(s.logs.filter((l) => !l.endedAt)).toEqual([]);
   });
 });
 
@@ -244,36 +245,37 @@ describe('session.resume', () => {
     userId: 'u-1', logId: s.logs[0].id, date: '2026-09-18', resumedAt: '2026-09-18T10:00:00Z', ...patch,
   });
 
-  it('restaure une copie indépendante et abandonne sans perte', () => {
+  it('rouvre le journal en place et conserve les saisies en quittant', () => {
     const s = finished();
     const original = structuredClone(s.logs[0]);
     applyOp(s, resume(s));
-    expect(s.liveSessions['u-1']).toMatchObject({ id: original.id, endedAt: null, cursor: { planIndex: 0, setIndex: 3 } });
-    s.liveSessions['u-1'].plan[0].sets++;
-    s.liveSessions['u-1'].entries[0].weight = 999;
+    expect(currentSession(s, 'u-1')).toMatchObject({ id: original.id, endedAt: null, cursor: { planIndex: 0, setIndex: 3 } });
+    currentSession(s, 'u-1')!.plan[0].sets++;
+    currentSession(s, 'u-1')!.entries[0].weight = 999;
     applyOp(s, op('session.abort', { userId: 'u-1' }));
-    expect(s.logs[0]).toEqual(original);
+    expect(s.logs[0]).toMatchObject({ id: original.id, endedAt: '2026-09-18T10:00:00Z' });
+    expect(s.logs[0].entries[0].weight).toBe(999);
   });
 
   it('refuse les anciens journaux, les autres jours et joueurs et une séance occupée', () => {
     for (const patch of [{ date: '2026-09-19' }, { userId: 'u-2' }, { logId: 'absent' }]) {
       const s = finished();
       applyOp(s, resume(s, patch));
-      expect(s.liveSessions).toEqual({});
+      expect(s.logs.filter((l) => !l.endedAt)).toEqual([]);
     }
     const old = finished();
     delete old.logs[0].plan;
     applyOp(old, resume(old));
-    expect(old.liveSessions).toEqual({});
+    expect(old.logs.filter((l) => !l.endedAt)).toEqual([]);
     const busy = finished();
     const current = seanceEnCours({ plan: [] });
-    busy.liveSessions['u-1'] = current;
+    busy.logs.push(current);
     applyOp(busy, resume(busy));
-    expect(busy.liveSessions['u-1']).toBe(current);
+    expect(currentSession(busy, 'u-1')).toBe(current);
     const newer = finished();
     newer.logs.push({ ...newer.logs[0], id: 'newer', startedAt: '2026-09-18T12:00:00Z' });
     applyOp(newer, resume(newer));
-    expect(newer.liveSessions).toEqual({});
+    expect(newer.logs.filter((l) => !l.endedAt)).toEqual([]);
   });
 
   it('reprend un superset à la première série manquante et clôture sans doublon', () => {
@@ -281,31 +283,58 @@ describe('session.resume', () => {
     s.logs[0].plan!.forEach((step) => { step.supersetGroup = 'A'; });
     const action = resume(s);
     applyBatch(s, [action, action]);
-    expect(s.liveSessions['u-1'].cursor).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 1, setIndex: 1 });
     applyOp(s, op('session.finish', { userId: 'u-1', endedAt: '2026-09-18T11:00:00Z' }));
     expect(s.logs).toHaveLength(1);
     expect(s.logs[0].endedAt).toBe('2026-09-18T11:00:00Z');
-    expect(s.logs[0]).not.toHaveProperty('resumedAt');
+    expect(s.logs[0].resumedAt).toBe('2026-09-18T10:00:00Z');
   });
 });
 
 it('la reprise conserve les abandons et reprend le partenaire du superset', () => {
   const s = avecSeance();
-  const live = s.liveSessions['u-1'];
+  const live = currentSession(s, 'u-1')!;
   live.plan.forEach((step) => { step.supersetGroup = 'A'; });
   live.entries.push({ ...serie('squat-barre', 1, 999, 0), itemId: live.plan[0].id });
   applyOp(s, op('session.finish', { userId: 'u-1', endedAt: 'fin' }));
   applyOp(s, op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }));
-  expect(s.liveSessions['u-1'].cursor).toEqual({ planIndex: 1, setIndex: 1 });
-  expect(s.liveSessions['u-1'].entries[0].reps).toBe(0);
+  expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 1, setIndex: 1 });
+  expect(currentSession(s, 'u-1')!.entries[0].reps).toBe(0);
 });
 
 it('reprend une séance libre entièrement abandonnée sur le choix d’exercice', () => {
   const s = avecSeance();
-  const live = s.liveSessions['u-1'];
+  const live = currentSession(s, 'u-1')!;
   live.mode = 'free';
   live.entries = live.plan.map((step) => ({ ...serie(step.exerciseId, 1, 0, 0), itemId: step.id }));
   applyOp(s, op('session.finish', { userId: 'u-1', endedAt: 'fin' }));
   applyOp(s, op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }));
-  expect(s.liveSessions['u-1'].cursor.planIndex).toBe(live.plan.length);
+  expect(currentSession(s, 'u-1')!.cursor.planIndex).toBe(live.plan.length);
+});
+
+it('sélectionne le dernier journal ouvert par joueur sans dépendre de son emplacement', () => {
+  const ancien = { ...seanceEnCours({ plan: [] }), date: '2026-09-01' };
+  const recent = { ...ancien, id: 'recent', date: '2026-09-02' };
+  const autre = { ...recent, id: 'autre', userId: 'u-2' };
+  const s = etat({ logs: [recent, autre, ancien, journal({ date: '2026-09-03', series: [] })] });
+  expect(currentSession(s, 'u-1')).toBe(recent);
+  expect(currentSession(s, 'u-2')).toBe(autre);
+});
+
+it('rejoue une ancienne file de séance sans créer deux journaux ni toucher un autre joueur', () => {
+  const s = etat();
+  const a = seanceEnCours({ plan: [] });
+  const b = { ...seanceEnCours({ plan: [], user: 'u-2' }), id: 'b' };
+  const operations = [
+    op('session.start', { userId: 'u-1', session: a }, 'start-a'),
+    op('session.start', { userId: 'u-2', session: b }, 'start-b'),
+    op('set.log', { userId: 'u-1', entry: serie('squat-barre', 1, 60, 8) }, 'set-a'),
+    op('session.finish', { userId: 'u-1', endedAt: '2026-09-18T09:00:00Z' }, 'finish-a'),
+  ];
+  applyBatch(s, operations);
+  expect(applyBatch(s, operations)).toBe(0);
+  expect(s.logs).toHaveLength(2);
+  expect(s.logs.find((l) => l.id === a.id)?.entries).toHaveLength(1);
+  expect(currentSession(s, 'u-1')).toBeUndefined();
+  expect(currentSession(s, 'u-2')).toMatchObject({ id: 'b', entries: [] });
 });

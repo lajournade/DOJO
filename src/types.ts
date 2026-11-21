@@ -84,7 +84,7 @@ export interface SetEntry {
   rir: number | null;
 }
 
-/** Une seance terminee, l'equivalent d'un bloc de lignes de l'onglet Suivit 2. */
+/** Une séance du journal, ouverte tant que endedAt est nul. */
 export interface SessionLog {
   /** Absent sur les anciennes séances programmées. */
   mode?: 'program' | 'free';
@@ -96,6 +96,8 @@ export interface SessionLog {
   startedAt: string | null;
   endedAt: string | null;
   entries: SetEntry[];
+  resumedAt?: string;
+  cursor?: Cursor;
   /** Instantané conservé pour reprendre les nouvelles séances. */
   plan?: PlanStep[];
 }
@@ -119,6 +121,7 @@ export interface Cursor {
   setIndex: number;
 }
 
+/** Projection typée d’un journal ouvert, sans stockage distinct. */
 export interface LiveSession extends SessionLog {
   /** Identifie une réouverture et impose une clôture explicite. */
   resumedAt?: string;
@@ -133,9 +136,8 @@ export interface AppState {
   exercises: Exercise[];
   programs: Program[];
   users: User[];
+  /** Séances terminées et ouvertes ; au plus une ouverte par joueur. */
   logs: SessionLog[];
-  /** Une seance en cours par joueur : deux combats peuvent se mener en parallele. */
-  liveSessions: Record<string, LiveSession>;
 }
 
 /**

@@ -23,7 +23,7 @@ describe('reprendre et abandonner une seance', () => {
       ],
       cursor: { planIndex: 0, setIndex: 3 },
     });
-    serveur = await demarrerServeur(etat({ programs: [p], liveSessions: { 'u-1': live } }));
+    serveur = await demarrerServeur(etat({ programs: [p], logs: [live] }));
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
   });
 
@@ -55,7 +55,7 @@ describe('reprendre et abandonner une seance', () => {
     expect(app.texte()).not.toContain('continue ?');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.liveSessions).toEqual({});
+    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
     expect(json.logs).toEqual([]);
     expect(app.texte()).toContain('jamais joué');
   });

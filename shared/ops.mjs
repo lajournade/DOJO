@@ -13,6 +13,16 @@ import { withExerciseFamily } from './exercise-families.mjs';
 
 const APPLIED_HISTORY = 400;
 
+/** Dernière séance ouverte du joueur, indépendamment de l'ordre du tableau.
+ * @param {Pick<import('../src/types').AppState, 'logs'>} state
+ * @param {string} userId
+ * @returns {import('../src/types').LiveSession | undefined}
+ */
+export function currentSession(state, userId) {
+  return state.logs.filter((log) => log.userId === userId && !log.endedAt)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))[0];
+}
+
 /** La date locale est capturée par le client : le rejeu hors ligne reste déterministe. */
 export function latestTodayLog(logs, userId, date) {
   return logs.filter((log) => log.userId === userId && log.date === date)
@@ -22,17 +32,16 @@ export function latestTodayLog(logs, userId, date) {
 const handlers = {
   'session.resume': (s, { userId, logId, date, resumedAt }) => {
     const log = latestTodayLog(s.logs, userId, date);
-    if (s.liveSessions[userId] || !log || log.id !== logId || !log.plan?.length) return;
-    const live = JSON.parse(JSON.stringify(log));
+    if (currentSession(s, userId) || !log || log.id !== logId || !log.plan?.length) return;
+    const live = log;
     live.endedAt = null;
     live.resumedAt = resumedAt;
     live.cursor = { planIndex: live.plan.length, setIndex: 1 };
     if (live.mode === 'free') {
       const planIndex = live.plan.findLastIndex((step) => !isAbandoned(live.entries, step));
-      if (planIndex < 0) { s.liveSessions[userId] = live; return; }
+      if (planIndex < 0) return;
       const step = live.plan[planIndex];
       live.cursor = { planIndex, setIndex: live.entries.filter((e) => e.itemId === step.id).length + 1 };
-      s.liveSessions[userId] = live;
       return;
     }
     // Parcours des groupes en rondes, y compris les supersets de tailles inégales.
@@ -51,22 +60,22 @@ const handlers = {
       }
       first = last + 1;
     }
-    s.liveSessions[userId] = live;
   },
   /** Demarre une seance : le client envoie l'instantane complet (plan fige au demarrage). */
   'session.start': (s, { userId, session }) => {
-    s.liveSessions[userId] = session;
+    if (currentSession(s, userId) || s.logs.some((log) => log.id === session.id && log.userId === userId)) return;
+    s.logs.push({ ...session, userId, endedAt: null });
   },
 
   /** Deplace le curseur exercice/serie (saut d'exercice, retour en arriere). */
   'session.cursor': (s, { userId, cursor }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (live) live.cursor = cursor;
   },
 
   /** Ajuste un exercice de la seance en cours (serie supplementaire, par exemple). */
   'session.plan': (s, { userId, planIndex, patch }) => {
-    const step = s.liveSessions[userId]?.plan[planIndex];
+    const step = currentSession(s, userId)?.plan[planIndex];
     if (step) Object.assign(step, patch);
   },
 
@@ -75,7 +84,7 @@ const handlers = {
    * sait rien. Le curseur voyage dans la meme operation : l'arene y va tout de suite.
    */
   'session.append': (s, { userId, step, cursor }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (!live) return;
     live.plan.push(step);
     if (cursor) live.cursor = cursor;
@@ -89,7 +98,7 @@ const handlers = {
    * porter un, et une operation inconnue ferait echouer toute la salve.
    */
   'session.reorder': (s, { userId, order, cursor }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (!live) return;
     live.plan = order.map((i) => live.plan[i]);
     if (cursor) live.cursor = cursor;
@@ -97,7 +106,7 @@ const handlers = {
 
   /** Enregistre une serie realisee. */
   'set.log': (s, { userId, entry, cursor }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (!live) return;
     live.entries.push(entry);
     if (live.mode === 'free') {
@@ -109,12 +118,12 @@ const handlers = {
 
   /** Corrige une serie de la seance en cours. */
   'set.edit': (s, { userId, index, patch }) => {
-    const entry = s.liveSessions[userId]?.entries[index];
+    const entry = currentSession(s, userId)?.entries[index];
     if (entry) Object.assign(entry, patch);
   },
 
   'set.remove': (s, { userId, index }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (live) {
       const [entry] = live.entries.splice(index, 1);
       if (live.mode === 'free' && entry) {
@@ -124,23 +133,24 @@ const handlers = {
     }
   },
 
-  /** Cloture : la seance en cours rejoint le journal. */
+  /** Clôture en place ; une séance vide ne reste pas dans le journal. */
   'session.finish': (s, { userId, endedAt }) => {
-    const live = s.liveSessions[userId];
+    const live = currentSession(s, userId);
     if (!live) return;
-    delete s.liveSessions[userId];
-    if (!live.entries.length) return;
-    const log = { ...live };
-    delete log.cursor;
-    delete log.resumedAt;
-    log.endedAt = endedAt;
-    s.logs = s.logs.filter((l) => l.id !== log.id);
-    s.logs.push(log);
+    if (!live.entries.length) {
+      s.logs = s.logs.filter((log) => log !== live);
+      return;
+    }
+    live.endedAt = endedAt;
     s.logs.sort((a, b) => a.date.localeCompare(b.date) || (a.startedAt ?? '').localeCompare(b.startedAt ?? ''));
   },
 
-  'session.abort': (s, { userId }) => {
-    delete s.liveSessions[userId];
+  'session.abort': (s, { userId, endedAt }) => {
+    const live = currentSession(s, userId);
+    if (!live) return;
+    // Une reprise travaille dans le journal : conserver les séries déjà enregistrées.
+    if (live.resumedAt) live.endedAt = endedAt ?? live.resumedAt;
+    else s.logs = s.logs.filter((log) => log !== live);
   },
 
   /** L'editeur envoie le programme entier : plus simple et sans risque de divergence. */
@@ -175,7 +185,6 @@ const handlers = {
   'user.remove': (s, { userId }) => {
     s.users = s.users.filter((u) => u.id !== userId);
     s.logs = s.logs.filter((l) => l.userId !== userId);
-    delete s.liveSessions[userId];
   },
 
   /** Correction d'une seance passee depuis l'historique. */

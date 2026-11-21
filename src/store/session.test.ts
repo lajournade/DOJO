@@ -228,7 +228,7 @@ it('ne prend pas la séance reprise comme référence de progression', () => {
   const live = jouee(plan, [1], { planIndex: 0, setIndex: 2 });
   live.resumedAt = '2026-09-18T12:00:00Z';
   const reference = { ...live, endedAt: '2026-09-18T11:00:00Z', entries: live.entries.map((e) => ({ ...e, weight: 200, rir: 4 })) };
-  const state = vue(etat({ logs: [reference], liveSessions: { 'u-1': live } }));
+  const state = vue(etat({ logs: [reference, live] }));
   expect(suggestion(state, live).weight).toBe(50);
   expect(suggestion(state, live).trend).toBe('hold');
 });

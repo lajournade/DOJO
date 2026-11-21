@@ -282,11 +282,11 @@ export function Arena() {
         )}
         <Small onClick={end}>terminer</Small>
         <Small onClick={() => {
-          if (confirm('Abandonner les ajouts et conserver la séance précédente ?')) {
+          if (confirm('Clôturer la reprise en conservant toutes les séries enregistrées ?')) {
             abortSession();
             navigate('/history', { replace: true });
           }
-        }}>abandonner la reprise</Small>
+        }}>clôturer la reprise</Small>
       </div>
     </div>
   );
@@ -393,7 +393,7 @@ export function Arena() {
         <button
           type="button"
           onClick={() => {
-            if (confirm('Abandonner la séance en cours ?')) {
+            if (confirm(live.resumedAt ? 'Clôturer la reprise en conservant toutes les séries enregistrées ?' : 'Abandonner la séance en cours ?')) {
               abortSession();
               navigate('/', { replace: true });
             }

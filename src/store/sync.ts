@@ -5,7 +5,7 @@
  * et sont rejouees tant qu'elles n'ont pas ete confirmees. Si le VPN tombe en
  * pleine seance, les series continuent de s'enregistrer et remontent au retour.
  */
-import { applyOp } from '../../shared/ops.mjs';
+import { applyBatch } from '../../shared/ops.mjs';
 import type { AppState, Op } from '../types';
 import { queue } from './queue';
 import { getState, setFlushScheduler, setState, setStatus } from './state';
@@ -67,8 +67,8 @@ export async function flush(): Promise<boolean> {
 export async function pull(): Promise<boolean> {
   try {
     const server = await fetchState();
-    // Les operations encore en file ne sont pas dans l'etat serveur : on les rejoue par-dessus.
-    for (const op of queue.all()) applyOp(server, op);
+    // Un accusé de réception peut manquer : ignorer aussi les opérations déjà reçues.
+    applyBatch(server, queue.all());
     setState(server);
     setStatus(queue.size ? 'syncing' : 'idle');
     return true;
