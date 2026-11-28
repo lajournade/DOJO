@@ -1,0 +1,31 @@
+# Selfhost AVEC Docker : systemd pilote la pile compose.yaml (proxy + backend + frontend).
+# Les conteneurs redemarrent deja seuls (restart: unless-stopped) ; l'unite ajoute
+# `systemctl --user start|stop|status sport` et un journal dans journalctl.
+#
+# Installation (remplace l'unite sans Docker deploy/sport.service) :
+#   make up                                   # premier build des images
+#   cp deploy/sport-docker.service ~/.config/systemd/user/sport.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now sport
+#
+# Ports et domaine : `.env` a la racine, lu par docker compose (voir .env.example).
+# Apres une modification du code : `make up` reconstruit ; l'unite ne build jamais.
+
+[Unit]
+Description=DOJO — suivi de musculation (Docker Compose)
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/Projects/Sport
+ExecStart=/usr/bin/docker compose up -d --no-build --wait
+# stop, pas down : les conteneurs restent, le volume de donnees n'est jamais touche.
+ExecStop=/usr/bin/docker compose stop
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

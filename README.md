@@ -74,6 +74,17 @@ make up                 # build + lancement ; `make ps` montre les healthchecks
 make health             # {"status":"ok","rev":…} à travers le proxy
 ```
 
+Démarrage avec la session (utilisateur *linger*), et `systemctl --user start|stop|status sport` :
+
+```bash
+cp deploy/sport-docker.service ~/.config/systemd/user/sport.service
+systemctl --user daemon-reload
+systemctl --user enable --now sport
+```
+
+L'unité ne fait que `docker compose up -d --no-build --wait` / `docker compose stop` : après une
+modification du code, `make up` reconstruit les images.
+
 Sur l'iPhone, ouvrez `http://<ip-du-pc>` (ou le domaine) → *Partager* → *Sur l'écran d'accueil* :
 l'application s'ouvre alors en plein écran, sans barre Safari.
 

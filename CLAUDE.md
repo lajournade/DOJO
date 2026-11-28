@@ -34,7 +34,8 @@ make up | down | logs | ps | health | backup | import   # selfhost Docker (make 
   complet sur 5180 ; signaler qu'il a été exécuté).
 - Selfhost : `Dockerfile` multi-étapes (`build`, `backend` sans node_modules, `frontend` Caddy
   statique), `compose.yaml` (seul `proxy` publie des ports ; données dans le volume nommé
-  `dojo_data`), `deploy/Caddyfile`, `deploy/frontend.Caddyfile`. Sans Docker :
+  `dojo_data`), `deploy/Caddyfile`, `deploy/frontend.Caddyfile`. Unité systemd de la pile :
+  `deploy/sport-docker.service` (installée en `sport.service`). Sans Docker :
   `deploy/sport.service` (systemd utilisateur, Node sert API + `dist/`). Sonde : `GET /api/health`.
 - Après une modification : `npm run lint` et les tests pertinents, puis indiquer les commandes
   exécutées et leurs résultats. Ne jamais baisser un seuil ni exclure du code de la couverture

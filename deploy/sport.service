@@ -1,6 +1,7 @@
 # Selfhost SANS Docker : un seul processus Node sert l'API et dist/ (compile au
 # prealable par `npm run build`). Avec Docker, utiliser plutot `make up` (compose.yaml) :
-# les conteneurs redemarrent seuls (restart: unless-stopped), sans unite systemd.
+# les conteneurs redemarrent seuls (restart: unless-stopped), et deploy/sport-docker.service
+# les pilote depuis systemd.
 #
 # DOJO demarre avec la session et reste joignable depuis le telephone, via le
 # reseau local ou le VPN. Port, interface et fichier d'etat : `.env` a la racine
