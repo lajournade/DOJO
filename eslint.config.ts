@@ -7,7 +7,9 @@ import { defineConfig } from "eslint/config";
 
 export default defineConfig([
   {
-    ignores: ["dist/**", "coverage/**", "node_modules/**"],
+    // Artefacts générés (bundles, couverture) et données hors git, y compris les copies
+    // de dist/ conservées dans data/ pour un retour arrière.
+    ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", "data/**"],
   },
   {
     files: ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}"],
