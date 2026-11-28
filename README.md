@@ -62,6 +62,9 @@ c'est la validation locale d'un déploiement, pas une étape d'itération.
 
 ## Selfhost avec Docker
 
+Guide complet d'installation, de mise à jour, de sauvegarde et de dépannage :
+[docs/deploiement.md](docs/deploiement.md).
+
 ```
 téléphone → proxy (Caddy) :80 / :443      seul conteneur qui publie des ports
                ├── /api/*  → backend:5180   API Node, sans dépendance
