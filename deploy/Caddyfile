@@ -1,0 +1,19 @@
+# Conteneur `proxy` : le seul point d'entrée publié.
+#   /api/*  -> backend:5180   (API Node)
+#   /*      -> frontend:8080  (statique)
+#
+# DOJO_SITE (voir .env.example) :
+#   :80              LAN/VPN en http, sans certificat
+#   dojo.example.fr  domaine public : HTTPS automatique (Let's Encrypt)
+{$DOJO_SITE::80} {
+	encode zstd gzip
+	header -Server
+
+	handle /api/* {
+		reverse_proxy backend:5180
+	}
+
+	handle {
+		reverse_proxy frontend:8080
+	}
+}

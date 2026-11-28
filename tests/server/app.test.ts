@@ -134,6 +134,15 @@ describe("l'API", () => {
     const post_ = await fetch(`${base}/history`, { method: 'DELETE' });
     expect(post_.status).toBe(405);
   });
+
+  it("GET /api/health repond ok avec la revision, sans cache, et HEAD aussi", async () => {
+    const res = await fetch(`${base}/api/health`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const corps = await res.json();
+    expect(corps).toEqual({ status: 'ok', rev: expect.any(Number), uptime: expect.any(Number) });
+    expect((await fetch(`${base}/api/health`, { method: 'HEAD' })).status).toBe(200);
+  });
 });
 
 describe("l'application compilee", () => {
@@ -192,4 +201,19 @@ it('exclut du CSV les journaux encore ouverts', () => {
   const csv = toCsv(state, 'u-1');
   expect(csv).toContain('01/09/2026');
   expect(csv).not.toContain('02/09/2026');
+});
+
+it("GET /api/health repond 503 tant que l'etat n'est pas charge", async () => {
+  const dossierVide = await mkdtemp(join(tmpdir(), 'dojo-health-'));
+  const nonCharge = createStore({ file: join(dossierVide, 'sport.json'), log: () => {} });
+  const sonde = createServer(createApp({ store: nonCharge, dist: join(dossierVide, 'dist') }));
+  await new Promise<void>((ok) => sonde.listen(0, '127.0.0.1', ok));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(sonde.address() as AddressInfo).port}/api/health`);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: 'indisponible' });
+  } finally {
+    await new Promise<void>((ok) => sonde.close(() => ok()));
+    await rm(dossierVide, { recursive: true, force: true });
+  }
 });

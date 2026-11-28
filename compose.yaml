@@ -1,0 +1,54 @@
+# Selfhost : `make up` (= docker compose up -d --build).
+# Seul `proxy` publie des ports ; backend et frontend restent sur le réseau interne.
+name: dojo
+
+services:
+  backend:
+    build: { context: ., target: backend }
+    image: dojo-backend
+    restart: unless-stopped
+    # La configuration du conteneur est figée ici : le `.env` de l'hôte (chemins locaux)
+    # ne sert qu'à l'interpolation de ce fichier, jamais à l'intérieur du conteneur.
+    environment:
+      PORT: 5180
+      HOST: 0.0.0.0
+      DOJO_DATA: /data/sport.json
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - data:/data # sport.json + backups/ (14 sauvegardes datées)
+    expose: ["5180"]
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5180/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+  frontend:
+    build: { context: ., target: frontend }
+    image: dojo-frontend
+    restart: unless-stopped
+    expose: ["8080"]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOJO_SITE: ${DOJO_SITE:-:80}
+    ports:
+      - "${DOJO_HTTP_PORT:-80}:80"
+      - "${DOJO_HTTPS_PORT:-443}:443"
+      - "${DOJO_HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificats
+      - caddy_config:/config
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_started }
+
+volumes:
+  data: {}
+  caddy_data: {}
+  caddy_config: {}

@@ -5,6 +5,7 @@
  *   GET  /api/state       etat complet
  *   POST /api/ops         salve d'operations, idempotente ({ opId, type, payload })
  *   GET  /api/export.csv  journal au format de l'onglet Suivit 2
+ *   GET  /api/health      sonde de supervision (healthcheck Docker, Vigie)
  */
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, dirname } from 'node:path';
@@ -122,6 +123,18 @@ export function createApp({ store, dist = join(ROOT, 'dist') }) {
   return async function handler(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     try {
+      if (pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD')) {
+        // Repond 200 seulement si l'etat est charge : un serveur qui ecoute sans
+        // store ne sait rien enregistrer, la sonde doit le dire (503).
+        let rev;
+        try {
+          rev = store.get().rev;
+        } catch {
+          return json(res, 503, { status: 'indisponible' });
+        }
+        return json(res, 200, { status: 'ok', rev, uptime: Math.round(process.uptime()) });
+      }
+
       if (pathname === '/api/state' && req.method === 'GET') {
         return json(res, 200, store.get());
       }

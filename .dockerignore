@@ -1,0 +1,16 @@
+# Le contexte de build ne reçoit que le code : ni données, ni secrets, ni artefacts.
+.git
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+dist
+coverage
+**/coverage
+data
+backups
+scratch
+frontend
+scripts/__pycache__
+*.local

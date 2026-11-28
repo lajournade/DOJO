@@ -4,8 +4,14 @@
  * Les routes sont dans `app.mjs` ; ici, seulement le port, le fichier et les signaux.
  */
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { createStore } from './store.mjs';
 import { createApp } from './app.mjs';
+
+// `.env` a la racine du depot (dev, systemd), s'il existe : il ne remplace jamais une
+// variable deja posee par l'environnement (Docker, ligne de commande).
+const ENV_FILE = new URL('../.env', import.meta.url);
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const PORT = Number(process.env.PORT ?? 5180);
 const HOST = process.env.HOST ?? '0.0.0.0';

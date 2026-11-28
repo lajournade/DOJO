@@ -16,40 +16,102 @@ Après avoir cloné le dépôt, installez les dépendances :
 npm install
 ```
 
-### Développement local
+Deux usages séparés, **une commande pour chacun** :
 
-Lancez l'API et l'interface dans deux terminaux, depuis la racine du dépôt :
+| Usage | Commande | Ce qui tourne |
+|---|---|---|
+| Développement | `npm run dev` (ou `make dev`) | API Node (5180, redémarre à chaque modification) + Vite (5174, rechargement à chaud) |
+| Selfhost | `make up` (= `docker compose up -d --build`) | proxy Caddy (seul port publié) → backend Node + frontend statique |
+
+`make` sans argument liste les raccourcis (`up`, `down`, `logs`, `ps`, `health`, `backup`, `import`).
+
+### Configuration : `.env`
 
 ```bash
-npm start
+cp .env.example .env   # facultatif : chaque valeur a un défaut
 ```
+
+`.env` n'est jamais commité (`.gitignore`, `.dockerignore`) ; `.env.example` documente chaque
+variable. Il est lu par l'API (`server/index.mjs`, sans écraser une variable déjà posée), par
+Vite (la cible du proxy `/api` suit `PORT`), et par Compose et le Makefile (domaine, ports publiés).
+Le conteneur backend, lui, a sa configuration figée dans `compose.yaml` : les chemins de l'hôte
+n'y entrent pas. DOJO n'a aujourd'hui aucun secret ; s'il en avait un, il irait dans `.env`.
+
+### Développement local
 
 ```bash
 npm run dev
-
-npm run serve # compile for the service
 ```
 
-Ouvrez `http://localhost:5174` sur le PC, ou `http://<ip-du-pc>:5174` sur un téléphone du même
-réseau. Vite sert l'interface avec rechargement à chaud et transmet les requêtes `/api` au serveur
-lancé sur le port 5180.
+Un seul terminal : `scripts/dev.mjs` lance l'API (`node --watch`, qui redémarre à chaque
+modification de `server/` ou `shared/`) et Vite, préfixe leurs sorties `[api]` / `[web]`, arrête
+l'autre si l'un tombe, et arrête les deux sur Ctrl-C (l'API enregistre son état avant de sortir).
+Sans dépendance, comme le serveur. `npm run dev:api` et `npm run dev:web` lancent chaque moitié
+séparément ; `npm start` lance l'API seule, sans surveillance.
 
-`npm start` seul lance uniquement l'API, pas l'interface. Si vous ouvrez le port 5180 sans avoir
-compilé l'application, le serveur affiche « Application non compilée ». Pour le développement,
-lancez aussi `npm run dev` dans un second terminal. Le script `npm run build` existe et compile
-l'interface ; `npm run serve` lance cette compilation puis le serveur complet sur le port 5180.
+Ouvrez `http://localhost:5174` sur le PC, ou `http://<ip-du-pc>:5174` sur un téléphone du même
+réseau. Le front n'appelle que des chemins relatifs `/api/...` : Vite les transmet à l'API, donc
+ni CORS ni URL de backend en dur.
 
 Les ports de développement sont figés (`strictPort`) : Comptes tient le 5173, DOJO le 5174, Vigie le
 5175. Si un port est déjà pris, le démarrage échoue au lieu de choisir silencieusement une autre
 adresse. Le tableau complet est dans le README de `../Vigie`, qui surveille les trois.
 
-Pour utiliser le serveur complet sur le téléphone, lancez `npm run serve`, puis ouvrez
-`http://<ip-du-pc>:5180` → *Partager* → *Sur l'écran d'accueil*. L'application s'ouvre alors en
-plein écran, sans barre Safari.
+`npm run serve` compile l'interface puis lance le serveur complet (API + `dist/`) sur le port 5180 :
+c'est la validation locale d'un déploiement, pas une étape d'itération.
 
-## Démarrage automatique
+## Selfhost avec Docker
+
+```
+téléphone → proxy (Caddy) :80 / :443      seul conteneur qui publie des ports
+               ├── /api/*  → backend:5180   API Node, sans dépendance
+               └── /*      → frontend:8080  Caddy qui sert dist/ en statique
+```
 
 ```bash
+cp .env.example .env    # DOJO_SITE, ports publiés
+make up                 # build + lancement ; `make ps` montre les healthchecks
+make health             # {"status":"ok","rev":…} à travers le proxy
+```
+
+Sur l'iPhone, ouvrez `http://<ip-du-pc>` (ou le domaine) → *Partager* → *Sur l'écran d'accueil* :
+l'application s'ouvre alors en plein écran, sans barre Safari.
+
+- `Dockerfile` : une recette multi-étapes. `build` compile l'interface (dépendances de dev,
+  jamais livrée) ; `backend` ne contient que `server/`, `shared/` et le seed (pas de
+  `node_modules`, tourne en utilisateur `node`) ; `frontend` est Caddy avec `dist/`.
+- `compose.yaml` : backend et frontend n'ont que `expose`, rien n'est publié sur l'hôte en dehors
+  du proxy. Le proxy attend que le backend soit *healthy* (sonde `GET /api/health`).
+- `deploy/Caddyfile` (proxy) et `deploy/frontend.Caddyfile` (statique : assets immuables un an,
+  le reste revalidé, routes de l'application repliées sur `index.html`).
+- `DOJO_SITE=:80` sert en http sur le réseau local ou le VPN. Avec un nom de domaine
+  (`DOJO_SITE=dojo.example.fr`, ports 80/443 joignables), Caddy obtient et renouvelle le
+  certificat HTTPS tout seul : service worker et Wake Lock deviennent disponibles sur Safari.
+
+**Données** : le volume nommé `dojo_data` (monté sur `/data`) contient `sport.json` et ses
+sauvegardes quotidiennes `backups/` (14 conservées). `make down` le conserve ; seul
+`docker compose down -v` l'efface.
+
+```bash
+make backup                         # copie datée du volume dans ./backups/ (hors git)
+make import                         # sauvegarde, puis remplace l'état par data/sport.json
+make import FILE=chemin/vers.json   # … ou par un autre fichier
+```
+
+`make import` arrête le backend avant la copie : arrêté après, il réécrirait son état en
+mémoire par-dessus le fichier importé.
+
+**Changer d'adresse sur le téléphone** : le profil choisi et la file d'opérations hors ligne
+vivent dans le `localStorage` de l'origine (`http://<ip>:<port>`). Avant de passer l'icône
+d'accueil à une nouvelle adresse, vérifiez que le compteur `⇅` est à zéro, ou publiez le proxy
+sur l'ancien port (`DOJO_HTTP_PORT=5180`) pour garder la même origine.
+
+## Selfhost sans Docker
+
+Le serveur Node sert aussi `dist/` : un seul processus suffit, sans proxy.
+
+```bash
+npm ci && npm run build
 mkdir -p ~/.config/systemd/user
 cp deploy/sport.service ~/.config/systemd/user/
 systemctl --user daemon-reload
@@ -57,6 +119,7 @@ systemctl --user enable --now sport
 ```
 
 Pour que le service tourne même session fermée : `sudo loginctl enable-linger $USER`.
+Le service lit `.env` à la racine du dépôt. Les données restent dans `data/`.
 
 ## Accès à distance
 
@@ -105,11 +168,14 @@ Le [schéma ERD](docs/sport-erd.mmd) décrit les relations logiques des tableaux
 il ne représente pas des contraintes SQL. Les références du journal sont historiques
 et le plan y reste figé, même si le programme change ensuite.
 
-Sauvegarder revient à copier `data/sport.json`. Le supprimer réinitialise
+Sauvegarder revient à copier `data/sport.json` (en Docker : `make backup`, voir plus haut). Le supprimer réinitialise
 l'application à partir de `scripts/seed.json` au prochain démarrage.
 
 Export au format du tableur d'origine : bouton **exporter en csv** dans l'historique,
 ou `curl localhost:5180/api/export.csv`.
+
+Supervision : `GET /api/health` répond `200 {"status":"ok","rev":…,"uptime":…}` quand l'état est
+chargé, `503` sinon. C'est la sonde du healthcheck Docker ; Vigie peut l'interroger aussi.
 
 Pour régénérer l'état initial depuis le classeur :
 
@@ -159,7 +225,9 @@ src/        application React
                PowerUp et Plateau (ce qui monte, ce qui piétine)
   store/       état, file d'envoi, synchronisation, sélecteurs, familles de programme
   fx/          audio, secousse d'écran, écran allumé, appui long, sprites du combattant
-scripts/    import du classeur, état initial, transcription d'images en sprites
+scripts/    dev.mjs (npm run dev), import du classeur, état initial, transcription d'images en sprites
+deploy/     Caddyfile (proxy), frontend.Caddyfile (statique), sport.service (systemd sans Docker)
+Dockerfile, compose.yaml, Makefile, .env.example   selfhost et raccourcis
 tests/      tests client, serveur et partagés, scénarios métier, utilitaires et fixtures
 ```
 

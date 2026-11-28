@@ -5,3 +5,5 @@ data/
 .DS_Store
 scratch/
 coverage/
+.env
+backups/

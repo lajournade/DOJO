@@ -1,0 +1,21 @@
+# Conteneur `frontend` : sert l'application compilée, rien d'autre.
+# Non publié : seul le proxy lui parle, sur le réseau interne de Compose.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+
+	# Assets nommés par leur empreinte : cache d'un an. Le reste (index.html,
+	# manifeste, icônes) est revalidé à chaque fois, comme le fait server/app.mjs.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	header -Server
+	header ?Cache-Control "no-cache"
+
+	# Routes de l'application (History API) : tout ce qui n'est pas un fichier retombe sur l'index.
+	try_files {path} /index.html
+	file_server
+}
