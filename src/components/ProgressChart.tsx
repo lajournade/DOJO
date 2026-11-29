@@ -24,7 +24,15 @@ const ASH = '#8fa0c8';
 const IMPACT = '#ffd400';
 const BLOOD = '#e01b24';
 
-export function ProgressChart({ points, unit = 'kg', metricLabel = 'charge maximale par séance' }: { points: Point[]; unit?: string; metricLabel?: string }) {
+export function ProgressChart({
+  points,
+  unit = 'kg',
+  metricLabel = 'charge maximale par séance',
+}: {
+  points: Point[];
+  unit?: string;
+  metricLabel?: string;
+}) {
   const [active, setActive] = useState<number | null>(null);
 
   if (points.length < 2) {
@@ -43,8 +51,10 @@ export function ProgressChart({ points, unit = 'kg', metricLabel = 'charge maxim
   const bottom = Math.max(0, min - Math.max(1, (max - min) * 0.25));
   const span = top - bottom || 1;
 
-  const x = (i: number) => Math.round(PAD.left + (i * (W - PAD.left - PAD.right)) / (points.length - 1));
-  const y = (v: number) => Math.round(PAD.top + (1 - (v - bottom) / span) * (H - PAD.top - PAD.bottom));
+  const x = (i: number) =>
+    Math.round(PAD.left + (i * (W - PAD.left - PAD.right)) / (points.length - 1));
+  const y = (v: number) =>
+    Math.round(PAD.top + (1 - (v - bottom) / span) * (H - PAD.top - PAD.bottom));
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p.value)}`).join(' ');
   const area = `${line} L${x(points.length - 1)} ${H - PAD.bottom} L${x(0)} ${H - PAD.bottom} Z`;

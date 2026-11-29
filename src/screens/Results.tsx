@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Sprite, useFrame } from '../components/Sprite';
+import { kg } from '../format';
 import { sfx } from '../fx/audio';
 import { HERO_FRAME, costume, fighter } from '../fx/sprites';
 import { navigate } from '../router';
@@ -31,12 +32,21 @@ function grade(state: UserView, log: SessionLog): { rank: string; delta: number 
 function records(state: UserView, log: SessionLog): string[] {
   const found: string[] = [];
   for (const id of new Set(log.entries.map((e) => e.exerciseId))) {
-    const best = Math.max(0, ...doneEntries(log.entries).filter((e) => e.exerciseId === id).map((e) => e.weight ?? 0));
+    const best = Math.max(
+      0,
+      ...doneEntries(log.entries)
+        .filter((e) => e.exerciseId === id)
+        .map((e) => e.weight ?? 0),
+    );
     const previousBest = Math.max(
       0,
       ...state.logs
         .filter((l) => l.id !== log.id)
-        .flatMap((l) => doneEntries(l.entries).filter((e) => e.exerciseId === id).map((e) => e.weight ?? 0)),
+        .flatMap((l) =>
+          doneEntries(l.entries)
+            .filter((e) => e.exerciseId === id)
+            .map((e) => e.weight ?? 0),
+        ),
     );
     if (best > previousBest && best > 0) {
       found.push(`${log.entries.find((e) => e.exerciseId === id)?.exerciseName} · ${best} kg`);
@@ -54,28 +64,27 @@ function useCountUp(target: number, delay: number, duration = 600): number {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (reduced) {
-      setValue(target);
-      return;
-    }
     let raf = 0;
     let start = 0;
-    const timer = setTimeout(() => {
-      const tick = (t: number) => {
-        if (!start) start = t;
-        const p = Math.min(1, (t - start) / duration);
-        setValue(Math.round(target * p));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }, delay);
+    // Sous « animations reduites », rien ne defile : le rendu montre directement la cible.
+    const timer = reduced
+      ? undefined
+      : setTimeout(() => {
+          const tick = (t: number) => {
+            if (!start) start = t;
+            const p = Math.min(1, (t - start) / duration);
+            setValue(Math.round(target * p));
+            if (p < 1) raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
+        }, delay);
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
   }, [target, delay, duration, reduced]);
 
-  return value;
+  return reduced ? target : value;
 }
 
 export function Results() {
@@ -95,9 +104,13 @@ export function Results() {
 
   const entries = log ? doneEntries(log.entries) : [];
   const load = Math.round(tonnage(entries));
-  const isTimed = (exerciseId: string) => state.exercises.find((x) => x.id === exerciseId)?.tracking === 'duration';
-  const reps = entries.reduce((n, e) => n + (isTimed(e.exerciseId) ? 0 : e.reps ?? 0), 0);
-  const seconds = entries.reduce((n, e) => n + (isTimed(e.exerciseId) ? e.seconds ?? e.reps ?? 0 : 0), 0);
+  const isTimed = (exerciseId: string) =>
+    state.exercises.find((x) => x.id === exerciseId)?.tracking === 'duration';
+  const reps = entries.reduce((n, e) => n + (isTimed(e.exerciseId) ? 0 : (e.reps ?? 0)), 0);
+  const seconds = entries.reduce(
+    (n, e) => n + (isTimed(e.exerciseId) ? (e.seconds ?? e.reps ?? 0) : 0),
+    0,
+  );
   const minutes =
     log?.startedAt && log.endedAt
       ? Math.max(1, Math.round((Date.parse(log.endedAt) - Date.parse(log.startedAt)) / 60000))
@@ -137,10 +150,16 @@ export function Results() {
         </motion.h1>
 
         <div className="bevel bg-ink-2 p-3">
-          {abandonedCount(log.entries) > 0 && <Row label="exercices abandonnés" value={String(abandonedCount(log.entries))} delay={0.7} />}
-          <Row label="tonnage" value={`${shownLoad.toLocaleString('fr-FR')} kg`} delay={0.7} />
+          {abandonedCount(log.entries) > 0 && (
+            <Row
+              label="exercices abandonnés"
+              value={String(abandonedCount(log.entries))}
+              delay={0.7}
+            />
+          )}
+          <Row label="tonnage" value={kg(shownLoad)} delay={0.7} />
           {reps > 0 && <Row label="répétitions" value={String(shownReps)} delay={0.9} />}
-          {seconds > 0 && <Row label="durée cumulée" value={`${shownSeconds} s`} delay={1.0} />}
+          {seconds > 0 && <Row label="durée cumulée" value={`${shownSeconds} s`} delay={1} />}
           <Row label="durée" value={minutes ? `${shownMinutes} min` : '—'} delay={1.1} />
 
           <motion.div

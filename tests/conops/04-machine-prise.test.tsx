@@ -15,7 +15,13 @@ describe('machine prise : la carte de la seance', () => {
 
   beforeAll(async () => {
     const p = programme({
-      sessions: [seance('A', [item('squat-barre', { sets: 2 }), item('developpe-couche', { sets: 2 }), item('traction', { sets: 2 })])],
+      sessions: [
+        seance('A', [
+          item('squat-barre', { sets: 2 }),
+          item('developpe-couche', { sets: 2 }),
+          item('traction', { sets: 2 }),
+        ]),
+      ],
     });
     serveur = await demarrerServeur(etat({ programs: [p] }));
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
@@ -41,7 +47,7 @@ describe('machine prise : la carte de la seance', () => {
     expect(app.texte()).toContain('série 1/2');
   });
 
-  it("revient sur le premier exercice non termine une fois celui-ci fini", async () => {
+  it('revient sur le premier exercice non termine une fois celui-ci fini', async () => {
     await app.clicBouton('impact');
     await app.attendre('série 2/2');
     await app.clicBouton('2');

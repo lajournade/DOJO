@@ -27,7 +27,7 @@ describe('la montee en charge', () => {
     await serveur.fermer();
   });
 
-  it("le briefing annonce les montees, le poids de depart et la rampe", async () => {
+  it('le briefing annonce les montees, le poids de depart et la rampe', async () => {
     await app.clic('A');
     await app.attendre('fight');
     expect(app.texte()).toContain('2montées');

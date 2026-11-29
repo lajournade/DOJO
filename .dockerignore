@@ -1,5 +1,8 @@
 # Le contexte de build ne reçoit que le code : ni données, ni secrets, ni artefacts.
+# (`tests/` reste : la compilation `tsc -b` de l'étape build vérifie aussi les tests.)
 .git
+.github
+.githooks
 .env
 .env.*
 !.env.example
@@ -11,6 +14,5 @@ coverage
 data
 backups
 scratch
-frontend
-scripts/__pycache__
+**/__pycache__
 *.local

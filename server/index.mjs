@@ -15,21 +15,40 @@ if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const PORT = Number(process.env.PORT ?? 5180);
 const HOST = process.env.HOST ?? '0.0.0.0';
+const BACKUP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const store = createStore({ file: process.env.DOJO_DATA });
 await store.load();
 await store.backup();
 // Une sauvegarde datee par jour tant que le serveur tourne.
-setInterval(() => store.backup().catch(() => {}), 6 * 60 * 60 * 1000).unref();
+setInterval(() => {
+  store.backup().catch((/** @type {unknown} */ err) => {
+    console.error('[dojo] echec de la sauvegarde quotidienne', err);
+  });
+}, BACKUP_EVERY_MS).unref();
 
-const server = createServer(createApp({ store }));
+const handler = createApp({ store });
+// Le handler rattrape lui-meme toutes ses erreurs : sa promesse n'a rien a signaler.
+const server = createServer((req, res) => void handler(req, res));
 server.listen(PORT, HOST, () => {
   console.log(`[dojo] pret sur http://${HOST}:${PORT}`);
 });
 
-for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, async () => {
-    await store.save();
-    server.close(() => process.exit(0));
+// Chaque salve est ecrite avant d'etre confirmee : a l'arret, il suffit de laisser
+// finir l'ecriture en cours et les requetes engagees.
+let stopping = false;
+for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    server.close(() => {
+      void store.idle().then(() => process.exit(0));
+    });
+    server.closeIdleConnections();
+    // Filet : une connexion qui ne se termine pas ne retient pas l'arret (Compose tue a 15 s).
+    setTimeout(() => {
+      console.error('[dojo] arret force : des requetes ne se terminaient pas');
+      process.exit(1);
+    }, 10_000).unref();
   });
 }

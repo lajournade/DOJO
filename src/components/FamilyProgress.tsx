@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { EXERCISE_FAMILIES } from '../../shared/exercise-families.mjs';
 import { doneSets, stepStatus } from '../store/session';
 import type { Exercise, ExerciseFamily, LiveSession } from '../types';
@@ -40,15 +39,22 @@ const tiles = {
   },
 } satisfies Record<ExerciseFamily, { short: string; pixels: number[] }>;
 
+// `tiles` couvre exactement les familles (`satisfies` ci-dessus) : ses cles en sont la liste.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
 const familyOrder = Object.keys(tiles) as ExerciseFamily[];
 
-const iconShadows = Object.fromEntries(familyOrder.map((family) => [
-  family,
-  tiles[family].pixels.flatMap((row, y) =>
-    Array.from({ length: 14 }, (_, x) => (row & (1 << (13 - x))) ? `${x * 2}px ${y * 2}px currentColor` : null)
-      .filter(Boolean),
-  ).join(', '),
-]));
+const iconShadows = Object.fromEntries(
+  familyOrder.map((family) => [
+    family,
+    tiles[family].pixels
+      .flatMap((row, y) =>
+        Array.from({ length: 14 }, (_, x) =>
+          row & (1 << (13 - x)) ? `${x * 2}px ${y * 2}px currentColor` : null,
+        ).filter(Boolean),
+      )
+      .join(', '),
+  ]),
+);
 
 interface Segment {
   id: string;
@@ -76,6 +82,9 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
   if (free && segmentsByFamily.size === 0) return null;
 
   return (
+    // `role="list"` n'est pas redondant ici : Safari retire la semantique de liste a un
+    // `<ul>` sans puces (`list-style-type: none`), et VoiceOver ne l'annoncerait plus.
+    // oxlint-disable-next-line jsx-a11y/no-redundant-roles
     <ul role="list" aria-label="Progression par famille" className="family-progress">
       {familyOrder.map((family) => {
         const segments = segmentsByFamily.get(family) ?? [];
@@ -98,11 +107,13 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
               </span>
               {done > 0 && <span className="family-progress-check" />}
             </span>
-            <span aria-hidden="true" className="family-progress-label label-text">{tiles[family].short}</span>
+            <span aria-hidden="true" className="family-progress-label label-text">
+              {tiles[family].short}
+            </span>
             <span
               aria-hidden="true"
               className="family-progress-segments"
-              style={{ '--segment-count': Math.max(1, segments.length) } as CSSProperties}
+              style={{ '--segment-count': Math.max(1, segments.length) }}
             >
               {segments.map((segment) => (
                 <span

@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { applyBatch, applyOp, currentSession } from '../../shared/ops.mjs';
-import type { AppState, Op, OpType } from '../../src/types';
+import { currentSession } from '../../shared/journal.mjs';
+import { APPLIED_HISTORY, applyBatch, applyOp } from '../../shared/ops.mjs';
+import type { AppState, Op, OpPayloads, OpType } from '../../src/types';
 import { etat, etape, item, journal, programme, seanceEnCours, serie } from '../support/fabrique';
 
 /** Une operation nommee par son type, avec un opId derive : lisible dans les listes. */
-const op = (type: OpType, payload: Record<string, unknown>, opId = `${type}#${JSON.stringify(payload).length}`): Op => ({
-  opId,
-  type,
-  payload,
-});
+const op = <T extends OpType>(
+  type: T,
+  payload: OpPayloads[T],
+  opId = `${type}#${JSON.stringify(payload).length}`,
+) => ({ opId, type, payload }) as Op;
 
 function avecSeance(entries = 0): AppState {
   const plan = [etape(item('squat-barre')), etape(item('developpe-couche'))];
   const live = seanceEnCours({
     plan,
-    entries: Array.from({ length: entries }, (_, i) => ({ ...serie('squat-barre', i + 1, 60, 8), itemId: plan[0].id })),
+    entries: Array.from({ length: entries }, (_, i) => ({
+      ...serie('squat-barre', i + 1, 60, 8),
+      itemId: plan[0].id,
+    })),
     cursor: { planIndex: 0, setIndex: entries + 1 },
   });
   return etat({ logs: [live] });
@@ -42,8 +46,15 @@ describe('les operations de seance', () => {
 
   it('session.plan retouche un pas du plan sans toucher les autres', () => {
     const s = avecSeance();
-    applyOp(s, op('session.plan', { userId: 'u-1', planIndex: 1, patch: { sets: 5, notes: 'lent' } }));
-    expect(currentSession(s, 'u-1')!.plan[1]).toMatchObject({ sets: 5, notes: 'lent', exerciseId: 'developpe-couche' });
+    applyOp(
+      s,
+      op('session.plan', { userId: 'u-1', planIndex: 1, patch: { sets: 5, notes: 'lent' } }),
+    );
+    expect(currentSession(s, 'u-1')!.plan[1]).toMatchObject({
+      sets: 5,
+      notes: 'lent',
+      exerciseId: 'developpe-couche',
+    });
     expect(currentSession(s, 'u-1')!.plan[0].sets).toBe(3);
     applyOp(s, op('session.plan', { userId: 'u-1', planIndex: 9, patch: { sets: 1 } }));
     expect(currentSession(s, 'u-1')!.plan).toHaveLength(2);
@@ -52,7 +63,10 @@ describe('les operations de seance', () => {
   it('session.append ajoute un pas en fin de plan et y emmene le curseur', () => {
     const s = avecSeance();
     const step = etape(item('dips'));
-    applyOp(s, op('session.append', { userId: 'u-1', step, cursor: { planIndex: 2, setIndex: 1 } }));
+    applyOp(
+      s,
+      op('session.append', { userId: 'u-1', step, cursor: { planIndex: 2, setIndex: 1 } }),
+    );
     expect(currentSession(s, 'u-1')!.plan[2]).toBe(step);
     expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 2, setIndex: 1 });
     applyOp(s, op('session.append', { userId: 'u-1', step: etape(item('traction')) }));
@@ -64,7 +78,14 @@ describe('les operations de seance', () => {
   it("session.reorder, que plus rien n'emet, reste applicable pour les vieilles files", () => {
     const s = avecSeance();
     const [a, b] = currentSession(s, 'u-1')!.plan;
-    applyOp(s, op('session.reorder', { userId: 'u-1', order: [1, 0], cursor: { planIndex: 0, setIndex: 1 } }));
+    applyOp(
+      s,
+      op('session.reorder', {
+        userId: 'u-1',
+        order: [1, 0],
+        cursor: { planIndex: 0, setIndex: 1 },
+      }),
+    );
     expect(currentSession(s, 'u-1')!.plan).toEqual([b, a]);
     applyOp(s, op('session.reorder', { userId: 'u-1', order: [1, 0] }));
     expect(currentSession(s, 'u-1')!.plan).toEqual([a, b]);
@@ -161,15 +182,29 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
 
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, name: 'Planche' } }));
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, tracking: 'duration' } }));
-    expect(s.exercises[0]).toEqual({ id: exercise.id, name: 'Planche', tracking: 'duration', family: 'core' });
+    expect(s.exercises[0]).toEqual({
+      id: exercise.id,
+      name: 'Planche',
+      tracking: 'duration',
+      family: 'core',
+    });
   });
 
   it('user.upsert cree ou fusionne partiellement, user.remove emporte journal et seance', () => {
     const s = avecSeance(1);
-    s.logs.push(journal({ date: '2026-09-01', series: [] }), journal({ date: '2026-09-02', user: 'u-2', series: [] }));
-    applyOp(s, op('user.upsert', { user: { id: 'u-2', name: 'Lisa', activeProgramId: null, palette: 1 } }));
+    s.logs.push(
+      journal({ date: '2026-09-01', series: [] }),
+      journal({ date: '2026-09-02', user: 'u-2', series: [] }),
+    );
+    applyOp(
+      s,
+      op('user.upsert', { user: { id: 'u-2', name: 'Lisa', activeProgramId: null, palette: 1 } }),
+    );
     applyOp(s, op('user.upsert', { user: { id: 'u-1', activeProgramId: 'prog-p9' } }));
-    expect(s.users.map((u) => [u.name, u.activeProgramId])).toEqual([['Ludo', 'prog-p9'], ['Lisa', null]]);
+    expect(s.users.map((u) => [u.name, u.activeProgramId])).toEqual([
+      ['Ludo', 'prog-p9'],
+      ['Lisa', null],
+    ]);
 
     applyOp(s, op('user.remove', { userId: 'u-1' }));
     expect(s.users.map((u) => u.id)).toEqual(['u-2']);
@@ -178,7 +213,12 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
   });
 
   it('log.edit et log.remove touchent le journal', () => {
-    const s = etat({ logs: [journal({ id: 'l1', date: '2026-09-01', series: [] }), journal({ id: 'l2', date: '2026-09-02', series: [] })] });
+    const s = etat({
+      logs: [
+        journal({ id: 'l1', date: '2026-09-01', series: [] }),
+        journal({ id: 'l2', date: '2026-09-02', series: [] }),
+      ],
+    });
     applyOp(s, op('log.edit', { logId: 'l1', patch: { programCode: 'P9-Z' } }));
     applyOp(s, op('log.edit', { logId: 'zz', patch: { programCode: 'P9-Z' } }));
     expect(s.logs[0].programCode).toBe('P9-Z');
@@ -187,10 +227,12 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
   });
 
   it('refuse une operation inconnue', () => {
-    expect(() => applyOp(etat(), { opId: 'x', type: 'boum' as OpType, payload: {} })).toThrow('operation inconnue : boum');
+    expect(() => applyOp(etat(), { opId: 'x', type: 'boum' } as unknown as Op)).toThrow(
+      'operation inconnue : boum',
+    );
     // Sans payload, le handler recoit un objet vide plutot que de planter.
     const s = etat();
-    applyOp(s, { opId: 'x', type: 'session.abort' } as Op);
+    applyOp(s, { opId: 'x', type: 'session.abort' } as unknown as Op);
     expect(s.logs.filter((l) => !l.endedAt)).toEqual([]);
   });
 });
@@ -212,28 +254,43 @@ describe('applyBatch', () => {
     expect(s.rev).toBe(2);
   });
 
-  it("borne l'historique des identifiants a 400", () => {
+  it("borne l'historique des identifiants a APPLIED_HISTORY", () => {
     const s = etat();
-    const ops = Array.from({ length: 450 }, (_, i) => op('log.remove', { logId: 'x' }, `op-${i}`));
-    expect(applyBatch(s, ops)).toBe(450);
-    expect(s.appliedOps).toHaveLength(400);
+    const total = APPLIED_HISTORY + 50;
+    const ops = Array.from({ length: total }, (_, i) =>
+      op('log.remove', { logId: 'x' }, `op-${i}`),
+    );
+    expect(applyBatch(s, ops)).toBe(total);
+    expect(s.appliedOps).toHaveLength(APPLIED_HISTORY);
     expect(s.appliedOps[0]).toBe('op-50');
-    expect(s.rev).toBe(450);
+    expect(s.rev).toBe(total);
   });
 
-  it("une operation inconnue interrompt la salve apres celles deja appliquees", () => {
+  it('retient assez d’identifiants pour des mois de seances hors ligne', () => {
+    // Une seance, c'est une quarantaine d'operations : il en faut plus d'une centaine
+    // pour qu'une file renvoyee apres une longue coupure ne soit plus reconnue.
+    expect(APPLIED_HISTORY).toBeGreaterThanOrEqual(5000);
+  });
+
+  it('une operation inconnue interrompt la salve apres celles deja appliquees', () => {
     const s = etat({ exercises: [] });
     const ops = [
       op('exercise.upsert', { exercise: { id: 'dips', name: 'Dips' } }, 'a'),
       { opId: 'b', type: 'boum', payload: {} } as unknown as Op,
       op('exercise.upsert', { exercise: { id: 'tr', name: 'Tr' } }, 'c'),
     ];
-    expect(() => applyBatch(s, ops)).toThrow();
+    expect(() => applyBatch(s, ops)).toThrow(
+      expect.objectContaining({
+        name: 'RejectedOpError',
+        opId: 'b',
+        message: 'operation boum refusee : operation inconnue : boum',
+      }),
+    );
+    // Le serveur applique ses salves sur une copie : c'est elle qui garde ce debut.
     expect(s.exercises.map((e) => e.id)).toEqual(['dips']);
     expect(s.appliedOps).toEqual(['a']);
   });
 });
-
 
 describe('session.resume', () => {
   function finished() {
@@ -241,15 +298,24 @@ describe('session.resume', () => {
     applyOp(s, op('session.finish', { userId: 'u-1', endedAt: '2026-09-18T09:00:00Z' }));
     return s;
   }
-  const resume = (s: AppState, patch = {}) => op('session.resume', {
-    userId: 'u-1', logId: s.logs[0].id, date: '2026-09-18', resumedAt: '2026-09-18T10:00:00Z', ...patch,
-  });
+  const resume = (s: AppState, patch = {}) =>
+    op('session.resume', {
+      userId: 'u-1',
+      logId: s.logs[0].id,
+      date: '2026-09-18',
+      resumedAt: '2026-09-18T10:00:00Z',
+      ...patch,
+    });
 
   it('rouvre le journal en place et conserve les saisies en quittant', () => {
     const s = finished();
     const original = structuredClone(s.logs[0]);
     applyOp(s, resume(s));
-    expect(currentSession(s, 'u-1')).toMatchObject({ id: original.id, endedAt: null, cursor: { planIndex: 0, setIndex: 3 } });
+    expect(currentSession(s, 'u-1')).toMatchObject({
+      id: original.id,
+      endedAt: null,
+      cursor: { planIndex: 0, setIndex: 3 },
+    });
     currentSession(s, 'u-1')!.plan[0].sets++;
     currentSession(s, 'u-1')!.entries[0].weight = 999;
     applyOp(s, op('session.abort', { userId: 'u-1' }));
@@ -280,7 +346,9 @@ describe('session.resume', () => {
 
   it('reprend un superset à la première série manquante et clôture sans doublon', () => {
     const s = finished();
-    s.logs[0].plan!.forEach((step) => { step.supersetGroup = 'A'; });
+    s.logs[0].plan!.forEach((step) => {
+      step.supersetGroup = 'A';
+    });
     const action = resume(s);
     applyBatch(s, [action, action]);
     expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 1, setIndex: 1 });
@@ -294,10 +362,15 @@ describe('session.resume', () => {
 it('la reprise conserve les abandons et reprend le partenaire du superset', () => {
   const s = avecSeance();
   const live = currentSession(s, 'u-1')!;
-  live.plan.forEach((step) => { step.supersetGroup = 'A'; });
+  live.plan.forEach((step) => {
+    step.supersetGroup = 'A';
+  });
   live.entries.push({ ...serie('squat-barre', 1, 999, 0), itemId: live.plan[0].id });
   applyOp(s, op('session.finish', { userId: 'u-1', endedAt: 'fin' }));
-  applyOp(s, op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }));
+  applyOp(
+    s,
+    op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }),
+  );
   expect(currentSession(s, 'u-1')!.cursor).toEqual({ planIndex: 1, setIndex: 1 });
   expect(currentSession(s, 'u-1')!.entries[0].reps).toBe(0);
 });
@@ -308,7 +381,10 @@ it('reprend une séance libre entièrement abandonnée sur le choix d’exercice
   live.mode = 'free';
   live.entries = live.plan.map((step) => ({ ...serie(step.exerciseId, 1, 0, 0), itemId: step.id }));
   applyOp(s, op('session.finish', { userId: 'u-1', endedAt: 'fin' }));
-  applyOp(s, op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }));
+  applyOp(
+    s,
+    op('session.resume', { userId: 'u-1', logId: live.id, date: live.date, resumedAt: 'reprise' }),
+  );
   expect(currentSession(s, 'u-1')!.cursor.planIndex).toBe(live.plan.length);
 });
 

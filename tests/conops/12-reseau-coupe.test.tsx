@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
@@ -47,7 +47,7 @@ describe('perte du reseau et rejeu de la file', () => {
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
   });
 
-  it("la file survit a un rechargement de la page", async () => {
+  it('la file survit a un rechargement de la page', async () => {
     await app.clic('← quitter');
     await app.attendre('choisis ton combat');
     // L'abandon lui-meme rejoint la file : trois operations attendent.
@@ -67,7 +67,11 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
-    expect(json.appliedOps.slice(-3).map((id) => file.map((o) => o.opId).includes(id))).toEqual([true, true, false]);
+    expect(json.appliedOps.slice(-3).map((id) => file.map((o) => o.opId).includes(id))).toEqual([
+      true,
+      true,
+      false,
+    ]);
     expect(json.logs).toEqual([]); // abandonnee : rien au journal
   });
 

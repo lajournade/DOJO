@@ -1,23 +1,17 @@
-import { abandonedCount } from '../../shared/entries.mjs';
 /**
  * L'equivalent de l'onglet Suivit 2, en deux lectures :
  *  — Journal : les seances dans l'ordre, dépliables jusqu'au detail des series ;
  *  — Exercice : la progression d'un mouvement dans le temps.
  */
 import { useMemo, useState } from 'react';
-import { latestTodayLog } from '../../shared/ops.mjs';
+import { abandonedCount } from '../../shared/entries.mjs';
+import { latestTodayLog } from '../../shared/journal.mjs';
 import { resumeSession } from '../store/session';
 import { ExerciseHistory } from '../components/ExerciseHistory';
 import { useHold } from '../fx/hold';
 import { navigate } from '../router';
-import {
-  doneEntries,
-  formatDate,
-  recentLogs,
-  sinceLabel,
-  tonnage,
-  todayIso,
-} from '../store/selectors';
+import { formatDate, kg, setValue, sinceLabel, todayIso } from '../format';
+import { doneEntries, isTimed, recentLogs, tonnage } from '../store/selectors';
 import { dispatch, useStore } from '../store/state';
 import type { SessionLog, SetEntry } from '../types';
 
@@ -38,9 +32,7 @@ export function History() {
         >
           ← dojo
         </button>
-        <h1 className="fight-text fight-shadow text-p3 text-bone">
-          historique
-        </h1>
+        <h1 className="fight-text fight-shadow text-p3 text-bone">historique</h1>
 
         <div className="mt-3 flex gap-1.5">
           <TabButton active={tab === 'journal'} onClick={() => setTab('journal')}>
@@ -137,12 +129,14 @@ function LogCard({
           </div>
           <div className="shrink-0 whitespace-nowrap text-right">
             <p className="numeric fight-text text-p2 text-bone">
-              {Math.round(tonnage(entries)).toLocaleString('fr-FR')} kg
+              {kg(Math.round(tonnage(entries)))}
             </p>
             <p className="text-p2 text-ash">{entries.length} séries</p>
-            {abandonedCount(log.entries) > 0 && <p className="text-p2 text-ash">
-              {abandonedCount(log.entries)} exercice(s) abandonné(s)
-            </p>}
+            {abandonedCount(log.entries) > 0 && (
+              <p className="text-p2 text-ash">
+                {abandonedCount(log.entries)} exercice(s) abandonné(s)
+              </p>
+            )}
           </div>
         </button>
 
@@ -152,9 +146,14 @@ function LogCard({
 
       {resumable && (
         <div className="px-3 pb-3">
-          <button type="button" disabled={busy}
-            onClick={() => { if (resumeSession(log.id)) navigate('/arena'); }}
-            className="bevel-sm keycap fight-text w-full bg-blood py-3 text-p2 text-bone disabled:opacity-50">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (resumeSession(log.id)) navigate('/arena');
+            }}
+            className="bevel-sm keycap fight-text w-full bg-blood py-3 text-p2 text-bone disabled:opacity-50"
+          >
             Reprendre la séance
           </button>
           {busy && <p className="mt-2 text-p2 text-ash">Une séance est déjà en cours.</p>}
@@ -165,20 +164,27 @@ function LogCard({
   );
 }
 
+/** Une suite de series consecutives du meme exercice ; `start` la situe dans le journal. */
+interface SetGroup {
+  start: number;
+  name: string;
+  sets: Array<{ position: number; entry: SetEntry }>;
+}
+
 /** Le detail d'une seance, regroupe par exercice — la lecture de l'onglet d'origine. */
 function LogDetail({ entries }: { entries: SetEntry[] }) {
   const { state } = useStore();
-  const groups: { name: string; sets: SetEntry[] }[] = [];
-  for (const entry of entries) {
-    const last = groups[groups.length - 1];
-    if (last && last.name === entry.exerciseName) last.sets.push(entry);
-    else groups.push({ name: entry.exerciseName, sets: [entry] });
+  const groups: SetGroup[] = [];
+  for (const [position, entry] of entries.entries()) {
+    const last = groups.at(-1);
+    if (last?.name === entry.exerciseName) last.sets.push({ position, entry });
+    else groups.push({ start: position, name: entry.exerciseName, sets: [{ position, entry }] });
   }
 
   return (
     <div className="border-t-2 border-line p-3 pt-2">
-      {groups.map((group, i) => (
-        <div key={`${group.name}-${i}`} className="mb-3 last:mb-0">
+      {groups.map((group) => (
+        <div key={group.start} className="mb-3 last:mb-0">
           <p className="text-p2 font-bold uppercase text-bone">{group.name}</p>
           <table className="mt-1 w-full border-collapse">
             <thead>
@@ -190,14 +196,16 @@ function LogDetail({ entries }: { entries: SetEntry[] }) {
               </tr>
             </thead>
             <tbody className="numeric text-p2">
-              {group.sets.map((s, j) => (
-                <tr key={j} className="border-t border-line/60">
-                  <td className="py-1 text-ash">{s.setIndex}</td>
-                  <td className="py-1 text-right text-bone">{s.reps === 0 ? 'abandonné' : state.exercises.find((e) => e.id === s.exerciseId)?.tracking === 'duration' ? `${s.seconds ?? s.reps ?? '—'} s` : s.reps ?? '—'}</td>
+              {group.sets.map(({ position, entry }) => (
+                <tr key={position} className="border-t border-line/60">
+                  <td className="py-1 text-ash">{entry.setIndex}</td>
                   <td className="py-1 text-right text-bone">
-                    {s.weight === null || s.weight === undefined ? '—' : `${s.weight} kg`}
+                    {setValue(entry, isTimed(state.exercises, entry.exerciseId))}
                   </td>
-                  <td className="py-1 pl-2 text-right text-impact">{s.rir ?? ''}</td>
+                  <td className="py-1 text-right text-bone">
+                    {entry.weight === null ? '—' : kg(entry.weight)}
+                  </td>
+                  <td className="py-1 pl-2 text-right text-impact">{entry.rir ?? ''}</td>
                 </tr>
               ))}
             </tbody>

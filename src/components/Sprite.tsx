@@ -14,7 +14,6 @@ interface Props {
   frame?: number;
   /** Silhouette blanche : l'eclair d'encaissement, une poignee de millisecondes. */
   flash?: boolean;
-  flip?: boolean;
   /** Facteur entier : un pixel du dessin vaut exactement `scale` pixels a l'ecran. */
   scale?: number;
   /** Cadrage, en pixels du dessin — pour ne montrer que le buste. */
@@ -30,7 +29,6 @@ export function Sprite({
   palette,
   frame = 0,
   flash = false,
-  flip = false,
   scale = 3,
   cropX = 0,
   cropY = 0,
@@ -50,11 +48,11 @@ export function Sprite({
       height={h * scale}
       viewBox={`${cropX} ${cropY} ${w} ${h}`}
       shapeRendering="crispEdges"
-      style={flip ? { transform: 'scaleX(-1)' } : undefined}
     >
-      {runs.map((run, i) => (
+      {runs.map((run) => (
         <rect
-          key={i}
+          // Une suite de pixels par ligne et par couleur : sa position l'identifie.
+          key={`${run.x},${run.y}`}
           x={run.x}
           y={run.y}
           width={run.w}
@@ -75,8 +73,10 @@ export function useFrame(count: number, fps: number): number {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (reduced || count < 2) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % count), 1000 / fps);
+    const animated = !reduced && count > 1;
+    const id = animated
+      ? setInterval(() => setIndex((i) => (i + 1) % count), 1000 / fps)
+      : undefined;
     return () => clearInterval(id);
   }, [count, fps, reduced]);
 

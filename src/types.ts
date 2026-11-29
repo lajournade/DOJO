@@ -3,12 +3,15 @@ import type { EXERCISE_FAMILIES } from '../shared/exercise-families.mjs';
 
 export type ExerciseFamily = keyof typeof EXERCISE_FAMILIES;
 
+/** Ce que mesure un exercice : des repetitions, ou une duree en secondes (gainage…). */
+export type Tracking = 'reps' | 'duration';
+
 export interface Exercise {
   id: string;
   name: string;
   family?: ExerciseFamily;
   /** Absent dans les anciens catalogues : repetitions. */
-  tracking?: 'reps' | 'duration';
+  tracking?: Tracking;
 }
 
 /**
@@ -108,7 +111,7 @@ export interface SessionLog {
  */
 export interface PlanStep extends ProgramItem {
   exerciseName: string;
-  tracking?: 'reps' | 'duration';
+  tracking?: Tracking;
   /**
    * Ce que le compteur affichait quand l'exercice a ete remplace par un inconnu :
    * sans historique, c'est de la que repart la suggestion. Absent sinon.
@@ -156,28 +159,43 @@ export interface UserView {
   liveSession: LiveSession | null;
 }
 
-export type OpType =
-  | 'session.start'
-  | 'session.resume'
-  | 'session.cursor'
-  | 'session.plan'
-  | 'session.append'
-  | 'session.reorder'
-  | 'set.log'
-  | 'set.edit'
-  | 'set.remove'
-  | 'session.finish'
-  | 'session.abort'
-  | 'program.save'
-  | 'program.remove'
-  | 'exercise.upsert'
-  | 'user.upsert'
-  | 'user.remove'
-  | 'log.edit'
-  | 'log.remove';
-
-export interface Op {
-  opId: string;
-  type: OpType;
-  payload: Record<string, unknown>;
+/** Les operations de seance ne touchent que le sous-arbre de ce joueur. */
+interface UserScoped {
+  userId: string;
 }
+
+/**
+ * Le contrat de chaque operation : son type, et ce que porte son `payload`. Client et
+ * serveur appliquent le meme handler (`shared/ops.mjs`) ; ajouter une operation, c'est
+ * ajouter une entree ici et son handler la-bas — le compilateur verifie les deux.
+ */
+export interface OpPayloads {
+  'session.start': UserScoped & { session: LiveSession };
+  'session.resume': UserScoped & { logId: string; date: string; resumedAt: string };
+  'session.cursor': UserScoped & { cursor: Cursor };
+  'session.plan': UserScoped & { planIndex: number; patch: Partial<PlanStep> };
+  'session.append': UserScoped & { step: PlanStep; cursor?: Cursor };
+  /** Plus emise, mais une file d'avant peut encore en porter une. */
+  'session.reorder': UserScoped & { order: number[]; cursor?: Cursor };
+  'set.log': UserScoped & { entry: SetEntry; cursor?: Cursor };
+  'set.edit': UserScoped & { index: number; patch: Partial<SetEntry> };
+  'set.remove': UserScoped & { index: number };
+  'session.finish': UserScoped & { endedAt: string };
+  'session.abort': UserScoped & { endedAt?: string };
+  'program.save': { program: Program };
+  'program.remove': { programId: string };
+  /** Creation (nom requis) ou fusion partielle d'un exercice du catalogue. */
+  'exercise.upsert': { exercise: Partial<Exercise> & Pick<Exercise, 'id'> };
+  /** Creation (joueur complet) ou fusion partielle d'un joueur. */
+  'user.upsert': { user: Partial<User> & Pick<User, 'id'> };
+  'user.remove': UserScoped;
+  'log.edit': { logId: string; patch: Partial<SessionLog> };
+  'log.remove': { logId: string };
+}
+
+export type OpType = keyof OpPayloads;
+
+/** Une operation : un identifiant unique (l'idempotence), un type, et son contenu. */
+export type Op = {
+  [T in OpType]: { opId: string; type: T; payload: OpPayloads[T] };
+}[OpType];

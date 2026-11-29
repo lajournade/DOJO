@@ -1,6 +1,6 @@
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,26 +28,37 @@ describe('le premier demarrage', () => {
     const messages: string[] = [];
     const store = createStore({ file: fichier, log: (m) => messages.push(m) });
     const state = await store.load();
-    expect(state.users).toEqual([{ id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0 }]);
-    expect(state.programs.every((p: { goal?: string; active?: boolean }) => p.goal === 'hypertrophie' && !('active' in p))).toBe(true);
+    expect(state.users).toEqual([
+      { id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0 },
+    ]);
+    expect(
+      state.programs.every(
+        (p: { goal?: string; active?: boolean }) => p.goal === 'hypertrophie' && !('active' in p),
+      ),
+    ).toBe(true);
     expect(state.logs.every((l: { userId?: string }) => l.userId === 'u-1')).toBe(true);
     expect(state.logs.filter((l: { endedAt: string | null }) => !l.endedAt)).toEqual([]);
     expect('liveSession' in state).toBe(false);
     expect(state.exercises).toHaveLength(20);
-    expect(state.exercises.every((exercise: Exercise) => exercise.family && Object.hasOwn(EXERCISE_FAMILIES, exercise.family))).toBe(true);
+    expect(
+      state.exercises.every(
+        (exercise: Exercise) =>
+          exercise.family && Object.hasOwn(EXERCISE_FAMILIES, exercise.family),
+      ),
+    ).toBe(true);
     expect(await lire()).toEqual(state);
     expect(messages[0]).toMatch(/etat initialise depuis .*seed\.json/);
     // Le seed n'est pas un fichier d'avant : rien a archiver.
     expect(existsSync(join(dossier, 'backups'))).toBe(false);
   });
 
-  it('part de zero quand il n\'y a pas de seed', async () => {
+  it("part de zero quand il n'y a pas de seed", async () => {
     const store = createStore({ file: fichier, seed: join(dossier, 'absent.json'), log: () => {} });
     expect(await store.load()).toMatchObject({ rev: 0, users: [], programs: [], logs: [] });
     expect(existsSync(fichier)).toBe(true);
   });
 
-  it('refuse de servir avant le chargement, et ne charge qu\'une fois', async () => {
+  it("refuse de servir avant le chargement, et ne charge qu'une fois", async () => {
     const store = createStore({ file: fichier, log: () => {} });
     expect(() => store.get()).toThrow('store non charge');
     const a = await store.load();
@@ -56,17 +67,17 @@ describe('le premier demarrage', () => {
   });
 });
 
-describe('la migration d\'un fichier d\'avant les profils', () => {
-  it('archive le fichier d\'origine puis convertit tout au premier joueur', async () => {
+describe("la migration d'un fichier d'avant les profils", () => {
+  it("archive le fichier d'origine puis convertit tout au premier joueur", async () => {
     await cp(new URL('sport-v1.json', FIXTURES), fichier);
     const store = createStore({ file: fichier, log: () => {} });
     const state = await store.load();
     expect(state.users[0]).toMatchObject({ id: 'u-1', activeProgramId: 'prog-p1' });
     expect(state.programs[0].goal).toBe('hypertrophie');
-    expect(state.programs[0].active).toBeUndefined();
+    expect(state.programs[0]).not.toHaveProperty('active');
     expect(state.logs[0].userId).toBe('u-1');
     expect(currentSession(state, 'u-1')).toMatchObject({ id: 'log-2026-08-31-a', userId: 'u-1' });
-    expect(state.liveSession).toBeUndefined();
+    expect(state).not.toHaveProperty('liveSession');
 
     const archive = join(dossier, 'backups', `sport-v1-${jour()}.json`);
     expect(JSON.parse(await readFile(archive, 'utf8')).liveSession).toBeDefined();
@@ -96,37 +107,67 @@ describe('la migration d\'un fichier d\'avant les profils', () => {
     await createStore({ file: fichier, log: () => {} }).load();
     await writeFile(fichier, JSON.stringify({ rev: 0, programs: [], logs: [] }));
     await createStore({ file: fichier, log: () => {} }).load();
-    const archive = JSON.parse(await readFile(join(dossier, 'backups', `sport-v1-${jour()}.json`), 'utf8'));
+    const archive = JSON.parse(
+      await readFile(join(dossier, 'backups', `sport-v1-${jour()}.json`), 'utf8'),
+    );
     expect(archive.rev).toBe(3);
   });
 });
 
-describe('save', () => {
-  it("ecrit l'etat courant sans laisser de fichier temporaire, meme sur des appels concurrents", async () => {
+describe('update', () => {
+  it("ecrit la copie modifiee puis la sert, sans fichier temporaire, une mise a jour apres l'autre", async () => {
     const store = createStore({ file: fichier, seed: 'nulle-part', log: () => {} });
-    const state = await store.load();
-    state.rev = 1;
-    const a = store.save();
-    state.rev = 2;
-    const b = store.save();
-    await Promise.all([a, b]);
+    const avant = await store.load();
+    const a = store.update((draft) => {
+      draft.rev = 1;
+      return true;
+    });
+    const b = store.update((draft) => {
+      // La seconde voit la premiere : elles ne se marchent pas dessus.
+      draft.rev += 1;
+      return true;
+    });
+    expect(await Promise.all([a, b])).toEqual([true, true]);
+    expect(store.get().rev).toBe(2);
     expect((await lire()).rev).toBe(2);
+    // L'etat d'avant n'a jamais ete modifie en place.
+    expect(avant.rev).toBe(0);
     expect((await readdir(dossier)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
   });
 
-  it("avale une erreur d'ecriture plutot que de faire tomber le serveur", async () => {
+  it("n'ecrit rien quand la mutation ne change rien", async () => {
+    const store = createStore({ file: fichier, seed: 'nulle-part', log: () => {} });
+    await store.load();
+    const ecrit = (await stat(fichier)).mtimeMs;
+    expect(await store.update(() => 0)).toBe(0);
+    expect((await stat(fichier)).mtimeMs).toBe(ecrit);
+  });
+
+  it("laisse l'etat intact quand la mutation leve, et continue ensuite", async () => {
+    const store = createStore({ file: fichier, seed: 'nulle-part', log: () => {} });
+    await store.load();
+    await expect(
+      store.update((draft) => {
+        draft.rev = 99;
+        throw new Error('boum');
+      }),
+    ).rejects.toThrow('boum');
+    expect(store.get().rev).toBe(0);
+    expect(await store.update((draft) => (draft.rev = 1))).toBe(1);
+    expect((await lire()).rev).toBe(1);
+  });
+
+  it("rejette une ecriture ratee sans servir l'etat non ecrit, puis repart au retour du disque", async () => {
     const store = createStore({ file: fichier, seed: 'nulle-part', log: () => {} });
     await store.load();
     await rm(dossier, { recursive: true, force: true });
-    const erreur = console.error;
-    const vus: unknown[] = [];
-    console.error = (...args: unknown[]) => void vus.push(args[0]);
-    try {
-      await store.save();
-    } finally {
-      console.error = erreur;
-    }
-    expect(vus[0]).toBe('[dojo] echec de sauvegarde');
+    await expect(store.update((draft) => (draft.rev = 5))).rejects.toThrow(/ENOENT/);
+    // Rien n'a ete confirme : l'etat servi est celui d'avant, le client renverra.
+    expect(store.get().rev).toBe(0);
+    await mkdir(dossier, { recursive: true });
+    expect(await store.update((draft) => (draft.rev = 5))).toBe(5);
+    expect((await lire()).rev).toBe(5);
+    await store.idle();
   });
 });
 
@@ -140,11 +181,17 @@ describe('backup', () => {
     expect(await readdir(backups)).toEqual([`sport-${jour()}.json`]);
 
     // Des sauvegardes anciennes, plus une archive v1 qui ne compte pas dans la rotation.
-    for (const d of ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04']) await writeFile(join(backups, `sport-${d}.json`), '{}');
+    for (const d of ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04'])
+      await writeFile(join(backups, `sport-${d}.json`), '{}');
     await writeFile(join(backups, 'sport-v1-2020-01-01.json'), '{}');
     await rm(join(backups, `sport-${jour()}.json`));
     await store.backup();
-    expect((await readdir(backups)).sort()).toEqual(['sport-2020-01-03.json', 'sport-2020-01-04.json', `sport-${jour()}.json`, 'sport-v1-2020-01-01.json']);
+    expect((await readdir(backups)).toSorted()).toEqual([
+      'sport-2020-01-03.json',
+      'sport-2020-01-04.json',
+      `sport-${jour()}.json`,
+      'sport-v1-2020-01-01.json',
+    ]);
   });
 
   it("ne fait rien sans fichier d'etat", async () => {
@@ -156,12 +203,21 @@ describe('backup', () => {
 
 describe('le journal unifié', () => {
   it('migre les deux joueurs, privilégie la reprise, archive puis ne migre plus', async () => {
-    const { etat, etape, item, journal, seanceEnCours, serie } = await import('../support/fabrique');
+    const { etat, etape, item, journal, seanceEnCours, serie } =
+      await import('../support/fabrique');
     const plan = [etape(item('squat-barre'))];
-    const a = { ...seanceEnCours({ plan, entries: [serie('squat-barre', 1, 60, 8)] }), resumedAt: '2026-09-18T10:00:00Z' };
+    const a = {
+      ...seanceEnCours({ plan, entries: [serie('squat-barre', 1, 60, 8)] }),
+      resumedAt: '2026-09-18T10:00:00Z',
+    };
     const b = { ...seanceEnCours({ plan, user: 'u-2' }), id: 'live-b' };
     const ancien = {
-      ...etat({ logs: [journal({ id: a.id, date: a.date, series: [] }), journal({ date: '2026-09-01', series: [], endedAt: null })] }),
+      ...etat({
+        logs: [
+          journal({ id: a.id, date: a.date, series: [] }),
+          journal({ date: '2026-09-01', series: [], endedAt: null }),
+        ],
+      }),
       liveSessions: { 'u-1': a, 'u-2': b },
     };
     await writeFile(fichier, JSON.stringify(ancien));
@@ -170,7 +226,7 @@ describe('le journal unifié', () => {
     expect(state.logs).toHaveLength(3);
     expect(currentSession(state, 'u-1')).toEqual(a);
     expect(currentSession(state, 'u-2')).toEqual(b);
-    expect(state.logs.find((l: { date: string }) => l.date === '2026-09-01').endedAt).toBe('2026-09-01');
+    expect(state.logs.find((l) => l.date === '2026-09-01')?.endedAt).toBe('2026-09-01');
     const archive = join(dossier, 'backups', 'sport-before-unified-journal.json');
     expect(JSON.parse(await readFile(archive, 'utf8'))).toEqual(ancien);
     expect(await createStore({ file: fichier, log: () => {} }).load()).toEqual(state);

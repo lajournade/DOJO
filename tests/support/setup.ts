@@ -5,7 +5,9 @@
 import { vi } from 'vitest';
 
 if (typeof window !== 'undefined') {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  (
+    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
 
   // motion lit `prefers-reduced-motion` une fois pour tout le processus : on repond
   // « oui » avant le premier rendu. Les animations se posent net, les intervalles
@@ -17,7 +19,10 @@ if (typeof window !== 'undefined') {
       onchange: null,
       addEventListener() {},
       removeEventListener() {},
+      // Les anciennes API, que des bibliotheques appellent encore sur Safari < 14.
+      // oxlint-disable-next-line typescript/no-deprecated
       addListener() {},
+      // oxlint-disable-next-line typescript/no-deprecated
       removeListener() {},
       dispatchEvent: () => false,
     }) as MediaQueryList;
@@ -38,7 +43,7 @@ if (typeof window === 'undefined') {
     configurable: true,
     value: {
       getItem: (k: string) => memoire.get(k) ?? null,
-      setItem: (k: string, v: string) => void memoire.set(k, String(v)),
+      setItem: (k: string, v: string) => void memoire.set(k, v),
       removeItem: (k: string) => void memoire.delete(k),
       clear: () => memoire.clear(),
       get length() {

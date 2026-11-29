@@ -13,10 +13,19 @@ import type {
   SetEntry,
   UserView,
 } from '../types';
-import { entryMatchesStep, isAbandoned, isDone } from '../../shared/entries.mjs';
+import { entryMatchesStep, isAbandoned, isDone, secondsOf } from '../../shared/entries.mjs';
+import {
+  endCursor,
+  groupCursor,
+  isPending,
+  resumeCursor,
+  roundsOf,
+  supersetRange,
+} from '../../shared/plan.mjs';
 import { dispatch, getView } from './state';
 import { blankItem, findExercise, slug } from './programs';
-import { exerciseName, historyOf, knownSets, todayIso, typicalMinutes } from './selectors';
+import { todayIso } from '../format';
+import { exerciseName, knownSets, lastPlayed, typicalMinutes } from './selectors';
 import { advise, gainLabel, plateau, type Advice, type Plateau, type Trend } from './progression';
 
 /** Instantane du programme au moment du demarrage : l'editer ensuite ne touche pas la seance engagee. */
@@ -75,42 +84,43 @@ export interface SessionPreview {
  * ce qui est affiche ici est exactement ce que l'Arena servira au compteur. Aucun
  * etat n'est touche — lire le briefing ne demarre pas de seance.
  */
+/** Un exercice dont rien n'est connu : le briefing dira « première fois ». */
+const unknownStep = (step: PlanStep): StepPreview => ({
+  step,
+  first: 0,
+  work: 0,
+  ramp: false,
+  trend: 'hold',
+  gain: '',
+  known: false,
+  plateau: null,
+  duration: null,
+});
+
 export function previewSession(state: UserView, session: ProgramSession): SessionPreview {
   const plan = buildPlan(state, session);
 
   const steps: StepPreview[] = plan.map((step) => {
     if (step.tracking === 'duration') {
-      const previous = historyOf(state, step.exerciseId).flatMap((row) => row.entries).reverse().find((entry) => entry.reps !== 0);
+      const previous = lastPlayed(state, step.exerciseId);
       return {
-        step, first: 0, work: 0, ramp: false, trend: 'hold', gain: '',
-        known: previous !== undefined, plateau: null,
-        duration: previous ? previous.seconds ?? previous.reps ?? null : null,
+        ...unknownStep(step),
+        known: previous !== undefined,
+        duration: previous ? secondsOf(previous) : null,
       };
     }
-    const advices: (Advice | null)[] = [];
+    const advices: Array<Advice | null> = [];
     for (let i = 1; i <= step.sets; i += 1) advices.push(advise(state, step, i));
     const known = advices.filter((a): a is Advice => a !== null);
 
     // La serie de travail est la derniere : c'est elle qui porte le RIR, donc le
     // verdict. L'echauffement qui la precede garde ses valeurs et ne monte pas.
-    const work = advices[advices.length - 1] ?? known[known.length - 1] ?? null;
-    if (!work) {
-      return {
-        step,
-        first: 0,
-        work: 0,
-        ramp: false,
-        trend: 'hold',
-        gain: '',
-        known: false,
-        plateau: null,
-        duration: null,
-      };
-    }
+    const work = advices.at(-1) ?? known.at(-1) ?? null;
+    if (!work) return unknownStep(step);
 
     return {
       step,
-      first: known[0].weight,
+      first: (known[0] ?? work).weight,
       work: work.weight,
       ramp: known.some((a) => a.weight !== work.weight),
       trend: work.trend,
@@ -191,67 +201,20 @@ export function extendStep(live: LiveSession, planIndex: number) {
   if (updated) jumpTo(updated, planIndex);
 }
 
-/**
- * Les bornes du superset auquel appartient un exercice : les items *consecutifs*
- * qui portent la meme lettre. Un exercice seul est son propre groupe, ce qui
- * laisse tout le reste du code s'ecrire sans distinguer les deux cas.
- */
-export function supersetRange(plan: PlanStep[], planIndex: number): [number, number] {
-  const group = plan[planIndex]?.supersetGroup ?? null;
-  if (!group) return [planIndex, planIndex];
-
-  let first = planIndex;
-  while (first > 0 && (plan[first - 1].supersetGroup ?? null) === group) first -= 1;
-  let last = planIndex;
-  while (last < plan.length - 1 && (plan[last + 1].supersetGroup ?? null) === group) last += 1;
-  return [first, last];
-}
-
 /** Series deja validees sur un exercice de la seance. */
 export const doneSets = (live: LiveSession, planIndex: number) =>
   live.entries.filter((e) => entryMatchesStep(e, live.plan[planIndex]) && isDone(e)).length;
 
 /** Ou en est un exercice : rien, entame, ou toutes ses series au journal. */
-export function stepStatus(live: LiveSession, planIndex: number): 'todo' | 'started' | 'done' | 'abandoned' {
+export function stepStatus(
+  live: LiveSession,
+  planIndex: number,
+): 'todo' | 'started' | 'done' | 'abandoned' {
   if (isAbandoned(live.entries, live.plan[planIndex])) return 'abandoned';
   const done = doneSets(live, planIndex);
   if (live.mode === 'free') return done > 0 ? 'started' : 'todo';
   if (done >= live.plan[planIndex].sets) return 'done';
   return done > 0 ? 'started' : 'todo';
-}
-
-/**
- * La premiere serie encore a jouer dans le groupe d'un exercice, en y entrant.
- *
- * Dans le cas nominal c'est sa premiere serie : rien n'a ete joue. Mais un exercice
- * quitte a la deuxieme serie — la machine prise entre deux series — garde ses series
- * validees dans le journal, et l'on y revient la ou on l'avait laisse plutot que de
- * rejouer la premiere. Un superset se parcourt en rondes, comme `nextCursor`.
- * `null` quand le groupe est entierement joue.
- */
-export function groupCursor(live: LiveSession, planIndex: number): Cursor | null {
-  if (live.mode === 'free') return isAbandoned(live.entries, live.plan[planIndex]) ? null
-    : { planIndex, setIndex: Math.max(0, ...live.entries.filter((e) => entryMatchesStep(e, live.plan[planIndex])).map((e) => e.setIndex)) + 1 };
-  const [first, last] = supersetRange(live.plan, planIndex);
-  const rounds = Math.max(...live.plan.slice(first, last + 1).map((s) => s.sets));
-  for (let round = 1; round <= rounds; round += 1) {
-    for (let i = first; i <= last; i += 1) {
-      if (!isAbandoned(live.entries, live.plan[i]) && round <= live.plan[i].sets && !live.entries.some((e) => entryMatchesStep(e, live.plan[i]) && e.setIndex === round)) return { planIndex: i, setIndex: round };
-    }
-  }
-  return null;
-}
-
-/**
- * Le premier groupe encore a jouer a partir d'un index, et la serie ou l'on y entre.
- * Un groupe entierement joue est traverse ; plus rien a jouer, le curseur sort du plan.
- */
-export function resumeCursor(live: LiveSession, from: number): Cursor {
-  for (let i = from; i < live.plan.length; i = supersetRange(live.plan, i)[1] + 1) {
-    const cursor = groupCursor(live, i);
-    if (cursor) return cursor;
-  }
-  return { planIndex: live.plan.length, setIndex: 1 };
 }
 
 /**
@@ -269,8 +232,10 @@ export function nextCursor(live: LiveSession, reps: number | null = null): Curso
   const { planIndex, setIndex } = live.cursor;
   if (live.mode === 'free') {
     if (reps !== 0) return { planIndex, setIndex: setIndex + 1 };
-    const remaining = live.plan.findIndex((step, i) => i !== planIndex && !isAbandoned(live.entries, step));
-    return remaining < 0 ? { planIndex: live.plan.length, setIndex: 1 } : groupCursor(live, remaining)!;
+    const remaining = live.plan.findIndex(
+      (step, i) => i !== planIndex && !isAbandoned(live.entries, step),
+    );
+    return (remaining >= 0 ? groupCursor(live, remaining) : null) ?? endCursor(live.plan);
   }
   const step = live.plan[planIndex];
   if (!step) return { planIndex: planIndex + 1, setIndex: 1 };
@@ -282,7 +247,7 @@ export function nextCursor(live: LiveSession, reps: number | null = null): Curso
     return resumeCursor(updated, 0);
   }
 
-  const rounds = Math.max(...live.plan.slice(first, last + 1).map((s) => s.sets));
+  const rounds = roundsOf(live.plan, first, last);
   for (let i = planIndex + 1, round = setIndex; round <= rounds; i += 1) {
     // Fin de la ronde : on repart du premier exercice de la paire, un tour plus loin.
     if (i > last) {
@@ -290,7 +255,7 @@ export function nextCursor(live: LiveSession, reps: number | null = null): Curso
       round += 1;
       continue;
     }
-    if (!isAbandoned(updated.entries, live.plan[i]) && round <= live.plan[i].sets && !updated.entries.some((e) => entryMatchesStep(e, live.plan[i]) && e.setIndex === round)) return { planIndex: i, setIndex: round };
+    if (isPending(updated, i, round)) return { planIndex: i, setIndex: round };
   }
   return resumeCursor(updated, 0);
 }
@@ -316,9 +281,13 @@ function withCurrentDone(live: LiveSession, reps: number | null): LiveSession {
   return { ...live, entries: [...live.entries, pending] };
 }
 
-export const isFinished = (live: LiveSession) => live.mode !== 'free' && live.cursor.planIndex >= live.plan.length;
+export const isFinished = (live: LiveSession) =>
+  live.mode !== 'free' && live.cursor.planIndex >= live.plan.length;
 
-export function logSet(live: LiveSession, values: { reps: number; weight: number; rir: number | null }) {
+export function logSet(
+  live: LiveSession,
+  values: { reps: number; weight: number; rir: number | null },
+) {
   const step = live.plan[live.cursor.planIndex];
   const duration = step.tracking === 'duration';
   const entry: SetEntry = {
@@ -333,9 +302,10 @@ export function logSet(live: LiveSession, values: { reps: number; weight: number
   };
   // En séance libre, saisir un RIR clôt l'exercice : chaque série renseignée
   // ainsi est la dernière, et l'écran revient à la demande du prochain exercice.
-  const cursor = live.mode === 'free' && values.reps !== 0 && values.rir !== null
-    ? { planIndex: live.plan.length, setIndex: 1 }
-    : nextCursor(live, values.reps);
+  const cursor =
+    live.mode === 'free' && values.reps !== 0 && values.rir !== null
+      ? endCursor(live.plan)
+      : nextCursor(live, values.reps);
   dispatch('set.log', { entry, cursor });
 }
 
@@ -361,7 +331,11 @@ export function jumpTo(live: LiveSession, planIndex: number) {
  * un nom inconnu entre en plus au catalogue, pour etre propose la prochaine fois. Le
  * conseil d'execution parlait de l'ancien exercice : il ne suit pas.
  */
-export function replaceStep(live: LiveSession, name: string, counter: { weight: number; reps: number }) {
+export function replaceStep(
+  live: LiveSession,
+  name: string,
+  counter: { weight: number; reps: number },
+) {
   const label = name.trim();
   if (!label) return;
   const state = getView();
@@ -415,7 +389,9 @@ export function appendStep(live: LiveSession, name: string) {
   if (!existing) dispatch('exercise.upsert', { exercise: { id: exerciseId, name: label } });
 
   // En libre, sélectionner à nouveau le même exercice reprend ses séries.
-  const prior = live.plan.findIndex((step) => step.exerciseId === exerciseId && !isAbandoned(live.entries, step));
+  const prior = live.plan.findIndex(
+    (step) => step.exerciseId === exerciseId && !isAbandoned(live.entries, step),
+  );
   if (live.mode === 'free' && prior >= 0) {
     jumpTo(live, prior);
     return;
@@ -426,10 +402,15 @@ export function appendStep(live: LiveSession, name: string) {
     exerciseId,
     exerciseName: existing?.name ?? label,
     tracking: existing?.tracking ?? 'reps',
-    sets: live.mode === 'free' ? 0 : knownSets(state, exerciseId) ?? item.sets,
-    ...(live.mode === 'free' ? {
-      repMin: null, repMax: null, targetRirMin: null, targetRirMax: null,
-    } : {}),
+    sets: live.mode === 'free' ? 0 : (knownSets(state, exerciseId) ?? item.sets),
+    ...(live.mode === 'free'
+      ? {
+          repMin: null,
+          repMax: null,
+          targetRirMin: null,
+          targetRirMax: null,
+        }
+      : {}),
   };
   dispatch('session.append', { step, cursor: { planIndex: live.plan.length, setIndex: 1 } });
 }
@@ -443,8 +424,8 @@ export function addSet(live: LiveSession) {
 }
 
 export function undoLastSet(live: LiveSession) {
-  if (!live.entries.length) return;
-  const last = live.entries[live.entries.length - 1];
+  const last = live.entries.at(-1);
+  if (!last) return;
   const planIndex = live.plan.findIndex((s) => s.id === last.itemId);
   dispatch('set.remove', { index: live.entries.length - 1 });
   if (planIndex >= 0) moveTo(planIndex, last.setIndex);
@@ -458,6 +439,18 @@ export function abortSession() {
   dispatch('session.abort', { endedAt: new Date().toISOString() });
 }
 
+/** Les repetitions proposees quand rien ne dit mieux : le milieu de l'hypertrophie. */
+const FREE_REPS = 8;
+
+/** Une proposition sans verdict : reconduire ces valeurs. */
+const reconduct = (weight: number, reps: number): Advice => ({
+  weight,
+  reps,
+  trend: 'hold',
+  reason: '',
+  from: weight,
+});
+
 /**
  * Valeurs proposees pour la serie en cours. Le verdict vient de `advise` : la
  * meme serie lors de la derniere seance — c'est elle qui porte la montee en
@@ -466,44 +459,35 @@ export function abortSession() {
  * une serie sans rien toucher, et de progresser malgre tout.
  */
 export function suggestion(state: UserView, live: LiveSession): Advice {
-  const step = live.plan[live.cursor.planIndex];
-  if (!step) return { weight: 0, reps: 0, trend: 'hold', reason: '', from: 0 };
+  const step = live.plan.at(live.cursor.planIndex);
+  if (!step) return reconduct(0, 0);
+  // La derniere serie jouee aujourd'hui sur cet exercice, s'il y en a une.
+  const today = live.entries.findLast((e) => e.itemId === step.id && e.reps !== 0);
 
-  if (step.tracking === 'duration') {
-    const today = [...live.entries].reverse().find((e) => e.itemId === step.id && e.reps !== 0);
-    const previous = historyOf(state, step.exerciseId).flatMap(({ entries }) => [...entries].reverse()).find((e) => e.reps !== 0);
-    const seed = today ?? previous;
-    return { weight: 0, reps: seed?.seconds ?? seed?.reps ?? 0, trend: 'hold', reason: '', from: 0 };
+  // Chronometre ou seance libre : rien a calculer, on repart de la derniere serie
+  // jouee — aujourd'hui d'abord, sinon la derniere fois.
+  if (step.tracking === 'duration' || live.mode === 'free') {
+    const seed = today ?? lastPlayed(state, step.exerciseId);
+    const value = seed ? secondsOf(seed) : null;
+    if (step.tracking === 'duration') return reconduct(0, value ?? 0);
+    return reconduct(seed?.weight ?? 0, value ?? FREE_REPS);
   }
 
-  if (live.mode === 'free') {
-    const today = [...live.entries].reverse().find((e) => e.itemId === step.id && e.reps !== 0);
-    const previous = historyOf(state, step.exerciseId).flatMap(({ entries }) => [...entries].reverse()).find((e) => e.reps !== 0);
-    const seed = today ?? previous;
-    return { weight: seed?.weight ?? 0, reps: seed?.seconds ?? seed?.reps ?? 8,
-      trend: 'hold', reason: '', from: seed?.weight ?? 0 };
-  }
   const advice = advise(state, step, live.cursor.setIndex);
   if (advice) return advice;
 
   // Jamais fait : on reprend ce qui vient d'etre porte sur cet exercice aujourd'hui —
   // ou, s'il vient de remplacer un autre, ce que le compteur affichait a ce moment-la.
-  const today = [...live.entries].reverse().find((e) => e.itemId === step.id && e.reps !== 0);
-  const seed = today ?? step.carry ?? null;
-  const seedValue = seed ? ('seconds' in seed ? seed.seconds ?? seed.reps : seed.reps) : null;
-  return {
-    weight: seed?.weight ?? 0,
-    reps: seedValue ?? step.repMin ?? 8,
-    trend: 'hold',
-    reason: '',
-    from: seed?.weight ?? 0,
-  };
+  const reps = today ? secondsOf(today) : step.carry?.reps;
+  return reconduct((today ?? step.carry)?.weight ?? 0, reps ?? step.repMin ?? FREE_REPS);
 }
 
 /** Fourchette de repetitions affichee, "8–10" ou "8". */
 export function repRange(step: PlanStep): string {
   if (step.repMin === null) return '—';
-  return step.repMax && step.repMax !== step.repMin ? `${step.repMin}–${step.repMax}` : `${step.repMin}`;
+  return step.repMax && step.repMax !== step.repMin
+    ? `${step.repMin}–${step.repMax}`
+    : `${step.repMin}`;
 }
 
 export function rirTarget(step: PlanStep): string | null {

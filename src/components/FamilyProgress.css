@@ -45,7 +45,9 @@
 }
 
 .family-progress-tile[aria-current] .family-progress-icon {
-  box-shadow: inset 0 0 0 1px var(--color-dim), 0 0 7px color-mix(in srgb, var(--color-impact) 50%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--color-dim),
+    0 0 7px color-mix(in srgb, var(--color-impact) 50%, transparent);
 }
 
 .family-progress-glyph {

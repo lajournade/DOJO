@@ -40,10 +40,15 @@ export function BigStepper({
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const timers = useRef<{ start?: number; repeat?: number }>({});
-  // La valeur courante dans une ref : l'intervalle d'appui long doit voir le dernier etat.
+  const timers = useRef<{
+    start?: ReturnType<typeof setTimeout>;
+    repeat?: ReturnType<typeof setInterval>;
+  }>({});
+  // La valeur rendue dans une ref : l'intervalle d'appui long doit voir le dernier etat.
   const latest = useRef(value);
-  latest.current = value;
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
 
@@ -57,7 +62,14 @@ export function BigStepper({
     timers.current = {};
   };
 
-  useEffect(() => stopRepeat, []);
+  // Demonte en plein appui long : l'intervalle ne doit pas continuer a compter.
+  useEffect(
+    () => () => {
+      clearTimeout(timers.current.start);
+      clearInterval(timers.current.repeat);
+    },
+    [],
+  );
 
   const hold = (direction: number) => {
     bump(direction);
@@ -67,8 +79,8 @@ export function BigStepper({
         ticks += 1;
         // Apres une seconde d'appui, on avance par pas de 4 : atteindre 100 kg reste rapide.
         bump(direction * (ticks > 10 ? 4 : 1));
-      }, 110) as unknown as number;
-    }, 420) as unknown as number;
+      }, 110);
+    }, 420);
   };
 
   const commit = () => {

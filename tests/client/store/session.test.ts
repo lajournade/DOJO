@@ -2,18 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPlan,
   doneSets,
-  groupCursor,
   isFinished,
   nextCursor,
   previewSession,
   repRange,
-  resumeCursor,
   rirTarget,
   stepStatus,
   suggestion,
-  supersetRange,
   totalSets,
 } from '../../../src/store/session';
+import { groupCursor, resumeCursor, supersetRange } from '../../../shared/plan.mjs';
 import {
   etape,
   etat,
@@ -37,7 +35,10 @@ const sessionA = s.programs[0].sessions[0];
 /** Une seance en cours ou `n` series de chaque pas sont deja au journal, dans l'ordre du plan. */
 function jouee(plan: PlanStep[], faites: number[], cursor?: LiveSession['cursor']): LiveSession {
   const entries = plan.flatMap((step, i) =>
-    Array.from({ length: faites[i] ?? 0 }, (_, k) => ({ ...serie(step.exerciseId, k + 1, 50, 8), itemId: step.id })),
+    Array.from({ length: faites[i] ?? 0 }, (_, k) => ({
+      ...serie(step.exerciseId, k + 1, 50, 8),
+      itemId: step.id,
+    })),
   );
   return seanceEnCours({ plan, entries, cursor });
 }
@@ -51,7 +52,7 @@ describe('buildPlan et totalSets', () => {
 });
 
 describe('previewSession — le briefing', () => {
-  it("annonce « premiere fois » sans historique et estime la duree depuis le programme", () => {
+  it('annonce « premiere fois » sans historique et estime la duree depuis le programme', () => {
     const p = previewSession(s, sessionA);
     expect(p.steps.every((st) => !st.known)).toBe(true);
     expect(p.sets).toBe(6);
@@ -64,8 +65,22 @@ describe('previewSession — le briefing', () => {
   it('compte les montees et lit la rampe, et prefere la duree mesuree', () => {
     const p = previewSession(vue(etat({ logs: historiqueMontee() })), sessionA);
     expect(p.ups).toBe(2);
-    expect(p.steps[0]).toMatchObject({ first: 60, work: 102.5, ramp: true, trend: 'up', gain: '+2,5 kg', known: true, plateau: null });
-    expect(p.steps[1]).toMatchObject({ first: 50, work: 50, ramp: false, trend: 'reps', gain: '+1 rep' });
+    expect(p.steps[0]).toMatchObject({
+      first: 60,
+      work: 102.5,
+      ramp: true,
+      trend: 'up',
+      gain: '+2,5 kg',
+      known: true,
+      plateau: null,
+    });
+    expect(p.steps[1]).toMatchObject({
+      first: 50,
+      work: 50,
+      ramp: false,
+      trend: 'reps',
+      gain: '+1 rep',
+    });
     expect(p.minutes).toBe(50);
     expect(p.estimated).toBe(false);
   });
@@ -79,7 +94,10 @@ describe('previewSession — le briefing', () => {
 
   it('compte les transpositions', () => {
     const force = programmeForce();
-    const p = previewSession(vue(etat({ programs: [programme(), force], logs: historiqueCycle() })), force.sessions[0]);
+    const p = previewSession(
+      vue(etat({ programs: [programme(), force], logs: historiqueCycle() })),
+      force.sessions[0],
+    );
     expect(p.shifts).toBe(1);
     expect(p.steps[0]).toMatchObject({ first: 62.5, work: 107.5, trend: 'shift', gain: '+7,5 kg' });
     expect(p.steps[1].known).toBe(false);
@@ -120,9 +138,13 @@ describe('supersetRange, doneSets, stepStatus', () => {
 });
 
 describe('groupCursor et resumeCursor', () => {
-  const plan = [etape(item('squat-barre')), etape(item('traction', { supersetGroup: 'A', sets: 2 })), etape(item('dips', { supersetGroup: 'A' }))];
+  const plan = [
+    etape(item('squat-barre')),
+    etape(item('traction', { supersetGroup: 'A', sets: 2 })),
+    etape(item('dips', { supersetGroup: 'A' })),
+  ];
 
-  it("entre a la premiere serie non jouee, en rondes dans un superset", () => {
+  it('entre a la premiere serie non jouee, en rondes dans un superset', () => {
     expect(groupCursor(jouee(plan, [0, 0, 0]), 0)).toEqual({ planIndex: 0, setIndex: 1 });
     expect(groupCursor(jouee(plan, [2, 0, 0]), 0)).toEqual({ planIndex: 0, setIndex: 3 });
     expect(groupCursor(jouee(plan, [3, 0, 0]), 0)).toBeNull();
@@ -141,25 +163,53 @@ describe('groupCursor et resumeCursor', () => {
 });
 
 describe('nextCursor', () => {
-  it('avance de serie en serie puis passe a l\'exercice suivant', () => {
+  it("avance de serie en serie puis passe a l'exercice suivant", () => {
     const plan = buildPlan(s, sessionA);
-    expect(nextCursor(jouee(plan, [0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({ planIndex: 0, setIndex: 2 });
-    expect(nextCursor(jouee(plan, [2, 0], { planIndex: 0, setIndex: 3 }))).toEqual({ planIndex: 1, setIndex: 1 });
-    expect(nextCursor(jouee(plan, [3, 2], { planIndex: 1, setIndex: 3 }))).toEqual({ planIndex: 2, setIndex: 1 });
+    expect(nextCursor(jouee(plan, [0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({
+      planIndex: 0,
+      setIndex: 2,
+    });
+    expect(nextCursor(jouee(plan, [2, 0], { planIndex: 0, setIndex: 3 }))).toEqual({
+      planIndex: 1,
+      setIndex: 1,
+    });
+    expect(nextCursor(jouee(plan, [3, 2], { planIndex: 1, setIndex: 3 }))).toEqual({
+      planIndex: 2,
+      setIndex: 1,
+    });
   });
 
-  it("revient sur le premier exercice non termine plutot que sur le suivant", () => {
+  it('revient sur le premier exercice non termine plutot que sur le suivant', () => {
     const plan = buildPlan(s, sessionA);
     // Le squat a ete saute (machine prise), le developpe se finit : retour au squat, serie 2.
-    expect(nextCursor(jouee(plan, [1, 2], { planIndex: 1, setIndex: 3 }))).toEqual({ planIndex: 0, setIndex: 2 });
+    expect(nextCursor(jouee(plan, [1, 2], { planIndex: 1, setIndex: 3 }))).toEqual({
+      planIndex: 0,
+      setIndex: 2,
+    });
   });
 
   it('tourne dans un superset, en sautant le partenaire plus court', () => {
-    const plan = [etape(item('traction', { supersetGroup: 'A', sets: 2 })), etape(item('dips', { supersetGroup: 'A' })), etape(item('squat-barre'))];
-    expect(nextCursor(jouee(plan, [0, 0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({ planIndex: 1, setIndex: 1 });
-    expect(nextCursor(jouee(plan, [1, 0, 0], { planIndex: 1, setIndex: 1 }))).toEqual({ planIndex: 0, setIndex: 2 });
-    expect(nextCursor(jouee(plan, [2, 1, 0], { planIndex: 1, setIndex: 2 }))).toEqual({ planIndex: 1, setIndex: 3 });
-    expect(nextCursor(jouee(plan, [2, 2, 0], { planIndex: 1, setIndex: 3 }))).toEqual({ planIndex: 2, setIndex: 1 });
+    const plan = [
+      etape(item('traction', { supersetGroup: 'A', sets: 2 })),
+      etape(item('dips', { supersetGroup: 'A' })),
+      etape(item('squat-barre')),
+    ];
+    expect(nextCursor(jouee(plan, [0, 0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({
+      planIndex: 1,
+      setIndex: 1,
+    });
+    expect(nextCursor(jouee(plan, [1, 0, 0], { planIndex: 1, setIndex: 1 }))).toEqual({
+      planIndex: 0,
+      setIndex: 2,
+    });
+    expect(nextCursor(jouee(plan, [2, 1, 0], { planIndex: 1, setIndex: 2 }))).toEqual({
+      planIndex: 1,
+      setIndex: 3,
+    });
+    expect(nextCursor(jouee(plan, [2, 2, 0], { planIndex: 1, setIndex: 3 }))).toEqual({
+      planIndex: 2,
+      setIndex: 1,
+    });
   });
 
   it('sort du plan derriere le dernier pas', () => {
@@ -174,13 +224,20 @@ describe('nextCursor', () => {
 describe('suggestion — ce que le compteur affiche', () => {
   const plan = buildPlan(s, sessionA);
 
-  it("suit advise quand il y a un historique", () => {
+  it('suit advise quand il y a un historique', () => {
     const live = jouee(plan, [2, 0], { planIndex: 0, setIndex: 3 });
-    expect(suggestion(vue(etat({ logs: historiqueMontee() })), live)).toMatchObject({ weight: 102.5, trend: 'up' });
+    expect(suggestion(vue(etat({ logs: historiqueMontee() })), live)).toMatchObject({
+      weight: 102.5,
+      trend: 'up',
+    });
   });
 
   it("repart de ce qui vient d'etre porte aujourd'hui, sinon du compteur herite, sinon du bas de fourchette", () => {
-    expect(suggestion(s, jouee(plan, [1, 0], { planIndex: 0, setIndex: 2 }))).toMatchObject({ weight: 50, reps: 8, trend: 'hold' });
+    expect(suggestion(s, jouee(plan, [1, 0], { planIndex: 0, setIndex: 2 }))).toMatchObject({
+      weight: 50,
+      reps: 8,
+      trend: 'hold',
+    });
     const herite = jouee([{ ...plan[0], carry: { weight: 70, reps: 6 } }], [0]);
     expect(suggestion(s, herite)).toMatchObject({ weight: 70, reps: 6 });
     expect(suggestion(s, jouee(plan, [0, 0]))).toMatchObject({ weight: 0, reps: 8 });
@@ -189,7 +246,10 @@ describe('suggestion — ce que le compteur affiche', () => {
   });
 
   it('rend un vide hors du plan', () => {
-    expect(suggestion(s, jouee(plan, [3, 3], { planIndex: 2, setIndex: 1 }))).toMatchObject({ weight: 0, reps: 0 });
+    expect(suggestion(s, jouee(plan, [3, 3], { planIndex: 2, setIndex: 1 }))).toMatchObject({
+      weight: 0,
+      reps: 0,
+    });
   });
 });
 
@@ -227,7 +287,11 @@ it('ne prend pas la séance reprise comme référence de progression', () => {
   const plan = [etape(item('squat-barre', { sets: 3 }))];
   const live = jouee(plan, [1], { planIndex: 0, setIndex: 2 });
   live.resumedAt = '2026-09-18T12:00:00Z';
-  const reference = { ...live, endedAt: '2026-09-18T11:00:00Z', entries: live.entries.map((e) => ({ ...e, weight: 200, rir: 4 })) };
+  const reference = {
+    ...live,
+    endedAt: '2026-09-18T11:00:00Z',
+    entries: live.entries.map((e) => ({ ...e, weight: 200, rir: 4 })),
+  };
   const state = vue(etat({ logs: [reference, live] }));
   expect(suggestion(state, live).weight).toBe(50);
   expect(suggestion(state, live).trend).toBe('hold');

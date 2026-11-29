@@ -27,7 +27,9 @@ function fausseAudio() {
     createGain: vi.fn(noeud),
     createBufferSource: vi.fn(noeud),
     createBiquadFilter: vi.fn(noeud),
-    createBuffer: vi.fn((_c: number, frames: number) => ({ getChannelData: () => new Float32Array(frames) })),
+    createBuffer: vi.fn((_c: number, frames: number) => ({
+      getChannelData: () => new Float32Array(frames),
+    })),
   };
   return ctx;
 }
@@ -38,7 +40,7 @@ describe('le son', () => {
     localStorage.clear();
   });
 
-  it('est muet au premier lancement, et ne cree aucun contexte tant qu\'il le reste', async () => {
+  it("est muet au premier lancement, et ne cree aucun contexte tant qu'il le reste", async () => {
     const ctor = vi.fn();
     vi.stubGlobal('AudioContext', ctor);
     const { isMuted, sfx, unlock } = await import('../../../src/fx/audio');
@@ -81,7 +83,7 @@ describe('le son', () => {
     expect(localStorage.getItem('dojo.muted.v1')).toBe('on');
     const avant = ctx.createOscillator.mock.calls.length;
     sfx.hit();
-    expect(ctx.createOscillator.mock.calls.length).toBe(avant);
+    expect(ctx.createOscillator.mock.calls).toHaveLength(avant);
     delete (window as unknown as { AudioContext?: unknown }).AudioContext;
   });
 

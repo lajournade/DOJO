@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GOALS, GOAL_ORDER, blankItem, blankProgram, duplicateProgram, findExercise, nextCode, slug } from '../../../src/store/programs';
+import {
+  GOALS,
+  GOAL_ORDER,
+  blankItem,
+  blankProgram,
+  duplicateProgram,
+  findExercise,
+  nextCode,
+  slug,
+} from '../../../src/store/programs';
 import { catalogue, programme } from '../../support/fabrique';
 
 describe('slug', () => {
@@ -12,7 +21,7 @@ describe('slug', () => {
 });
 
 describe('findExercise', () => {
-  it("retrouve par identifiant ou par nom, sans egard a la casse ni aux accents", () => {
+  it('retrouve par identifiant ou par nom, sans egard a la casse ni aux accents', () => {
     const ex = catalogue();
     expect(findExercise(ex, 'squat-barre')?.name).toBe('Squat barre');
     expect(findExercise(ex, 'DEVELOPPE COUCHE')?.id).toBe('developpe-couche');
@@ -24,8 +33,8 @@ describe('findExercise', () => {
 describe('les familles', () => {
   it('pre-remplissent un exercice neuf', () => {
     for (const goal of GOAL_ORDER) {
-      const it_ = blankItem(goal);
-      expect(it_).toMatchObject({
+      const ligne = blankItem(goal);
+      expect(ligne).toMatchObject({
         exerciseId: '',
         sets: 3,
         repMin: GOALS[goal].repMin,
@@ -33,14 +42,19 @@ describe('les familles', () => {
         targetRirMin: GOALS[goal].rir,
         supersetGroup: null,
       });
-      expect(it_.id).toMatch(/^it-/);
+      expect(ligne.id).toMatch(/^it-/);
     }
     expect(GOALS.force).toMatchObject({ repMin: 3, repMax: 5, rir: 2 });
     expect(GOALS.endurance).toMatchObject({ repMin: 15, repMax: 20, rir: 3 });
   });
 
   it('blankProgram part vide, avec le code donne', () => {
-    expect(blankProgram('force', 'P3')).toMatchObject({ code: 'P3', goal: 'force', sessions: [], name: 'Nouveau programme' });
+    expect(blankProgram('force', 'P3')).toMatchObject({
+      code: 'P3',
+      goal: 'force',
+      sessions: [],
+      name: 'Nouveau programme',
+    });
   });
 });
 

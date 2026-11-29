@@ -7,11 +7,15 @@ import { etat, etape, item, seanceEnCours, serie } from '../support/fabrique';
 
 let serveur: ServeurDeTest;
 let app: Appareil;
-afterEach(async () => { await app?.demonter(); await serveur?.fermer(); });
+afterEach(async () => {
+  await app?.demonter();
+  await serveur?.fermer();
+});
 
 async function boot(free = false) {
   const plan = [etape(item('squat-barre')), ...(!free ? [etape(item('dips'))] : [])];
-  const live = seanceEnCours({ plan,
+  const live = seanceEnCours({
+    plan,
     entries: [{ ...serie('squat-barre', 1, 60, 8), itemId: plan[0].id }],
     cursor: { planIndex: 0, setIndex: 2 },
   });
@@ -41,7 +45,9 @@ it('abandonne hors ligne, annule, recharge et termine avec un bilan distinct', a
   await app.attendre('Squat barre');
   await zero();
   await serveur.redemarrer();
-  await act(async () => { window.dispatchEvent(new Event('online')); });
+  await act(async () => {
+    window.dispatchEvent(new Event('online'));
+  });
   await app.attendreSynchro();
   await app.recharger();
   await app.attendre('Dips');

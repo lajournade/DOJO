@@ -6,7 +6,7 @@
  * Quand le briefing d'avant-combat a deja pose le face-a-face, `withVs` tombe a
  * faux : le rejouer ferait doublon, seul « fight! » reste.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
@@ -31,11 +31,13 @@ export function FightIntro({ code, name, withVs = true, onDone }: Props) {
     left.current = true;
     onDone();
   };
+  // Les minuteurs appellent la sortie telle qu'elle est au moment ou ils sonnent.
+  const doneLater = useEffectEvent(done);
 
   useEffect(() => {
     if (!withVs) {
       sfx.fight();
-      const straight = setTimeout(done, 1000);
+      const straight = setTimeout(() => doneLater(), 1000);
       return () => clearTimeout(straight);
     }
 
@@ -44,13 +46,12 @@ export function FightIntro({ code, name, withVs = true, onDone }: Props) {
       setPhase(1);
       sfx.fight();
     }, 750);
-    const toEnd = setTimeout(done, 1750);
+    const toEnd = setTimeout(() => doneLater(), 1750);
     return () => {
       clearTimeout(toRound);
       clearTimeout(toEnd);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [withVs]);
 
   return (
     <motion.div

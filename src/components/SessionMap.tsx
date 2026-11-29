@@ -22,7 +22,9 @@ interface Props {
 }
 
 export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false }: Props) {
-  const remaining = live.plan.filter((_, i) => !['done', 'abandoned'].includes(stepStatus(live, i))).length;
+  const remaining = live.plan.filter(
+    (_, i) => !['done', 'abandoned'].includes(stepStatus(live, i)),
+  ).length;
   // La saisie de l'exercice a ajouter : `null` tant que la ligne reste un bouton.
   const [draft, setDraft] = useState<string | null>(adding ? '' : null);
 
@@ -47,7 +49,9 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
       <div className="pad-x flex items-baseline justify-between gap-2 py-2">
         <p className="label-text text-p2 text-bone">séance</p>
         <p className="numeric text-p2 text-ash">
-          {live.mode === 'free' ? `${live.plan.length} exercices` : `${remaining} ${remaining > 1 ? 'restants' : 'restant'} / ${live.plan.length}`}
+          {live.mode === 'free'
+            ? `${live.plan.length} exercices`
+            : `${remaining} ${remaining > 1 ? 'restants' : 'restant'} / ${live.plan.length}`}
         </p>
       </div>
 
@@ -67,16 +71,16 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
                 initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: ['done', 'abandoned'].includes(status) ? 0.6 : 1, x: 0 }}
                 transition={{ delay: i * 0.04, duration: 0.25 }}
-                className={`bevel-sm p-2.5 text-left ${
-                  current ? 'bg-ink-3' : 'bg-ink-2'
-                }`}
+                className={`bevel-sm p-2.5 text-left ${current ? 'bg-ink-3' : 'bg-ink-2'}`}
               >
                 <div className="flex items-start gap-2">
                   {/* Le rang, ou la coche qui le remplace une fois l'exercice joue. */}
                   {status === 'done' ? (
                     <PixelCheck />
                   ) : (
-                    <span className="fight-text numeric w-4 shrink-0 text-p2 text-impact">{i + 1}</span>
+                    <span className="fight-text numeric w-4 shrink-0 text-p2 text-impact">
+                      {i + 1}
+                    </span>
                   )}
                   <p className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-bone">
                     {step.exerciseName}
@@ -101,7 +105,9 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
                   )}
                 </div>
                 <p className="numeric mt-0.5 pl-6 text-p2 text-ash">
-                  {live.mode === 'free' ? `${done} séries réalisées` : `${done}/${step.sets} séries`}
+                  {live.mode === 'free'
+                    ? `${done} séries réalisées`
+                    : `${done}/${step.sets} séries`}
                 </p>
               </motion.button>
             );
@@ -116,7 +122,9 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
             >
               <div className="flex items-start gap-2">
                 <span className="fight-text numeric w-4 shrink-0 text-p2 text-impact">+</span>
-                <p className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-ash">exercice</p>
+                <p className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-ash">
+                  exercice
+                </p>
               </div>
             </button>
           ) : (
@@ -135,26 +143,40 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
   );
 }
 
+// Un trait de deux cases : a une case il ne pese rien a cote des lettres.
+const CHECK = [
+  '........',
+  '.......X',
+  '......XX',
+  '.X...XX.',
+  '.XX.XX..',
+  '..XXX...',
+  '...X....',
+  '........',
+];
+
+/** Les cases allumees de la coche, calculees une fois pour toutes. */
+const CHECK_PIXELS = CHECK.flatMap((row, y) =>
+  row.split('').flatMap((cell, x) => (cell === 'X' ? [{ x, y }] : [])),
+);
+
 /**
  * Une coche sur la grille : les polices bitmap n'ont pas le glyphe, et celui du
  * repli systeme sort fin et lisse au milieu des pixels. Dessinee en 8 × 8, rendue
  * a 2 px par case, sans lissage.
  */
 function PixelCheck() {
-  // Un trait de deux cases : a une case il ne pese rien a cote des lettres.
-  const rows = ['........', '.......X', '......XX', '.X...XX.', '.XX.XX..', '..XXX...', '...X....', '........'];
   return (
     <svg
+      role="img"
       aria-label="fini"
       viewBox="0 0 8 8"
       className="mt-1 h-4 w-4 shrink-0 text-jade"
       style={{ shapeRendering: 'crispEdges' }}
     >
-      {rows.flatMap((row, y) =>
-        [...row].map((c, x) =>
-          c === 'X' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" /> : null,
-        ),
-      )}
+      {CHECK_PIXELS.map(({ x, y }) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />
+      ))}
     </svg>
   );
 }

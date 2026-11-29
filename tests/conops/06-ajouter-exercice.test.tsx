@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
@@ -15,8 +15,13 @@ describe('ajouter un exercice depuis la carte', () => {
   let app: Appareil;
 
   beforeAll(async () => {
-    const dips = journal({ date: '2026-09-10', series: [serie('dips', 1, 10, 8), serie('dips', 2, 10, 8, 2)] });
-    serveur = await demarrerServeur(etat({ programs: [programme({ goal: 'force' })], logs: [dips] }));
+    const dips = journal({
+      date: '2026-09-10',
+      series: [serie('dips', 1, 10, 8), serie('dips', 2, 10, 8, 2)],
+    });
+    serveur = await demarrerServeur(
+      etat({ programs: [programme({ goal: 'force' })], logs: [dips] }),
+    );
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');
     await app.clic('A');
@@ -44,12 +49,16 @@ describe('ajouter un exercice depuis la carte', () => {
     expect(app.texte()).toContain('10'); // la charge de la derniere fois
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(currentSession(json, 'u-1')!.plan.map((s) => s.exerciseId)).toEqual(['squat-barre', 'developpe-couche', 'dips']);
+    expect(currentSession(json, 'u-1')!.plan.map((s) => s.exerciseId)).toEqual([
+      'squat-barre',
+      'developpe-couche',
+      'dips',
+    ]);
     expect(currentSession(json, 'u-1')!.cursor).toEqual({ planIndex: 2, setIndex: 1 });
     expect(json.programs[0].sessions[0].items).toHaveLength(2);
   });
 
-  it("un inconnu prend les valeurs de la famille du programme et entre au catalogue", async () => {
+  it('un inconnu prend les valeurs de la famille du programme et entre au catalogue', async () => {
     await app.clic('carte →');
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé'); // le squat, laisse a sa deuxieme serie
@@ -62,10 +71,15 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('souleve-de-terre');
-    expect(currentSession(json, 'u-1')!.plan[3]).toMatchObject({ exerciseId: 'souleve-de-terre', sets: 3, repMin: 3, repMax: 5 });
+    expect(currentSession(json, 'u-1')!.plan[3]).toMatchObject({
+      exerciseId: 'souleve-de-terre',
+      sets: 3,
+      repMin: 3,
+      repMax: 5,
+    });
   });
 
-  it("ferme la cellule sans rien ajouter sur un nom vide", async () => {
+  it('ferme la cellule sans rien ajouter sur un nom vide', async () => {
     await app.clic('carte →');
     await app.attendre('restants');
     await app.clic('exercice');
@@ -75,7 +89,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('← retour');
   });
 
-  it("le rab entre au journal comme le reste, puis le combat revient sur ce qui restait", async () => {
+  it('le rab entre au journal comme le reste, puis le combat revient sur ce qui restait', async () => {
     await app.clicBouton('impact');
     await app.attendre('série 2/3');
     await app.clicBouton('impact');
@@ -88,6 +102,11 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const log = (await serveur.lireJson()).logs.at(-1);
-    expect(log?.entries.map((e) => e.exerciseId)).toEqual(['squat-barre', 'souleve-de-terre', 'souleve-de-terre', 'souleve-de-terre']);
+    expect(log?.entries.map((e) => e.exerciseId)).toEqual([
+      'squat-barre',
+      'souleve-de-terre',
+      'souleve-de-terre',
+      'souleve-de-terre',
+    ]);
   });
 });

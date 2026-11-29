@@ -43,7 +43,7 @@ describe('reprendre et abandonner une seance', () => {
     expect(app.texte()).toContain('80'); // ce qui vient d'etre porte aujourd'hui
   });
 
-  it("survit a un rechargement de la page en pleine seance", async () => {
+  it('survit a un rechargement de la page en pleine seance', async () => {
     await app.recharger();
     await app.attendre('impact');
     expect(app.texte()).toContain('série 3/3');
@@ -67,7 +67,7 @@ describe('reprendre et abandonner une seance', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('refuse d\'abandonner si on se ravise', async () => {
+  it("refuse d'abandonner si on se ravise", async () => {
     await app.clic('A');
     await app.clic('fight');
     await app.clicContenant('fight!');

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
@@ -8,12 +8,21 @@ import { etat, joueur, journal, serie } from '../support/fabrique';
 
 let serveur: ServeurDeTest;
 let app: Appareil;
-afterEach(async () => { await app?.demonter(); await serveur?.fermer(); });
+afterEach(async () => {
+  await app?.demonter();
+  await serveur?.fermer();
+});
 
 async function boot(withGainage = false) {
-  const state = etat({ programs: [],
+  const state = etat({
+    programs: [],
     users: [joueur({ activeProgramId: null }), joueur({ id: 'u-2', name: 'Lisa', palette: 1 })],
-    logs: [journal({ date: '2026-09-10', series: [serie('dips', 1, 10, 8), serie('dips', 2, 20, 12, 3)] })],
+    logs: [
+      journal({
+        date: '2026-09-10',
+        series: [serie('dips', 1, 10, 8), serie('dips', 2, 20, 12, 3)],
+      }),
+    ],
   });
   if (withGainage) state.exercises.push({ id: 'gainage', name: 'Gainage', tracking: 'duration' });
   serveur = await demarrerServeur(state);
@@ -61,7 +70,10 @@ describe('séance libre', () => {
     const live = currentSession(await serveur.lireJson(), 'u-1')!;
     expect(live.plan.map((s) => s.sets)).toEqual([3, 1]);
     expect(live.entries.map((s) => [s.weight, s.reps, s.rir])).toEqual([
-      [20, 12, null], [20, 12, null], [0, 8, null], [20, 12, null],
+      [20, 12, null],
+      [20, 12, null],
+      [0, 8, null],
+      [20, 12, null],
     ]);
     await app.cliquer('[aria-label="changer de joueur"]');
     await app.attendre('choisis ton combat');
@@ -69,7 +81,10 @@ describe('séance libre', () => {
     await add('Dips', true);
     await app.clic('valider la série');
     await app.attendreSynchro();
-    expect(currentSession(await serveur.lireJson(), 'u-2')!.entries[0]).toMatchObject({ weight: 0, reps: 8 });
+    expect(currentSession(await serveur.lireJson(), 'u-2')!.entries[0]).toMatchObject({
+      weight: 0,
+      reps: 8,
+    });
     await app.clic('terminer');
     await app.clic('continue');
     await app.cliquer('[aria-label="changer de joueur"]');
@@ -134,7 +149,10 @@ describe('séance libre', () => {
     await app.appuyer('augmenter');
     await app.clic('valider la série');
     await add('Squat barre');
-    expect(families().map((family) => family.getAttribute('data-family'))).toEqual(['quads', 'core']);
+    expect(families().map((family) => family.getAttribute('data-family'))).toEqual([
+      'quads',
+      'core',
+    ]);
     await app.clicBouton('2');
     await app.clic('valider la série');
     await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
@@ -155,11 +173,20 @@ describe('séance libre', () => {
     await app.attendre('hors ligne 2');
     const queue = localStorage.getItem('dojo.queue.v1')!;
     await serveur.redemarrer();
-    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
     await app.attendreSynchro();
-    await fetch('/api/ops', { method: 'POST', headers: { 'content-type': 'application/json' }, body: queue });
+    await fetch('/api/ops', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: queue,
+    });
     const json = await serveur.lireJson();
-    expect(currentSession(json, 'u-1')).toMatchObject({ id, cursor: { planIndex: 0, setIndex: 3 } });
+    expect(currentSession(json, 'u-1')).toMatchObject({
+      id,
+      cursor: { planIndex: 0, setIndex: 3 },
+    });
     expect(currentSession(json, 'u-1')!.entries).toHaveLength(2);
     expect(currentSession(json, 'u-1')!.plan[0].sets).toBe(2);
     expect(currentSession(json, 'u-2')).toBeUndefined();

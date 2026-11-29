@@ -1,24 +1,31 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
 import { etape, etat, item, journal, serie } from '../support/fabrique';
-import { todayIso } from '../../src/store/selectors';
+import { todayIso } from '../../src/format';
 
 describe('compléter la dernière séance du jour depuis le journal', () => {
   let serveur: ServeurDeTest;
   let app: Appareil;
   const plan = [etape(item('squat-barre', { sets: 1 }))];
   const log = {
-    ...journal({ date: todayIso(), series: [{ ...serie('squat-barre', 1, 60, 8), itemId: plan[0].id }],
-      startedAt: new Date().toISOString(), endedAt: new Date().toISOString() }),
+    ...journal({
+      date: todayIso(),
+      series: [{ ...serie('squat-barre', 1, 60, 8), itemId: plan[0].id }],
+      startedAt: new Date().toISOString(),
+      endedAt: new Date().toISOString(),
+    }),
     plan,
   };
 
   beforeAll(async () => {
     serveur = await demarrerServeur(etat({ logs: [log] }));
-    app = await demarrerAppareil(serveur, { url: '/history', localStorage: { 'dojo.user.v1': 'u-1' } });
+    app = await demarrerAppareil(serveur, {
+      url: '/history',
+      localStorage: { 'dojo.user.v1': 'u-1' },
+    });
   });
   afterAll(async () => {
     await app.demonter();

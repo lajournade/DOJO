@@ -8,13 +8,33 @@
  *
  * La bibliotheque est commune a tous les joueurs ; le programme en cours, non.
  */
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useHold } from '../fx/hold';
 import { navigate } from '../router';
 import { activeProgram, exerciseName } from '../store/selectors';
-import { GOALS, GOAL_ORDER, blankItem, blankProgram, duplicateProgram, findExercise, nextCode, slug } from '../store/programs';
+import {
+  GOALS,
+  GOAL_ORDER,
+  blankItem,
+  blankProgram,
+  duplicateProgram,
+  findExercise,
+  nextCode,
+  slug,
+} from '../store/programs';
 import { dispatch, useStore } from '../store/state';
-import type { Program as ProgramType, ProgramGoal, ProgramItem, ProgramSession } from '../types';
+import type {
+  Program as ProgramType,
+  ProgramGoal,
+  ProgramItem,
+  ProgramSession,
+  Tracking,
+} from '../types';
+
+/** La bibliotheque est partagee : l'editeur envoie toujours le programme entier. */
+const saveProgram = (next: ProgramType) => dispatch('program.save', { program: next });
+
+const isTracking = (value: string): value is Tracking => value === 'reps' || value === 'duration';
 
 export function Program() {
   const { state } = useStore();
@@ -23,8 +43,6 @@ export function Program() {
 
   const program = state.programs.find((p) => p.id === programId) ?? null;
   const session = program?.sessions.find((s) => s.id === sessionId) ?? null;
-
-  const saveProgram = (next: ProgramType) => dispatch('program.save', { program: next });
 
   if (program && session) {
     const saveSession = (next: ProgramSession) => {
@@ -37,7 +55,11 @@ export function Program() {
     return (
       <Frame onBack={() => setSessionId(null)} back={program.name} title={`séance ${session.code}`}>
         <SessionEditor
-          key={session.id}
+          // Remonte l'editeur — brouillon, noms et mesures ensemble — seulement si la seance
+          // a change ailleurs (dernier arrive gagnant). Un simple rechargement de l'etat,
+          // au retour dans l'application, recree les objets sans rien changer : le
+          // brouillon en cours doit y survivre.
+          key={JSON.stringify(session)}
           session={session}
           goal={program.goal}
           names={state.exercises.map((e) => e.name)}
@@ -48,7 +70,9 @@ export function Program() {
             // Les exercices inedits entrent au catalogue en meme temps que la seance.
             for (const [id, name] of Object.entries(names)) {
               if (!state.exercises.some((e) => e.id === id)) {
-                dispatch('exercise.upsert', { exercise: { id, name, tracking: tracking[id] ?? 'reps' } });
+                dispatch('exercise.upsert', {
+                  exercise: { id, name, tracking: tracking[id] ?? 'reps' },
+                });
               }
             }
             for (const [id, type] of Object.entries(tracking)) {
@@ -60,7 +84,10 @@ export function Program() {
             setSessionId(null);
           }}
           onDelete={() => {
-            saveProgram({ ...program, sessions: program.sessions.filter((s) => s.id !== session.id) });
+            saveProgram({
+              ...program,
+              sessions: program.sessions.filter((s) => s.id !== session.id),
+            });
             setSessionId(null);
           }}
         />
@@ -96,7 +123,9 @@ export function Program() {
         programs={state.programs}
         activeId={activeProgram(state)?.id ?? null}
         onOpen={setProgramId}
-        onChoose={(id) => dispatch('user.upsert', { user: { id: state.user.id, activeProgramId: id } })}
+        onChoose={(id) =>
+          dispatch('user.upsert', { user: { id: state.user.id, activeProgramId: id } })
+        }
         onCreate={(goal) => {
           const created = blankProgram(goal, nextCode(state.programs));
           saveProgram(created);
@@ -130,7 +159,9 @@ function Library({
 
         return (
           <section key={goal}>
-            <p className="fight-text mb-1.5 text-p1 tracking-[0.2em] text-cyan">{GOALS[goal].label}</p>
+            <p className="fight-text mb-1.5 text-p1 tracking-[0.2em] text-cyan">
+              {GOALS[goal].label}
+            </p>
             <div className="grid gap-2">
               {group.map((program) => (
                 <ProgramCard
@@ -206,9 +237,12 @@ function ProgramCard({
       >
         <span className="fight-text fight-shadow text-p3 text-impact">{program.code}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-p2 font-bold uppercase text-bone">{program.name}</span>
+          <span className="block truncate text-p2 font-bold uppercase text-bone">
+            {program.name}
+          </span>
           <span className="block text-p2 text-ash">
-            {program.sessions.length} séance{program.sessions.length > 1 ? 's' : ''} · {sets} exercices
+            {program.sessions.length} séance{program.sessions.length > 1 ? 's' : ''} · {sets}{' '}
+            exercices
           </span>
         </span>
         {current ? (
@@ -341,11 +375,7 @@ function ProgramEditor({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={onDuplicate}
-        className="py-2 text-p2 text-ash underline"
-      >
+      <button type="button" onClick={onDuplicate} className="py-2 text-p2 text-ash underline">
         dupliquer ce programme
       </button>
     </div>
@@ -367,7 +397,7 @@ const linksOf = (items: ProgramItem[]) =>
  * double et les lettres a trous quand on deplace ou supprime une ligne.
  */
 function regroup(items: ProgramItem[], links: boolean[]): ProgramItem[] {
-  const groups: (string | null)[] = items.map(() => null);
+  const groups: Array<string | null> = items.map(() => null);
   let rank = 0;
 
   for (let i = 1; i < items.length; i += 1) {
@@ -381,7 +411,6 @@ function regroup(items: ProgramItem[], links: boolean[]): ProgramItem[] {
 
   return items.map((it, i) => ({ ...it, supersetGroup: groups[i] }));
 }
-
 
 function SessionEditor({
   session,
@@ -397,9 +426,13 @@ function SessionEditor({
   goal: ProgramGoal;
   names: string[];
   resolveName: (id: string) => string;
-  resolveTracking: (id: string) => 'reps' | 'duration';
-  resolveTrackingName: (name: string) => 'reps' | 'duration';
-  onSave: (session: ProgramSession, names: Record<string, string>, tracking: Record<string, 'reps' | 'duration'>) => void;
+  resolveTracking: (id: string) => Tracking;
+  resolveTrackingName: (name: string) => Tracking;
+  onSave: (
+    session: ProgramSession,
+    names: Record<string, string>,
+    tracking: Record<string, Tracking>,
+  ) => void;
   onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(session);
@@ -407,16 +440,15 @@ function SessionEditor({
   const [labels, setLabels] = useState<Record<string, string>>(() =>
     Object.fromEntries(session.items.map((it) => [it.id, resolveName(it.exerciseId)])),
   );
-  const [types, setTypes] = useState<Record<string, 'reps' | 'duration'>>(() =>
+  const [types, setTypes] = useState<Record<string, Tracking>>(() =>
     Object.fromEntries(session.items.map((it) => [it.id, resolveTracking(it.exerciseId)])),
   );
 
-  useEffect(() => {
-    setDraft(session);
-  }, [session]);
-
   const patch = (id: string, values: Partial<ProgramItem>) =>
-    setDraft((d) => ({ ...d, items: d.items.map((it) => (it.id === id ? { ...it, ...values } : it)) }));
+    setDraft((d) => ({
+      ...d,
+      items: d.items.map((it) => (it.id === id ? { ...it, ...values } : it)),
+    }));
 
   const move = (index: number, direction: -1 | 1) =>
     setDraft((d) => {
@@ -449,7 +481,9 @@ function SessionEditor({
 
       <datalist id="exercices">
         {names.map((n) => (
-          <option key={n} value={n} />
+          <option key={n} value={n}>
+            {n}
+          </option>
         ))}
       </datalist>
 
@@ -488,7 +522,9 @@ function SessionEditor({
               <IconButton onClick={() => move(index, -1)}>↑</IconButton>
               <IconButton onClick={() => move(index, 1)}>↓</IconButton>
               <IconButton
-                onClick={() => setDraft({ ...draft, items: draft.items.filter((i) => i.id !== item.id) })}
+                onClick={() =>
+                  setDraft({ ...draft, items: draft.items.filter((i) => i.id !== item.id) })
+                }
               >
                 ✕
               </IconButton>
@@ -497,19 +533,43 @@ function SessionEditor({
             <div className="mt-2 grid grid-cols-3 gap-1.5">
               <label className="bevel-in col-span-3 block bg-ink-3 px-2 py-1.5">
                 <span className="label-text block text-p1 text-ash">mesure</span>
-                <select value={types[item.id] ?? 'reps'} onChange={(e) => setTypes({ ...types, [item.id]: e.target.value as 'reps' | 'duration' })}
-                  className="w-full bg-ink-3 text-p2 text-bone">
+                <select
+                  value={types[item.id] ?? 'reps'}
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    if (isTracking(value)) setTypes({ ...types, [item.id]: value });
+                  }}
+                  className="w-full bg-ink-3 text-p2 text-bone"
+                >
                   <option value="reps">répétitions</option>
                   <option value="duration">durée (secondes)</option>
                 </select>
               </label>
               <Num label="séries" value={item.sets} onChange={(v) => patch(item.id, { sets: v })} />
-              {types[item.id] !== 'duration' && <>
-                <Num label="rep min" value={item.repMin} onChange={(v) => patch(item.id, { repMin: v })} />
-                <Num label="rep max" value={item.repMax} onChange={(v) => patch(item.id, { repMax: v })} />
-                <Num label="rir min" value={item.targetRirMin} onChange={(v) => patch(item.id, { targetRirMin: v })} />
-                <Num label="rir max" value={item.targetRirMax} onChange={(v) => patch(item.id, { targetRirMax: v })} />
-              </>}
+              {types[item.id] !== 'duration' && (
+                <>
+                  <Num
+                    label="rep min"
+                    value={item.repMin}
+                    onChange={(v) => patch(item.id, { repMin: v })}
+                  />
+                  <Num
+                    label="rep max"
+                    value={item.repMax}
+                    onChange={(v) => patch(item.id, { repMax: v })}
+                  />
+                  <Num
+                    label="rir min"
+                    value={item.targetRirMin}
+                    onChange={(v) => patch(item.id, { targetRirMin: v })}
+                  />
+                  <Num
+                    label="rir max"
+                    value={item.targetRirMax}
+                    onChange={(v) => patch(item.id, { targetRirMax: v })}
+                  />
+                </>
+              )}
             </div>
 
             <textarea
@@ -549,11 +609,13 @@ function SessionEditor({
             });
           // Une ligne supprimee peut laisser un membre de paire tout seul.
           const items = regroup(kept, linksOf(kept));
-          const names = Object.fromEntries(
+          const named = Object.fromEntries(
             items.map((it) => [it.exerciseId, labels[it.id].trim()]),
           );
-          const tracking = Object.fromEntries(items.map((it) => [it.exerciseId, types[it.id] ?? 'reps']));
-          onSave({ ...draft, items }, names, tracking);
+          const tracking = Object.fromEntries(
+            items.map((it) => [it.exerciseId, types[it.id] ?? 'reps']),
+          );
+          onSave({ ...draft, items }, named, tracking);
         }}
         className="bevel keycap fight-text bg-blood py-4 text-p2 text-bone"
       >

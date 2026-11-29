@@ -7,63 +7,64 @@
  * Toutes les operations de seance portent un `userId` — `dispatch` l'ajoute — et ne
  * touchent que le sous-arbre de ce joueur : deux seances peuvent se mener en
  * parallele sans jamais se marcher dessus.
+ *
+ * Le contrat de chaque operation (`OpPayloads`) est dans `src/types.ts`.
+ *
+ * @import { AppState, LiveSession, Op, OpPayloads, OpType } from '../src/types'
+ * @typedef {(state: AppState, payload: Op['payload']) => void} AnyHandler
  */
-import { entryMatchesStep, isAbandoned } from './entries.mjs';
+import { isAbandoned, isDone } from './entries.mjs';
 import { withExerciseFamily } from './exercise-families.mjs';
+import { compareLogs, currentSession, latestTodayLog } from './journal.mjs';
+import { endCursor, groupCursor, resumeCursor } from './plan.mjs';
 
-const APPLIED_HISTORY = 400;
-
-/** Dernière séance ouverte du joueur, indépendamment de l'ordre du tableau.
- * @param {Pick<import('../src/types').AppState, 'logs'>} state
- * @param {string} userId
- * @returns {import('../src/types').LiveSession | undefined}
+/**
+ * Nombre d'identifiants d'operations retenus pour l'idempotence. Un telephone qui
+ * renvoie sa file apres une coupure doit retrouver ses operations ici : 5 000, c'est
+ * plusieurs mois de seances pour un dojo familial, pour une centaine de Ko au plus.
  */
-export function currentSession(state, userId) {
-  return state.logs.filter((log) => log.userId === userId && !log.endedAt)
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))[0];
+export const APPLIED_HISTORY = 5000;
+
+/**
+ * En seance libre, rien n'est prevu : le nombre de series d'un exercice est celui
+ * qu'il a reellement joue.
+ * @param {LiveSession} live
+ * @param {string | undefined} itemId
+ */
+function recountFreeSets(live, itemId) {
+  if (live.mode !== 'free') return;
+  const step = live.plan.find((candidate) => candidate.id === itemId);
+  if (step) {
+    step.sets = live.entries.filter((entry) => entry.itemId === step.id && isDone(entry)).length;
+  }
 }
 
-/** La date locale est capturée par le client : le rejeu hors ligne reste déterministe. */
-export function latestTodayLog(logs, userId, date) {
-  return logs.filter((log) => log.userId === userId && log.date === date)
-    .sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))[0];
-}
-
+/** @type {{ [T in OpType]: (state: AppState, payload: OpPayloads[T]) => void }} */
 const handlers = {
+  /** Rouvre le dernier journal du jour, a la premiere serie encore a jouer. */
   'session.resume': (s, { userId, logId, date, resumedAt }) => {
     const log = latestTodayLog(s.logs, userId, date);
-    if (currentSession(s, userId) || !log || log.id !== logId || !log.plan?.length) return;
-    const live = log;
-    live.endedAt = null;
-    live.resumedAt = resumedAt;
-    live.cursor = { planIndex: live.plan.length, setIndex: 1 };
+    if (currentSession(s, userId) || log?.id !== logId) return;
+    const { plan } = log;
+    if (!plan?.length) return;
+    /** @type {LiveSession} */
+    const live = Object.assign(log, { plan, cursor: endCursor(plan), endedAt: null, resumedAt });
     if (live.mode === 'free') {
-      const planIndex = live.plan.findLastIndex((step) => !isAbandoned(live.entries, step));
-      if (planIndex < 0) return;
-      const step = live.plan[planIndex];
-      live.cursor = { planIndex, setIndex: live.entries.filter((e) => e.itemId === step.id).length + 1 };
+      const planIndex = plan.findLastIndex((step) => !isAbandoned(live.entries, step));
+      live.cursor = (planIndex >= 0 ? groupCursor(live, planIndex) : null) ?? endCursor(plan);
       return;
     }
     // Parcours des groupes en rondes, y compris les supersets de tailles inégales.
-    outer: for (let first = 0; first < live.plan.length;) {
-      let last = first;
-      const group = live.plan[first].supersetGroup;
-      while (group && last + 1 < live.plan.length && live.plan[last + 1].supersetGroup === group) last++;
-      const rounds = Math.max(...live.plan.slice(first, last + 1).map((step) => step.sets));
-      for (let round = 1; round <= rounds; round++) {
-        for (let i = first; i <= last; i++) {
-          if (!isAbandoned(live.entries, live.plan[i]) && round <= live.plan[i].sets && !live.entries.some((entry) => entryMatchesStep(entry, live.plan[i]) && entry.setIndex === round)) {
-            live.cursor = { planIndex: i, setIndex: round };
-            break outer;
-          }
-        }
-      }
-      first = last + 1;
-    }
+    live.cursor = resumeCursor(live, 0);
   },
+
   /** Demarre une seance : le client envoie l'instantane complet (plan fige au demarrage). */
   'session.start': (s, { userId, session }) => {
-    if (currentSession(s, userId) || s.logs.some((log) => log.id === session.id && log.userId === userId)) return;
+    if (
+      currentSession(s, userId) ||
+      s.logs.some((log) => log.id === session.id && log.userId === userId)
+    )
+      return;
     s.logs.push({ ...session, userId, endedAt: null });
   },
 
@@ -109,10 +110,7 @@ const handlers = {
     const live = currentSession(s, userId);
     if (!live) return;
     live.entries.push(entry);
-    if (live.mode === 'free') {
-      const step = live.plan.find((s) => s.id === entry.itemId);
-      if (step) step.sets = live.entries.filter((e) => e.itemId === step.id && ((e.reps ?? 0) > 0 || (e.seconds ?? 0) > 0)).length;
-    }
+    recountFreeSets(live, entry.itemId);
     if (cursor) live.cursor = cursor;
   },
 
@@ -124,13 +122,9 @@ const handlers = {
 
   'set.remove': (s, { userId, index }) => {
     const live = currentSession(s, userId);
-    if (live) {
-      const [entry] = live.entries.splice(index, 1);
-      if (live.mode === 'free' && entry) {
-        const step = live.plan.find((s) => s.id === entry.itemId);
-      if (step) step.sets = live.entries.filter((e) => e.itemId === step.id && ((e.reps ?? 0) > 0 || (e.seconds ?? 0) > 0)).length;
-      }
-    }
+    if (!live) return;
+    const [entry] = live.entries.splice(index, 1);
+    if (entry) recountFreeSets(live, entry.itemId);
   },
 
   /** Clôture en place ; une séance vide ne reste pas dans le journal. */
@@ -142,7 +136,7 @@ const handlers = {
       return;
     }
     live.endedAt = endedAt;
-    s.logs.sort((a, b) => a.date.localeCompare(b.date) || (a.startedAt ?? '').localeCompare(b.startedAt ?? ''));
+    s.logs.sort(compareLogs);
   },
 
   'session.abort': (s, { userId, endedAt }) => {
@@ -170,14 +164,14 @@ const handlers = {
 
   'exercise.upsert': (s, { exercise }) => {
     const i = s.exercises.findIndex((e) => e.id === exercise.id);
-    if (i === -1) s.exercises.push(withExerciseFamily(exercise));
+    if (i === -1) s.exercises.push(withExerciseFamily({ name: exercise.id, ...exercise }));
     else s.exercises[i] = withExerciseFamily({ ...s.exercises[i], ...exercise });
   },
 
   /** Fusion partielle : cree un joueur, le renomme, ou lui change de programme en cours. */
   'user.upsert': (s, { user }) => {
     const i = s.users.findIndex((u) => u.id === user.id);
-    if (i === -1) s.users.push(user);
+    if (i === -1) s.users.push({ name: user.id, activeProgramId: null, palette: 0, ...user });
     else s.users[i] = { ...s.users[i], ...user };
   },
 
@@ -198,22 +192,61 @@ const handlers = {
   },
 };
 
+/**
+ * Applique une operation. Leve une erreur sur un type inconnu ; un `payload` mal forme
+ * peut aussi lever — le serveur applique donc ses salves sur une copie (`store.update`).
+ * @param {AppState} state
+ * @param {Op} op
+ */
 export function applyOp(state, op) {
-  const handler = handlers[op.type];
-  if (!handler) throw new Error(`operation inconnue : ${op.type}`);
-  handler(state, op.payload ?? {});
+  if (!Object.hasOwn(handlers, op.type)) throw new Error(`operation inconnue : ${op.type}`);
+  // Le type et son contenu vont ensemble (`Op` est une union discriminee), mais TypeScript
+  // ne sait pas correler l'index et l'argument : d'ou cet elargissement local.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- correlation type/payload
+  const handler = /** @type {AnyHandler} */ (handlers[op.type]);
+  // Une salve venue du reseau peut omettre le contenu : les handlers recoivent alors `{}`,
+  // et chacun s'arrete sans rien toucher faute de joueur ou de cible.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- contenu du reseau, voir ci-dessus
+  handler(state, op.payload ?? /** @type {Op['payload']} */ ({}));
+}
+
+/**
+ * Une operation que le handler n'a pas pu appliquer : type inconnu (un telephone plus
+ * recent que le serveur) ou contenu mal forme. Elle porte son `opId`, pour que le
+ * client la retire de sa file au lieu de la renvoyer indefiniment.
+ */
+export class RejectedOpError extends Error {
+  /**
+   * @param {Pick<Op, 'opId' | 'type'>} op
+   * @param {unknown} cause
+   */
+  constructor(op, cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    super(`operation ${op.type} refusee : ${reason}`, { cause });
+    this.name = 'RejectedOpError';
+    this.opId = op.opId;
+  }
 }
 
 /**
  * Applique une salve d'operations. Renvoie le nombre reellement applique
- * (les doublons sont ignores silencieusement).
+ * (les doublons — deja vus, ou repetes dans la salve — sont ignores). La premiere
+ * operation qui echoue interrompt la salve par une `RejectedOpError` : appliquee a une
+ * copie (`store.update`), la salve entiere est alors abandonnee.
+ * @param {AppState} state
+ * @param {Op[]} ops
  */
 export function applyBatch(state, ops) {
   const seen = new Set(state.appliedOps);
   let applied = 0;
   for (const op of ops) {
+    // La salve vient du reseau : une entree nulle ou sans identifiant est ignoree.
     if (!op?.opId || seen.has(op.opId)) continue;
-    applyOp(state, op);
+    try {
+      applyOp(state, op);
+    } catch (err) {
+      throw new RejectedOpError(op, err);
+    }
     seen.add(op.opId);
     state.appliedOps.push(op.opId);
     state.rev += 1;

@@ -133,7 +133,7 @@ describe("seul dans le dojo, le portrait n'est qu'un dessin", () => {
     await serveur.fermer();
   });
 
-  it('ni au dojo ni dans l\'arene', async () => {
+  it("ni au dojo ni dans l'arene", async () => {
     await app.attendre('continue ?');
     expect(app.racine.querySelector('[aria-label="changer de joueur"]')).toBeNull();
     await app.clic('continue ?');

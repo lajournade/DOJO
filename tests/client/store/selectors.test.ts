@@ -4,38 +4,57 @@ import {
   bestWeight,
   doneEntries,
   exerciseName,
-  formatDate,
   historyOf,
   knownSets,
   lastRun,
   lastSet,
   recentLogs,
-  sinceLabel,
-  todayIso,
   tonnage,
   typicalMinutes,
 } from '../../../src/store/selectors';
+import { formatDate, sinceLabel, todayIso } from '../../../src/format';
 import { etat, joueur, journal, programme, serie, vue } from '../../support/fabrique';
 
 const logs = [
-  journal({ id: 'ancien', date: '2026-09-01', series: [serie('squat-barre', 1, 80, 8), serie('squat-barre', 2, 90, 8, 2)] }),
+  journal({
+    id: 'ancien',
+    date: '2026-09-01',
+    series: [serie('squat-barre', 1, 80, 8), serie('squat-barre', 2, 90, 8, 2)],
+  }),
   journal({
     id: 'recent',
     date: '2026-09-11',
     startedAt: '2026-09-11T08:00:00.000Z',
     endedAt: '2026-09-11T08:45:00.000Z',
-    series: [serie('squat-barre', 1, 60, 8), serie('squat-barre', 2, 100, 10, 2), serie('dips', 1, null, null)],
+    series: [
+      serie('squat-barre', 1, 60, 8),
+      serie('squat-barre', 2, 100, 10, 2),
+      serie('dips', 1, null, null),
+    ],
   }),
-  journal({ id: 'b', date: '2026-09-11', sessionId: 'ses-b', startedAt: '2026-09-11T18:00:00.000Z', series: [serie('traction', 1, 0, 8)] }),
+  journal({
+    id: 'b',
+    date: '2026-09-11',
+    sessionId: 'ses-b',
+    startedAt: '2026-09-11T18:00:00.000Z',
+    series: [serie('traction', 1, 0, 8)],
+  }),
 ];
 const s = vue(etat({ logs }));
 
 describe('le programme et le catalogue', () => {
-  it("activeProgram : celui du joueur, sinon le premier, sinon rien", () => {
+  it('activeProgram : celui du joueur, sinon le premier, sinon rien', () => {
     expect(activeProgram(s)?.code).toBe('P1');
-    const autre = vue(etat({ programs: [programme(), programme({ id: 'prog-p2', code: 'P2' })], users: [joueur({ activeProgramId: 'prog-p2' })] }));
+    const autre = vue(
+      etat({
+        programs: [programme(), programme({ id: 'prog-p2', code: 'P2' })],
+        users: [joueur({ activeProgramId: 'prog-p2' })],
+      }),
+    );
     expect(activeProgram(autre)?.code).toBe('P2');
-    expect(activeProgram(vue(etat({ users: [joueur({ activeProgramId: 'perdu' })] })))?.code).toBe('P1');
+    expect(activeProgram(vue(etat({ users: [joueur({ activeProgramId: 'perdu' })] })))?.code).toBe(
+      'P1',
+    );
     expect(activeProgram(vue(etat({ programs: [] })))).toBeNull();
   });
 
@@ -92,14 +111,23 @@ describe('typicalMinutes', () => {
     });
 
   it('rend la mediane des durees, paire ou impaire', () => {
-    expect(typicalMinutes(vue(etat({ logs: [chrono('a', 40), chrono('b', 50), chrono('c', 90)] })), 'ses-a')).toBe(50);
-    expect(typicalMinutes(vue(etat({ logs: [chrono('a', 40), chrono('b', 50)] })), 'ses-a')).toBe(45);
+    expect(
+      typicalMinutes(
+        vue(etat({ logs: [chrono('a', 40), chrono('b', 50), chrono('c', 90)] })),
+        'ses-a',
+      ),
+    ).toBe(50);
+    expect(typicalMinutes(vue(etat({ logs: [chrono('a', 40), chrono('b', 50)] })), 'ses-a')).toBe(
+      45,
+    );
   });
 
   it('ecarte les seances sans chrono, trop courtes ou oubliees ouvertes', () => {
     expect(typicalMinutes(s, 'ses-a')).toBe(45);
     expect(typicalMinutes(s, 'ses-b')).toBeNull();
-    expect(typicalMinutes(vue(etat({ logs: [chrono('a', 3), chrono('b', 300)] })), 'ses-a')).toBeNull();
+    expect(
+      typicalMinutes(vue(etat({ logs: [chrono('a', 3), chrono('b', 300)] })), 'ses-a'),
+    ).toBeNull();
   });
 });
 
@@ -123,7 +151,11 @@ describe('les dates', () => {
 });
 
 it('exclut les abandons des performances sans perdre les séries positives anciennes', () => {
-  const entries = [serie('squat-barre', 1, 60, 8), serie('squat-barre', 2, 999, 0, 4), serie('squat-barre', 3, 70, 8)];
+  const entries = [
+    serie('squat-barre', 1, 60, 8),
+    serie('squat-barre', 2, 999, 0, 4),
+    serie('squat-barre', 3, 70, 8),
+  ];
   const state = vue(etat({ logs: [journal({ date: '2026-09-18', series: entries })] }));
   expect(doneEntries(entries)).toHaveLength(2);
   expect(bestWeight(state, 'squat-barre')).toBe(70);

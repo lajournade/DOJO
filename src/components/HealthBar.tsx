@@ -55,7 +55,9 @@ export function HealthBar({ name, total, done, side, flash }: Props) {
         />
       </div>
 
-      <div className={`mt-0.5 flex items-baseline gap-2 ${side === 'right' ? 'flex-row-reverse' : ''}`}>
+      <div
+        className={`mt-0.5 flex items-baseline gap-2 ${side === 'right' ? 'flex-row-reverse' : ''}`}
+      >
         <span className="fight-text truncate text-p1 text-bone">{name}</span>
         <span className="numeric text-p1 text-ash">
           {done}/{total}
@@ -75,9 +77,7 @@ export function useElapsed(startedAt: string | null): number {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!startedAt) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = startedAt ? setInterval(() => setNow(Date.now()), 1000) : undefined;
     return () => clearInterval(id);
   }, [startedAt]);
 

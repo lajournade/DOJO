@@ -7,3 +7,5 @@ scratch/
 coverage/
 .env
 backups/
+__pycache__/
+*.pyc

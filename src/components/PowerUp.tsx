@@ -31,7 +31,9 @@ export function PowerUp({ trend, gain, reason }: Props) {
       <span aria-hidden className="speedlines pointer-events-none absolute inset-0 opacity-40" />
 
       <div className="relative flex items-center justify-between gap-2">
-        <span className={`fight-text text-p1 tracking-[0.2em] ${strong ? 'text-line' : 'text-impact'}`}>
+        <span
+          className={`fight-text text-p1 tracking-[0.2em] ${strong ? 'text-line' : 'text-impact'}`}
+        >
           {title}
         </span>
         {/* Le gain arrive en ressort, comme le « k.o. » de l'ecran de fin. Il

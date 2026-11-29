@@ -55,11 +55,12 @@ export function releaseAwake() {
   video?.pause();
 }
 
+function rearm() {
+  if (document.visibilityState === 'visible') void keepAwake();
+}
+
 /** iOS relache le verrou quand l'application repasse en arriere-plan. */
 export function rearmOnVisible() {
-  const handler = () => {
-    if (document.visibilityState === 'visible') void keepAwake();
-  };
-  document.addEventListener('visibilitychange', handler);
-  return () => document.removeEventListener('visibilitychange', handler);
+  document.addEventListener('visibilitychange', rearm);
+  return () => document.removeEventListener('visibilitychange', rearm);
 }

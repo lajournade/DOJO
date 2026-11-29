@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
@@ -68,8 +68,12 @@ describe('le superset', () => {
     await app.attendre('exo 2/2');
     expect(app.texte()).toContain('série 1/3');
     expect(app.texte()).toContain('puis Squat barre');
-    expect(app.racine.querySelector('[data-family="horizontal-push"][aria-current]')).not.toBeNull();
-    expect(app.racine.querySelector('[data-family="quads"] [data-status="pending"]')).not.toBeNull();
+    expect(
+      app.racine.querySelector('[data-family="horizontal-push"][aria-current]'),
+    ).not.toBeNull();
+    expect(
+      app.racine.querySelector('[data-family="quads"] [data-status="pending"]'),
+    ).not.toBeNull();
 
     await app.clicBouton('impact');
     await app.attendre('exo 1/2'); // la ronde suivante repart du premier de la paire
@@ -80,7 +84,9 @@ describe('le superset', () => {
     await app.clic('+ série');
     await app.attendre('série 2/4');
     await app.attendreSynchro();
-    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toEqual([4, 4]);
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toEqual([
+      4, 4,
+    ]);
 
     await app.clic('annuler la dernière');
     await app.attendre('exo 2/2');

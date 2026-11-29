@@ -23,13 +23,20 @@ const tasks = [
 ];
 
 const tty = process.stdout.isTTY;
-const tag = (t) => (tty ? `\x1b[${t.color}m[${t.name}]\x1b[0m ` : `[${t.name}] `);
+/** @param {{ name: string, color: number }} t */
+const tag = (t) => (tty ? `\x1B[${t.color}m[${t.name}]\x1B[0m ` : `[${t.name}] `);
 
+/**
+ * Recopie un flux ligne a ligne, chaque ligne prefixee par le nom du processus.
+ * @param {import('node:stream').Readable} stream
+ * @param {NodeJS.WriteStream} out
+ * @param {string} prefix
+ */
 function pipe(stream, out, prefix) {
   let rest = '';
-  stream.on('data', (chunk) => {
-    const lines = (rest + chunk).split('\n');
-    rest = lines.pop();
+  stream.on('data', (/** @type {Buffer} */ chunk) => {
+    const lines = (rest + chunk.toString()).split('\n');
+    rest = lines.pop() ?? '';
     for (const line of lines) out.write(prefix + line + '\n');
   });
   stream.on('end', () => rest && out.write(prefix + rest + '\n'));
@@ -50,7 +57,8 @@ const children = tasks.map((task) => {
   child.on('exit', (code, signal) => {
     if (!stopping) {
       process.stderr.write(`${tag(task)}arrete (${signal ?? code}) : arret de l'autre processus\n`);
-      stop(code || 1);
+      // Meme un code 0 est un echec ici : l'autre moitie ne sert plus a rien.
+      stop(code === null || code === 0 ? 1 : code);
     }
   });
   return child;

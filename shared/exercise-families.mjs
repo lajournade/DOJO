@@ -1,11 +1,12 @@
+/**
+ * Les familles de mouvements et les exercices du catalogue qui leur appartiennent. Un
+ * exercice absent de cette table n'a pas de famille : il ne s'affiche pas dans la
+ * progression par famille de l'arene.
+ */
 export const EXERCISE_FAMILIES = {
   'horizontal-push': {
     label: 'Horizontal Push',
-    exerciseIds: [
-      'barbell-bench-press',
-      'developpe-incline-halteres-30',
-      'developpe-incline-30o',
-    ],
+    exerciseIds: ['barbell-bench-press', 'developpe-incline-halteres-30', 'developpe-incline-30o'],
   },
   'vertical-push': {
     label: 'Vertical Push',
@@ -81,20 +82,24 @@ export const EXERCISE_FAMILIES = {
   },
   core: {
     label: 'Core',
-    exerciseIds: [
-      'drapeau-du-dragon',
-      'gainage',
-      'crunch-poulie',
-      'releve-genoux-suspendu',
-    ],
+    exerciseIds: ['drapeau-du-dragon', 'gainage', 'crunch-poulie', 'releve-genoux-suspendu'],
   },
 };
 
+/** @type {Map<string, string>} */
 const familyByExerciseId = new Map();
 for (const [family, { exerciseIds }] of Object.entries(EXERCISE_FAMILIES)) {
   for (const id of exerciseIds) familyByExerciseId.set(id, family);
 }
 
+/**
+ * L'exercice, complete de sa famille quand il n'en a pas et que la table la connait.
+ * Rend l'objet d'origine s'il n'y a rien a changer (le chargement s'en sert pour savoir
+ * s'il faut reecrire le fichier).
+ * @template {{ id: string, family?: string | null }} T
+ * @param {T} exercise
+ * @returns {T}
+ */
 export function withExerciseFamily(exercise) {
   if (exercise.family != null) return exercise;
   const family = familyByExerciseId.get(exercise.id);

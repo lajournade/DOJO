@@ -1,8 +1,9 @@
 # Raccourcis : une commande pour le dev, une pour le selfhost.
 #   make dev      API + interface avec rechargement à chaud (sans Docker)
+#   make check    ce que le hook de commit et la CI exigent
 #   make up       selfhost : build et lancement de backend + frontend + proxy
 .DEFAULT_GOAL := help
-.PHONY: help install dev lint test up down logs ps health backup import
+.PHONY: help install dev check lint test up down logs ps health backup import
 
 # Le même .env que Compose (KEY=valeur simples) : ports et domaine.
 -include .env
@@ -11,7 +12,7 @@ COMPOSE ?= docker compose
 STAMP := $(shell date +%Y-%m-%d-%H%M%S)
 
 help: ## cette aide
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
 
 install: ## dépendances npm
 	npm install
@@ -19,10 +20,13 @@ install: ## dépendances npm
 dev: ## dev : API (5180, --watch) + Vite (5174, proxy /api)
 	npm run dev
 
-lint: ## eslint
+check: ## la porte de qualite : formatage, lint type, types, tests + couverture
+	npm run check
+
+lint: ## oxlint (regles typees)
 	npm run lint
 
-test: ## tests + couverture (seuil 80 %)
+test: ## tests + couverture (seuils dans vite.config.ts)
 	npm test
 
 up: ## selfhost : docker compose up -d --build

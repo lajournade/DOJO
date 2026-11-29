@@ -11,8 +11,9 @@
  * Les selecteurs n'ont ainsi jamais a se demander de qui ils parlent.
  */
 import { useSyncExternalStore } from 'react';
-import { applyOp, currentSession } from '../../shared/ops.mjs';
-import type { AppState, Op, OpType, User, UserView } from '../types';
+import { currentSession } from '../../shared/journal.mjs';
+import { applyOp } from '../../shared/ops.mjs';
+import type { AppState, Op, OpPayloads, OpType, User, UserView } from '../types';
 import { queue } from './queue';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline';
@@ -69,7 +70,7 @@ function view(): UserView {
     exercises: state.exercises,
     programs: state.programs,
     logs: user ? state.logs.filter((l) => l.userId === user.id && !!l.endedAt) : [],
-    liveSession: (user && currentSession(state, user.id)) || null,
+    liveSession: user ? (currentSession(state, user.id) ?? null) : null,
   };
 }
 
@@ -141,8 +142,15 @@ export function setFlushScheduler(fn: () => void) {
   scheduleFlush = fn;
 }
 
-const newOpId = () =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const newOpId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Ce que l'appelant fournit a `dispatch` : le contenu de l'operation, sans le joueur
+ * courant, que `dispatch` pose d'office — et qui reste surchargeable.
+ */
+export type DispatchPayload<T extends OpType> = Omit<OpPayloads[T], 'userId'> & {
+  userId?: string;
+};
 
 /**
  * Applique une operation localement, puis l'ajoute a la file d'envoi.
@@ -150,10 +158,21 @@ const newOpId = () =>
  * seance ne touchent que son sous-arbre —, et reste surchargeable pour celles
  * qui parlent d'un autre joueur (l'ecran de selection).
  */
-export function dispatch(type: OpType, payload: Record<string, unknown> = {}): Op {
-  const op: Op = { opId: newOpId(), type, payload: { userId: currentUserId, ...payload } };
+export function dispatch<T extends OpType>(type: T, payload: DispatchPayload<T>): Op {
+  // `Op` est une union discriminee : TypeScript ne relie pas `type` et `payload` d'un
+  // generique, la forme est garantie par la signature ci-dessus.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
+  const op = {
+    opId: newOpId(),
+    type,
+    payload: { userId: currentUserId, ...payload },
+  } as unknown as Op;
   // On travaille sur une copie superficielle : React voit une nouvelle racine.
-  const next: AppState = { ...state, appliedOps: [...state.appliedOps, op.opId], rev: state.rev + 1 };
+  const next: AppState = {
+    ...state,
+    appliedOps: [...state.appliedOps, op.opId],
+    rev: state.rev + 1,
+  };
   applyOp(next, op);
   state = next;
   queue.push(op);

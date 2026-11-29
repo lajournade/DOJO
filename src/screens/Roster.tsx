@@ -9,7 +9,8 @@ import { motion } from 'motion/react';
 import { sfx } from '../fx/audio';
 import { costume } from '../fx/sprites';
 import { navigate } from '../router';
-import { activeProgram, doneEntries, lastRun, sinceLabel, tonnage } from '../store/selectors';
+import { kg, sinceLabel } from '../format';
+import { activeProgram, doneEntries, lastRun, tonnage } from '../store/selectors';
 import { startFreeSession, startSession } from '../store/session';
 import { useStore } from '../store/state';
 import type { Program, ProgramSession } from '../types';
@@ -48,7 +49,10 @@ export function Roster() {
 
   const launch = (session: ProgramSession) => {
     if (!program) return;
-    if (resume) { navigate('/arena'); return; }
+    if (resume) {
+      navigate('/arena');
+      return;
+    }
     sfx.select();
     setBrief({ program, session });
   };
@@ -128,13 +132,17 @@ export function Roster() {
         </section>
       )}
 
-      <p className="pad-x fight-text mb-2 text-p1 tracking-[0.2em] text-cyan">
-        choisis ton combat
-      </p>
+      <p className="pad-x fight-text mb-2 text-p1 tracking-[0.2em] text-cyan">choisis ton combat</p>
 
       <section className="pad-x mb-3">
-        <button type="button" className="bevel-sm keycap label-text w-full bg-ink-2 p-3 text-p2 text-impact"
-          onClick={() => { startFreeSession(); navigate('/arena'); }}>
+        <button
+          type="button"
+          className="bevel-sm keycap label-text w-full bg-ink-2 p-3 text-p2 text-impact"
+          onClick={() => {
+            startFreeSession();
+            navigate('/arena');
+          }}
+        >
           Séance libre
         </button>
       </section>
@@ -172,7 +180,7 @@ export function Roster() {
                 {previous ? sinceLabel(previous.date) : 'jamais joué'}
               </p>
               <p className="numeric h-6 text-p2 text-impact">
-                {load > 0 ? `${Math.round(load).toLocaleString('fr-FR')} kg` : ''}
+                {load > 0 ? kg(Math.round(load)) : ''}
               </p>
 
               {/* Curseur de selection : le cadre clignotant des bornes. */}

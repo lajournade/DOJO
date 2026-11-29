@@ -17,7 +17,12 @@ describe("l'historique et l'export", () => {
   beforeAll(async () => {
     const logs = [
       ...historiquePalier(),
-      journal({ date: '2026-09-13', programCode: 'P1-B', sessionId: 'ses-b', series: [serie('traction', 1, 0, 8, 2), serie('dips', 1, null, null)] }),
+      journal({
+        date: '2026-09-13',
+        programCode: 'P1-B',
+        sessionId: 'ses-b',
+        series: [serie('traction', 1, 0, 8, 2), serie('dips', 1, null, null)],
+      }),
       journal({ date: '2026-09-14', user: 'u-2', series: [serie('squat-barre', 1, 200, 1, 0)] }),
     ];
     serveur = await demarrerServeur(etat({ logs }));
@@ -51,7 +56,12 @@ describe("l'historique et l'export", () => {
     await app.appuyerLong('P1-B');
     await app.attendreAbsence('P1-B');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).logs.map((l) => l.programCode)).toEqual(['P1-A', 'P1-A', 'P1-A', 'P1-A']);
+    expect((await serveur.lireJson()).logs.map((l) => l.programCode)).toEqual([
+      'P1-A',
+      'P1-A',
+      'P1-A',
+      'P1-A',
+    ]);
   });
 
   it("lit la progression d'un exercice et trace sa courbe", async () => {
@@ -59,13 +69,19 @@ describe("l'historique et l'export", () => {
     await app.attendre('exercice');
     expect(app.texte()).toContain('charge maximale par séance · 3 séances');
     expect(app.texte()).toContain('8×100kg (rir 1)');
-    const cible = app.racine.querySelector('svg[role="img"] rect[fill="transparent"]') as SVGRectElement;
+    const cible = app.racine.querySelector(
+      'svg[role="img"] rect[fill="transparent"]',
+    ) as SVGRectElement;
     await act(async () => {
-      cible.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }));
+      cible.dispatchEvent(
+        new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }),
+      );
     });
     expect(app.texte()).toMatch(/· 100 kg/);
     await act(async () => {
-      cible.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }));
+      cible.dispatchEvent(
+        new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }),
+      );
     });
     expect(app.texte()).toContain('· 3 séances');
 
@@ -93,12 +109,14 @@ describe("l'historique et l'export", () => {
     const res = await fetch(lien.getAttribute('href') as string);
     const csv = await res.text();
     const lignes = csv.split('\r\n');
-    expect(lignes[0]).toBe('Utilisateur;Programme;Date;Exercice;Série;Répétitions;Durée (s);Charge (kg);RIR');
+    expect(lignes[0]).toBe(
+      'Utilisateur;Programme;Date;Exercice;Série;Répétitions;Durée (s);Charge (kg);RIR',
+    );
     expect(lignes[1]).toBe('Ludo;P1-A;01/09/2026;Squat barre;1;8;;60;');
     expect(lignes).toHaveLength(8); // 6 series, une ligne vide finale
   });
 
-  it("dit quand le journal est vide", async () => {
+  it('dit quand le journal est vide', async () => {
     await app.clic('journal');
     await app.appuyerLong('P1-A');
     await app.attendre('Aucune séance enregistrée.');

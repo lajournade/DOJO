@@ -2,7 +2,7 @@
  * L'ecran de seance : une serie, deux compteurs, un bouton.
  * Tout le reste (bandeau, chrono, combo, combattants) est du retour d'information.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { BigStepper } from '../components/BigStepper';
 import { ComboMeter, comboLabel } from '../components/ComboMeter';
@@ -17,18 +17,13 @@ import { QuickSwitch } from '../components/QuickSwitch';
 import { RirPicker } from '../components/RirPicker';
 import { SessionMap } from '../components/SessionMap';
 import { useFrame } from '../components/Sprite';
+import { kg } from '../format';
 import { sfx } from '../fx/audio';
 import { useShake } from '../fx/shake';
 import { HERO_FRAME } from '../fx/sprites';
 import { keepAwake, rearmOnVisible, releaseAwake } from '../fx/wakelock';
 import { navigate } from '../router';
-import {
-  STEP_KG,
-  deloadWeight,
-  gainLabel,
-  plateau,
-  type Advice,
-} from '../store/progression';
+import { STEP_KG, deloadWeight, gainLabel, plateau, type Advice } from '../store/progression';
 import { isAbandoned } from '../../shared/entries.mjs';
 import { bestWeight, doneEntries } from '../store/selectors';
 import {
@@ -122,7 +117,7 @@ export function Arena() {
   // le pas garde son identifiant mais change de nom, et les compteurs doivent suivre.
   const stepKey = step ? `${step.id}:${step.exerciseId}` : '';
   const cursorKey = live && step ? `${stepKey}:${live.cursor.setIndex}` : '';
-  const isLastSet = step ? live!.cursor.setIndex >= step.sets : false;
+  const isLastSet = live && step ? live.cursor.setIndex >= step.sets : false;
 
   // Ecran allume tant que la seance dure.
   useEffect(() => {
@@ -178,12 +173,14 @@ export function Arena() {
 
   // Le brouillon decrit la serie ou l'on est : le premier passage ne doit ni ecraser
   // un compteur regle mais pas valide, ni rejouer le son de l'annonce.
-  const restored = useRef(saved !== null && saved.cursorKey === cursorKey);
+  const restoredKey = useRef(saved?.cursorKey === cursorKey ? cursorKey : null);
 
-  // Chaque nouvelle serie repart de ce qui a ete fait la derniere fois.
-  useEffect(() => {
-    if (restored.current) {
-      restored.current = false;
+  // Chaque nouvelle serie repart de ce qui a ete fait la derniere fois. Un evenement
+  // d'effet, declenche par le seul changement de curseur : il lit l'etat courant sans
+  // que chaque rendu — chaque appui sur le compteur — n'ecrase la saisie en cours.
+  const startSet = useEffectEvent((key: string) => {
+    if (key === restoredKey.current) {
+      restoredKey.current = null;
       return;
     }
     if (!live || !step) return;
@@ -208,9 +205,8 @@ export function Arena() {
       if (s.trend === 'hold') sfx.warn();
       else sfx.powerup();
     }
-    // Volontairement limite au curseur : on ne veut pas ecraser une saisie en cours.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursorKey]);
+  });
+  useEffect(() => startSet(cursorKey), [cursorKey]);
 
   const record = useMemo(() => (step ? bestWeight(state, step.exerciseId) : 0), [state, step]);
   // Le dojo propose deja une montee : quoi qu'en dise l'historique, rien n'est bloque.
@@ -239,61 +235,105 @@ export function Arena() {
   });
 
   const hitId = useRef(0);
-  const strikeTimer = useRef<number | undefined>(undefined);
+  const strikeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(strikeTimer.current), []);
 
   if (!live) return null;
-  if (free && !step) return (
-    <div className="pad-top pad-x min-h-dvh bg-ink">
-      <header className="flex items-center justify-between gap-2 py-3">
-        <Small onClick={() => navigate('/')}>← accueil</Small>
-        <QuickSwitch scale={1} frame={breath} />
-        <RoundClock seconds={elapsed} />
-      </header>
-      <FamilyProgress live={live} exercises={state.exercises} />
-      <h1 className="label-text py-4 text-p3 text-impact">Séance libre</h1>
-      <p className="label-text mb-3 text-p2 text-ash">{live.plan.length ? 'Choisissez ou ajoutez un exercice pour continuer.' : 'Ajoutez votre premier exercice, puis vos séries au fur et à mesure.'}</p>
-      {live.plan.map((item, i) => <p key={item.id} className="text-p2 text-ash">
-        {stepStatus(live, i) === 'abandoned' ? `${item.exerciseName} · abandonné` :
-          <Small onClick={() => jumpTo(live, i)}>{item.exerciseName}</Small>}
-      </p>)}
-      {live.entries.length > 0 && <Small onClick={() => undoLastSet(live)}>annuler la dernière</Small>}
-      <ExerciseInput value={firstName} names={state.exercises.map((e) => e.name)}
-        onChange={setFirstName} onCancel={() => setFirstName('')}
-        onSubmit={() => appendStep(live, firstName)} />
-      <div className="mt-4"><Small onClick={end}>terminer</Small></div>
-    </div>
-  );
-  if (!step && live.resumedAt) return (
-    <div className="min-h-dvh bg-ink pad-top pad-x pad-bottom">
-      <Small onClick={() => navigate('/history')}>← historique</Small>
-      <FamilyProgress live={live} exercises={state.exercises} />
-      <h1 className="fight-text mt-4 text-p3 text-bone">Compléter la séance</h1>
-      <p className="my-3 text-p2 text-ash">{live.programCode} · {doneEntries(live.entries).length} séries réalisées</p>
-      <div className="grid gap-2">
-        {live.entries.length > 0 && <Small onClick={() => undoLastSet(live)}>annuler la dernière</Small>}
-        {live.plan.map((item, i) => stepStatus(live, i) !== 'abandoned' && (
-          <Small key={item.id} onClick={() => extendStep(live, i)}>+ série · {item.exerciseName}</Small>
+  if (free && !step)
+    return (
+      <div className="pad-top pad-x min-h-dvh bg-ink">
+        <header className="flex items-center justify-between gap-2 py-3">
+          <Small onClick={() => navigate('/')}>← accueil</Small>
+          <QuickSwitch scale={1} frame={breath} />
+          <RoundClock seconds={elapsed} />
+        </header>
+        <FamilyProgress live={live} exercises={state.exercises} />
+        <h1 className="label-text py-4 text-p3 text-impact">Séance libre</h1>
+        <p className="label-text mb-3 text-p2 text-ash">
+          {live.plan.length
+            ? 'Choisissez ou ajoutez un exercice pour continuer.'
+            : 'Ajoutez votre premier exercice, puis vos séries au fur et à mesure.'}
+        </p>
+        {live.plan.map((item, i) => (
+          <p key={item.id} className="text-p2 text-ash">
+            {stepStatus(live, i) === 'abandoned' ? (
+              `${item.exerciseName} · abandonné`
+            ) : (
+              <Small onClick={() => jumpTo(live, i)}>{item.exerciseName}</Small>
+            )}
+          </p>
         ))}
-        {draftName === null ? <Small onClick={() => setDraftName('')}>+ exercice</Small> : (
-          <ExerciseInput value={draftName} names={state.exercises.map((e) => e.name)}
-            onChange={setDraftName} onCancel={() => setDraftName(null)}
-            onSubmit={() => { appendStep(live, draftName); setDraftName(null); }} />
+        {live.entries.length > 0 && (
+          <Small onClick={() => undoLastSet(live)}>annuler la dernière</Small>
         )}
-        <Small onClick={end}>terminer</Small>
-        <Small onClick={() => {
-          if (confirm('Clôturer la reprise en conservant toutes les séries enregistrées ?')) {
-            abortSession();
-            navigate('/history', { replace: true });
-          }
-        }}>clôturer la reprise</Small>
+        <ExerciseInput
+          value={firstName}
+          names={state.exercises.map((e) => e.name)}
+          onChange={setFirstName}
+          onCancel={() => setFirstName('')}
+          onSubmit={() => appendStep(live, firstName)}
+        />
+        <div className="mt-4">
+          <Small onClick={end}>terminer</Small>
+        </div>
       </div>
-    </div>
-  );
+    );
+  if (!step && live.resumedAt)
+    return (
+      <div className="min-h-dvh bg-ink pad-top pad-x pad-bottom">
+        <Small onClick={() => navigate('/history')}>← historique</Small>
+        <FamilyProgress live={live} exercises={state.exercises} />
+        <h1 className="fight-text mt-4 text-p3 text-bone">Compléter la séance</h1>
+        <p className="my-3 text-p2 text-ash">
+          {live.programCode} · {doneEntries(live.entries).length} séries réalisées
+        </p>
+        <div className="grid gap-2">
+          {live.entries.length > 0 && (
+            <Small onClick={() => undoLastSet(live)}>annuler la dernière</Small>
+          )}
+          {live.plan.map(
+            (item, i) =>
+              stepStatus(live, i) !== 'abandoned' && (
+                <Small key={item.id} onClick={() => extendStep(live, i)}>
+                  + série · {item.exerciseName}
+                </Small>
+              ),
+          )}
+          {draftName === null ? (
+            <Small onClick={() => setDraftName('')}>+ exercice</Small>
+          ) : (
+            <ExerciseInput
+              value={draftName}
+              names={state.exercises.map((e) => e.name)}
+              onChange={setDraftName}
+              onCancel={() => setDraftName(null)}
+              onSubmit={() => {
+                appendStep(live, draftName);
+                setDraftName(null);
+              }}
+            />
+          )}
+          <Small onClick={end}>terminer</Small>
+          <Small
+            onClick={() => {
+              if (confirm('Clôturer la reprise en conservant toutes les séries enregistrées ?')) {
+                abortSession();
+                navigate('/history', { replace: true });
+              }
+            }}
+          >
+            clôturer la reprise
+          </Small>
+        </div>
+      </div>
+    );
   if (!step) return null;
 
   const done = doneEntries(live.entries).length;
-  const resolved = live.plan.reduce((sum, item, i) => sum + (isAbandoned(live.entries, item) ? item.sets : doneSets(live, i)), 0);
+  const resolved = live.plan.reduce(
+    (sum, item, i) => sum + (isAbandoned(live.entries, item) ? item.sets : doneSets(live, i)),
+    0,
+  );
   const total = totalSets(live.plan);
   // Dans un superset, on doit savoir avant de valider qu'on enchaine, et sur quoi.
   const next = nextCursor(live, reps);
@@ -329,7 +369,7 @@ export function Arena() {
     // Le combattant encaisse la serie : flash et bond.
     setStriking(true);
     clearTimeout(strikeTimer.current);
-    strikeTimer.current = setTimeout(() => setStriking(false), STRIKE_MS) as unknown as number;
+    strikeTimer.current = setTimeout(() => setStriking(false), STRIKE_MS);
 
     hitId.current += 1;
     const hit: Hit = {
@@ -393,7 +433,13 @@ export function Arena() {
         <button
           type="button"
           onClick={() => {
-            if (confirm(live.resumedAt ? 'Clôturer la reprise en conservant toutes les séries enregistrées ?' : 'Abandonner la séance en cours ?')) {
+            if (
+              confirm(
+                live.resumedAt
+                  ? 'Clôturer la reprise en conservant toutes les séries enregistrées ?'
+                  : 'Abandonner la séance en cours ?',
+              )
+            ) {
               abortSession();
               navigate('/', { replace: true });
             }
@@ -406,7 +452,9 @@ export function Arena() {
         {users.length > 1 && (
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="fight-text text-p1 text-cyan">{users.indexOf(state.user) + 1}P</span>
-            <span className="label-text truncate text-p2 uppercase text-bone">{state.user.name}</span>
+            <span className="label-text truncate text-p2 uppercase text-bone">
+              {state.user.name}
+            </span>
           </span>
         )}
         <div className="flex items-center gap-2">
@@ -419,7 +467,10 @@ export function Arena() {
           {/* La seance entiere, et le saut vers un autre exercice quand la machine est prise. */}
           <button
             type="button"
-            onClick={() => { setAdding(false); setShowMap(true); }}
+            onClick={() => {
+              setAdding(false);
+              setShowMap(true);
+            }}
             className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
           >
             carte →
@@ -434,20 +485,32 @@ export function Arena() {
       <div className="pad-x flex items-center gap-2 border-b-2 border-line pb-2">
         <QuickSwitch
           scale={3}
-          frame={(!free && total && done * 2 >= total ? HERO_FRAME.tired : HERO_FRAME.fresh) + breath}
+          frame={
+            (!free && total && done * 2 >= total ? HERO_FRAME.tired : HERO_FRAME.fresh) + breath
+          }
           flash={striking}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {free ? <p className="label-text text-p2 text-impact">Séance libre · {done} séries réalisées</p> : <>
-          <HealthBar
-            name={`exo ${live.cursor.planIndex + 1}/${live.plan.length}`}
-            total={step.sets}
-            done={live.cursor.setIndex - 1}
-            side="left"
-            flash={flash}
-          />
-          <HealthBar name={live.programCode} total={total} done={resolved} side="left" flash={flash} />
-          </>}
+          {free ? (
+            <p className="label-text text-p2 text-impact">Séance libre · {done} séries réalisées</p>
+          ) : (
+            <>
+              <HealthBar
+                name={`exo ${live.cursor.planIndex + 1}/${live.plan.length}`}
+                total={step.sets}
+                done={live.cursor.setIndex - 1}
+                side="left"
+                flash={flash}
+              />
+              <HealthBar
+                name={live.programCode}
+                total={total}
+                done={resolved}
+                side="left"
+                flash={flash}
+              />
+            </>
+          )}
         </div>
         <RoundClock seconds={elapsed} />
       </div>
@@ -498,7 +561,8 @@ export function Arena() {
             {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
             {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
             <Tag tone="blood">
-              série {live.cursor.setIndex}{!free && `/${step.sets}`}
+              série {live.cursor.setIndex}
+              {!free && `/${step.sets}`}
             </Tag>
             {!free && !timed && <Tag>{repRange(step)} reps</Tag>}
             {target && <Tag>rir {target}</Tag>}
@@ -510,7 +574,7 @@ export function Arena() {
               </Tag>
             )}
             {deloaded ? (
-              <Tag tone="jade">déchargé −{String(STEP_KG).replace('.', ',')} kg</Tag>
+              <Tag tone="jade">déchargé −{kg(STEP_KG)}</Tag>
             ) : (
               stall && !banner && <Tag tone="warn">bloqué {stall.sessions} séances</Tag>
             )}
@@ -558,15 +622,17 @@ export function Arena() {
         </motion.section>
 
         <section className="pad-x mt-3 grid gap-2">
-          {!timed && <BigStepper
-            label="charge"
-            unit="kg"
-            value={weight}
-            step={2.5}
-            min={-100}
-            tone={bump?.trend === 'up' ? 'impact' : 'blood'}
-            onChange={setWeight}
-          />}
+          {!timed && (
+            <BigStepper
+              label="charge"
+              unit="kg"
+              value={weight}
+              step={2.5}
+              min={-100}
+              tone={bump?.trend === 'up' ? 'impact' : 'blood'}
+              onChange={setWeight}
+            />
+          )}
           <BigStepper
             label={timed ? 'durée' : 'répétitions'}
             unit={timed ? 'sec' : 'reps'}
@@ -579,18 +645,27 @@ export function Arena() {
             hint={free || timed ? undefined : `cible ${repRange(step)}`}
             onChange={setReps}
           />
-          {!timed && (free || isLastSet) && <RirPicker free={free} value={rir} target={target} onChange={setRir} />}
+          {!timed && (free || isLastSet) && (
+            <RirPicker free={free} value={rir} target={target} onChange={setRir} />
+          )}
         </section>
 
         {/* Actions secondaires */}
         <section className="pad-x mt-3 flex flex-wrap gap-1.5">
           {free ? (
-            <Small onClick={() => { setAdding(true); setShowMap(true); }}>Ajouter un exercice</Small>
-          ) : <Small onClick={() => addSet(live)}>+ série</Small>}
-          {/* La machine ne se liberera pas : un autre exercice a la place, pour cette seance. */}
-          {!free && draftName === null && (
-            <Small onClick={() => setDraftName('')}>remplacer</Small>
+            <Small
+              onClick={() => {
+                setAdding(true);
+                setShowMap(true);
+              }}
+            >
+              Ajouter un exercice
+            </Small>
+          ) : (
+            <Small onClick={() => addSet(live)}>+ série</Small>
           )}
+          {/* La machine ne se liberera pas : un autre exercice a la place, pour cette seance. */}
+          {!free && draftName === null && <Small onClick={() => setDraftName('')}>remplacer</Small>}
           {live.entries.length > 0 && (
             <Small
               onClick={() => {
@@ -616,7 +691,13 @@ export function Arena() {
           <span className="notch relative flex h-[70px] w-full items-center justify-center overflow-hidden bg-blood">
             <span className="speedlines absolute inset-0 opacity-40" />
             <span className="fight-text fight-shadow relative text-p3 text-bone">
-              {reps === 0 ? 'Abandonner l’exercice' : free ? 'valider la série' : next.planIndex >= live.plan.length && !live.resumedAt ? 'finish him' : 'impact'}
+              {reps === 0
+                ? 'Abandonner l’exercice'
+                : free
+                  ? 'valider la série'
+                  : next.planIndex >= live.plan.length && !live.resumedAt
+                    ? 'finish him'
+                    : 'impact'}
             </span>
           </span>
         </button>

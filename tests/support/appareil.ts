@@ -70,8 +70,8 @@ function ecrire(el: HTMLElement, valeur: string, evenement: 'input' | 'change') 
       : el instanceof HTMLSelectElement
         ? HTMLSelectElement.prototype
         : HTMLInputElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-  setter?.call(el, valeur);
+  const champ = Object.getOwnPropertyDescriptor(proto, 'value');
+  champ?.set?.call(el, valeur);
   el.dispatchEvent(new Event(evenement, { bubbles: true }));
 }
 
@@ -86,8 +86,9 @@ export async function demarrerAppareil(
   serveur: ServeurDeTest,
   options: { url?: string; localStorage?: Record<string, string> } = {},
 ): Promise<Appareil> {
-  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-    fetchReel(new URL(String(input), serveur.base), init),
+  // L'application n'appelle que des chemins relatifs (`/api/...`) : on les pose sur le serveur de test.
+  vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+    fetchReel(new URL(input, serveur.base), init),
   );
   if (options.localStorage) {
     localStorage.clear();
@@ -179,7 +180,9 @@ export async function demarrerAppareil(
       const labels = Array.from(racine.querySelectorAll('label')).filter(
         (l) => (l.querySelector('span')?.textContent ?? '').trim() === label,
       );
-      const el = labels[index]?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+      const el = labels[index]?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        'input, textarea',
+      );
       if (!el) throw new Error(`champ introuvable : « ${label} » #${index}`);
       return el;
     },
@@ -217,7 +220,9 @@ export async function demarrerAppareil(
     attendreSynchro: () =>
       attendre(() => {
         const file = localStorage.getItem('dojo.queue.v1');
-        return (!file || file === '[]') && !texte().includes('sync') && !texte().includes('hors ligne');
+        return (
+          (!file || file === '[]') && !texte().includes('sync') && !texte().includes('hors ligne')
+        );
       }),
     async recharger() {
       await demonterRacine();
@@ -225,9 +230,13 @@ export async function demarrerAppareil(
     },
     async basculerAppareil(nom) {
       const courant = localStorage.getItem(NOM_APPAREIL) ?? 'A';
-      const stockes = JSON.parse(sessionStorage.getItem('appareils') ?? '{}') as Record<string, Record<string, string>>;
-      stockes[courant] = { ...localStorage };
-      delete stockes[courant][NOM_APPAREIL];
+      const stockes = JSON.parse(sessionStorage.getItem('appareils') ?? '{}') as Record<
+        string,
+        Record<string, string>
+      >;
+      stockes[courant] = Object.fromEntries(
+        Object.entries(localStorage).filter(([cle]) => cle !== NOM_APPAREIL),
+      );
       sessionStorage.setItem('appareils', JSON.stringify(stockes));
       await demonterRacine();
       localStorage.clear();

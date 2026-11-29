@@ -19,7 +19,10 @@ describe('la transposition entre cycles', () => {
       etat({
         programs: [programme(), programmeForce()],
         users: [joueur({ activeProgramId: 'prog-p2' })],
-        logs: [...historiqueCycle(), { ...historiqueCycle(false)[0], id: 'sans-rir', date: '2026-09-04' }],
+        logs: [
+          ...historiqueCycle(),
+          { ...historiqueCycle(false)[0], id: 'sans-rir', date: '2026-09-04' },
+        ],
       }),
     );
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
@@ -31,7 +34,7 @@ describe('la transposition entre cycles', () => {
     await serveur.fermer();
   });
 
-  it("le briefing compte les exercices transposes et annonce la rampe transposee", async () => {
+  it('le briefing compte les exercices transposes et annonce la rampe transposee', async () => {
     expect(app.texte()).toContain('Force');
     await app.clic('A');
     await app.attendre('fight');

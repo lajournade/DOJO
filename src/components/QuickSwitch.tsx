@@ -8,7 +8,7 @@
  * dans les donnees, seul le regard change (`setCurrentUser`) ; chaque seance reste
  * dans le sous-arbre de son joueur. Seul dans le dojo, le portrait n'est qu'un dessin.
  */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
 import { navigate } from '../router';

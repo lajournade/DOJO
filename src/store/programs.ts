@@ -27,10 +27,10 @@ export const GOAL_ORDER: ProgramGoal[] = ['force', 'hypertrophie', 'endurance'];
 export function slug(text: string): string {
   return text
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll(/[\u0300-\u036F]/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/gu, '-')
+    .replaceAll(/^-|-$/gu, '')
     .slice(0, 48);
 }
 

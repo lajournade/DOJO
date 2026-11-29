@@ -1,5 +1,7 @@
 /** Lectures derivees de l'etat : suggestions de charge, records, agregats d'historique. */
-import type { SessionLog, SetEntry, UserView } from '../types';
+import { isDone } from '../../shared/entries.mjs';
+import { compareLogs } from '../../shared/journal.mjs';
+import type { Exercise, SessionLog, SetEntry, UserView } from '../types';
 
 /** Le programme en cours du joueur : la bibliotheque est commune, le choix ne l'est pas. */
 export const activeProgram = (s: UserView) =>
@@ -12,15 +14,25 @@ export const exerciseName = (s: UserView, id: string) =>
 export const tonnage = (entries: SetEntry[]) =>
   entries.reduce((sum, e) => sum + (e.weight ?? 0) * (e.reps ?? 0), 0);
 
-export const doneEntries = (entries: SetEntry[]) =>
-  entries.filter((e) => (e.reps ?? 0) > 0 || (e.seconds ?? 0) > 0);
+/** Les series reellement jouees : ni abandons, ni lignes vides. */
+export const doneEntries = (entries: SetEntry[]) => entries.filter(isDone);
+
+/** L'exercice se mesure en secondes (gainage…) plutot qu'en repetitions. */
+export const isTimed = (exercises: Exercise[], exerciseId: string) =>
+  exercises.find((e) => e.id === exerciseId)?.tracking === 'duration';
 
 /** Les seances du journal, de la plus recente a la plus ancienne. */
 export const recentLogs = (s: UserView) =>
-  s.logs.filter((log) => !!log.endedAt).sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
+  s.logs.filter((log) => !!log.endedAt).toSorted((a, b) => compareLogs(b, a));
+
+/** Les series d'un exercice dans une seance du journal. */
+export interface HistoryRow {
+  log: SessionLog;
+  entries: SetEntry[];
+}
 
 /** Toutes les series d'un exercice, seance par seance, de la plus recente a la plus ancienne. */
-export function historyOf(s: UserView, exerciseId: string): { log: SessionLog; entries: SetEntry[] }[] {
+export function historyOf(s: UserView, exerciseId: string): HistoryRow[] {
   return recentLogs(s)
     .map((log) => ({ log, entries: log.entries.filter((e) => e.exerciseId === exerciseId) }))
     .filter((row) => row.entries.length > 0);
@@ -36,17 +48,31 @@ export function lastSet(s: UserView, exerciseId: string, setIndex: number): SetE
     const exact = entries.find((e) => e.setIndex === setIndex && e.weight !== null && e.reps !== 0);
     if (exact) return exact;
     // Moins de series la derniere fois : on retombe sur la derniere renseignee.
-    const fallback = [...entries].reverse().find((e) => e.weight !== null && e.reps !== 0);
+    const fallback = entries.findLast((e) => e.weight !== null && e.reps !== 0);
     if (fallback) return fallback;
   }
   return null;
 }
 
+/**
+ * La derniere serie jouee d'un exercice : la plus recente seance ou il l'a ete, et sa
+ * derniere serie non abandonnee. Le briefing et l'arene partent de la meme.
+ */
+export function lastPlayed(s: UserView, exerciseId: string): SetEntry | undefined {
+  for (const { entries } of historyOf(s, exerciseId)) {
+    const played = entries.findLast((e) => e.reps !== 0);
+    if (played) return played;
+  }
+  return undefined;
+}
+
 /** Le nombre de series de la derniere seance ou l'exercice a ete joue, `null` s'il ne l'a jamais ete. */
 export function knownSets(s: UserView, exerciseId: string): number | null {
-  const last = historyOf(s, exerciseId).map((row) => ({ ...row, entries: row.entries.filter((e) => e.reps !== 0) })).find((row) => row.entries.length);
-  if (!last) return null;
-  return Math.max(...last.entries.map((e) => e.setIndex));
+  for (const { entries } of historyOf(s, exerciseId)) {
+    const played = entries.filter((e) => e.reps !== 0);
+    if (played.length) return Math.max(...played.map((e) => e.setIndex));
+  }
+  return null;
 }
 
 /** Meilleure charge jamais soulevee sur un exercice (sert a doser l'impact). */
@@ -55,7 +81,8 @@ export function bestWeight(s: UserView, exerciseId: string): number {
   for (const log of s.logs) {
     if (!log.endedAt) continue;
     for (const e of log.entries) {
-      if (e.reps !== 0 && e.exerciseId === exerciseId && (e.weight ?? 0) > best) best = e.weight ?? 0;
+      if (e.reps !== 0 && e.exerciseId === exerciseId && (e.weight ?? 0) > best)
+        best = e.weight ?? 0;
     }
   }
   return best;
@@ -74,42 +101,16 @@ export function lastRun(s: UserView, sessionId: string): SessionLog | null {
  */
 export function typicalMinutes(s: UserView, sessionId: string): number | null {
   const durations = s.logs
-    .filter((l) => l.sessionId === sessionId && l.startedAt && l.endedAt)
-    .map((l) => (Date.parse(l.endedAt as string) - Date.parse(l.startedAt as string)) / 60_000)
+    .flatMap(({ sessionId: id, startedAt, endedAt }) =>
+      id === sessionId && startedAt && endedAt
+        ? [(Date.parse(endedAt) - Date.parse(startedAt)) / 60_000]
+        : [],
+    )
     .filter((m) => m >= 5 && m <= 240)
-    .sort((a, b) => a - b);
+    .toSorted((a, b) => a - b);
   if (!durations.length) return null;
 
   const mid = Math.floor(durations.length / 2);
-  const median =
-    durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;
+  const median = durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;
   return Math.round(median);
 }
-
-export function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
-}
-
-/** "il y a 3 jours", pour situer la derniere seance d'un coup d'oeil. */
-export function sinceLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  // De minuit a minuit : une seance jouee le matin reste « aujourd'hui » le soir.
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const days = Math.round((today - new Date(y, m - 1, d).getTime()) / 86_400_000);
-  if (days <= 0) return "aujourd'hui";
-  if (days === 1) return 'hier';
-  if (days < 7) return `il y a ${days} j`;
-  if (days < 30) return `il y a ${Math.floor(days / 7)} sem.`;
-  return `il y a ${Math.floor(days / 30)} mois`;
-}
-
-export const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};

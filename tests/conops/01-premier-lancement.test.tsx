@@ -13,7 +13,9 @@ describe('premier lancement et choix du joueur', () => {
   let app: Appareil;
 
   beforeAll(async () => {
-    serveur = await demarrerServeur(etat({ users: [joueur({ id: 'u-lisa', name: 'Lisa', palette: 1 })] }));
+    serveur = await demarrerServeur(
+      etat({ users: [joueur({ id: 'u-lisa', name: 'Lisa', palette: 1 })] }),
+    );
     app = await demarrerAppareil(serveur, { localStorage: {} });
   });
 

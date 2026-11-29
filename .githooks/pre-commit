@@ -1,0 +1,4 @@
+#!/bin/sh
+# Porte de qualite avant chaque commit : formatage, lint type, types, tests et couverture.
+# Installe par `npm install` (script `prepare`) ; contournement exceptionnel : --no-verify.
+exec npm run --silent check

@@ -7,6 +7,7 @@
  * Une seule fois par exercice ; ensuite l'information se reduit a un tag de l'arene.
  */
 import { motion } from 'motion/react';
+import { kg } from '../format';
 
 interface Props {
   /** Nombre de seances passees a cette meme charge. */
@@ -15,9 +16,6 @@ interface Props {
   weight: number;
   onDeload: () => void;
 }
-
-/** Les charges s'ecrivent a la francaise : « 27,5 kg », jamais « 27.5 ». */
-const kg = (v: number) => `${v.toLocaleString('fr-FR')} kg`;
 
 export function Plateau({ sessions, weight, onDeload }: Props) {
   return (

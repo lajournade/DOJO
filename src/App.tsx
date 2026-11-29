@@ -27,8 +27,8 @@ export function App() {
     // `reducedMotion="user"` etend le reglage systeme a toutes les animations de
     // motion : les entrees et les ressorts se posent net, l'information reste.
     <MotionConfig reducedMotion="user">
-      <div data-theme={known ? state.user.theme ?? 'blue' : 'blue'} className="min-h-dvh">
-      {!loaded ? <Boot /> : known ? screen(route, userId) : <Players />}
+      <div data-theme={known ? (state.user.theme ?? 'blue') : 'blue'} className="min-h-dvh">
+        {!loaded ? <Boot /> : known ? screen(route, userId) : <Players />}
       </div>
       <Crt />
     </MotionConfig>
@@ -80,8 +80,7 @@ function Crt() {
         aria-hidden
         className="pointer-events-none fixed inset-0 z-[60]"
         style={{
-          background:
-            'radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.32) 100%)',
+          background: 'radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.32) 100%)',
         }}
       />
     </>

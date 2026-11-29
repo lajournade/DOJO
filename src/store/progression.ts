@@ -14,6 +14,7 @@
  * `transpose` la reporte alors par le 1RM estime, une fois, et la double
  * progression reprend la main des la seance suivante.
  */
+import { kg } from '../format';
 import type { PlanStep, SetEntry, UserView } from '../types';
 import { historyOf, lastSet } from './selectors';
 
@@ -34,13 +35,25 @@ export interface Advice {
 }
 
 /**
+ * Le journal sans la seance reprise : rouverte depuis l'historique, elle ne peut pas
+ * servir de reference a sa propre progression. La vue d'un joueur ne contient deja que
+ * les seances terminees ; ce filtre le garantit quoi qu'il arrive a l'etat.
+ */
+function pastOnly(view: UserView): UserView {
+  const live = view.liveSession;
+  if (!live?.resumedAt) return view;
+  return { ...view, logs: view.logs.filter((log) => log.id !== live.id) };
+}
+
+/**
  * La serie lourde de la derniere seance : la derniere a porter un RIR.
  * C'est elle qui porte le verdict, pas l'echauffement qui la precede.
  */
 function referenceSet(entries: SetEntry[]): SetEntry | null {
   for (let i = entries.length - 1; i >= 0; i -= 1) {
     const entry = entries[i];
-    if (entry.reps !== 0 && entry.rir !== null && entry.rir !== undefined && entry.weight !== null) return entry;
+    if (entry.reps !== 0 && entry.rir !== null && entry.rir !== undefined && entry.weight !== null)
+      return entry;
   }
   return null;
 }
@@ -110,9 +123,9 @@ function transpose(step: PlanStep, ref: SetEntry, previousWeight: number): Advic
  * la transposition : changer de fourchette deplace l'exercice entier, rampe
  * comprise, sans quoi l'echauffement d'un cycle servirait dans l'autre.
  */
-export function advise(state: UserView, step: PlanStep, setIndex: number): Advice | null {
+export function advise(view: UserView, step: PlanStep, setIndex: number): Advice | null {
   if (step.tracking === 'duration') return null;
-  if (state.liveSession?.resumedAt) state = { ...state, logs: state.logs.filter((log) => log.id !== state.liveSession?.id) };
+  const state = pastOnly(view);
   const previous = lastSet(state, step.exerciseId, setIndex);
   if (!previous || previous.weight === null || previous.weight === undefined) return null;
 
@@ -124,7 +137,9 @@ export function advise(state: UserView, step: PlanStep, setIndex: number): Advic
     from: previous.weight,
   };
 
-  const last = historyOf(state, step.exerciseId).find((row) => row.entries.some((e) => e.reps !== 0));
+  const last = historyOf(state, step.exerciseId).find((row) =>
+    row.entries.some((e) => e.reps !== 0),
+  );
   const ref = last ? referenceSet(last.entries) : null;
   if (!ref || ref.reps === null) return plain;
 
@@ -141,7 +156,8 @@ export function advise(state: UserView, step: PlanStep, setIndex: number): Advic
   if (step.targetRirMin !== null && (ref.rir ?? 0) < step.targetRirMin) return plain;
 
   // Cible de RIR absente : la progression se joue alors aux seules repetitions.
-  const rirText = step.targetRirMin === null ? '' : `rir ${ref.rir} ≥ cible ${step.targetRirMin} · `;
+  const rirText =
+    step.targetRirMin === null ? '' : `rir ${ref.rir} ≥ cible ${step.targetRirMin} · `;
 
   const repMin = step.repMin;
   const repMax = step.repMax ?? repMin;
@@ -168,11 +184,11 @@ export function advise(state: UserView, step: PlanStep, setIndex: number): Advic
 
 /** Le gain annonce sur le bandeau : « +2,5 kg », « +1 rep », ou l'ecart d'une transposition. */
 export function gainLabel(advice: Advice): string {
-  if (advice.trend === 'up') return `+${String(STEP_KG).replace('.', ',')} kg`;
+  if (advice.trend === 'up') return `+${kg(STEP_KG)}`;
   if (advice.trend === 'reps') return '+1 rep';
   if (advice.trend === 'shift') {
     const delta = advice.weight - advice.from;
-    return `${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('fr-FR')} kg`;
+    return `${delta > 0 ? '+' : '−'}${kg(Math.abs(delta))}`;
   }
   return '';
 }
@@ -200,11 +216,10 @@ export interface Plateau {
  * Une seance ou le RIR a ete oublie n'en dit rien, ni dans un sens ni dans l'autre :
  * `referenceSet` l'ecarte, et elle ne rompt donc pas la serie.
  */
-export function plateau(state: UserView, step: PlanStep): Plateau | null {
-  if (state.liveSession?.resumedAt) state = { ...state, logs: state.logs.filter((log) => log.id !== state.liveSession?.id) };
-  const refs = historyOf(state, step.exerciseId)
+export function plateau(view: UserView, step: PlanStep): Plateau | null {
+  const refs = historyOf(pastOnly(view), step.exerciseId)
     .map((row) => referenceSet(row.entries))
-    .filter((e): e is SetEntry => e !== null && e.weight !== null);
+    .filter((e): e is SetEntry & { weight: number } => e !== null && e.weight !== null);
 
   if (refs.length < PLATEAU_SESSIONS) return null;
 
@@ -217,7 +232,7 @@ export function plateau(state: UserView, step: PlanStep): Plateau | null {
   // Les repetitions ont progresse a charge egale : c'est une montee, pas un palier.
   if ((top.reps ?? 0) > (refs[sessions - 1].reps ?? 0)) return null;
 
-  return { sessions, weight: top.weight as number };
+  return { sessions, weight: top.weight };
 }
 
 /** La sortie de palier proposee : un cran du compteur en moins, jamais sous zero. */

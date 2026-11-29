@@ -14,7 +14,9 @@ describe('la bibliotheque de programmes', () => {
   let app: Appareil;
 
   beforeAll(async () => {
-    serveur = await demarrerServeur(etat({ programs: [], users: [joueur({ activeProgramId: null })] }));
+    serveur = await demarrerServeur(
+      etat({ programs: [], users: [joueur({ activeProgramId: null })] }),
+    );
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
   });
 
@@ -25,7 +27,7 @@ describe('la bibliotheque de programmes', () => {
 
   it("sans programme, le dojo renvoie a l'ecran Programme", async () => {
     await app.attendre('aucun programme');
-    expect(app.texte()).toContain("Lancez une séance libre ou créez un programme");
+    expect(app.texte()).toContain('Lancez une séance libre ou créez un programme');
     await app.clic('programme');
     await app.attendre('La bibliothèque est vide');
   });
@@ -50,7 +52,10 @@ describe('la bibliotheque de programmes', () => {
     await app.clic('+ ajouter une séance');
     await app.attendre('nom de la séance');
     expect(app.champ('nom de la séance').value).toBe('Séance A');
-    const noms = () => Array.from(app.racine.querySelectorAll<HTMLInputElement>('input[list="exercices"]')).map((n) => n.value);
+    const noms = () =>
+      Array.from(app.racine.querySelectorAll<HTMLInputElement>('input[list="exercices"]')).map(
+        (n) => n.value,
+      );
     expect(noms()).toHaveLength(1);
     expect(app.champ('séries').value).toBe('3');
     expect(app.champ('rep max').value).toBe('12');
@@ -97,7 +102,9 @@ describe('la bibliotheque de programmes', () => {
     expect(app.texte()).toContain('Push pull');
     expect(app.texte()).toContain('3 ex · 10 sér');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).users[0].activeProgramId).toBe((await serveur.lireJson()).programs[0].id);
+    expect((await serveur.lireJson()).users[0].activeProgramId).toBe(
+      (await serveur.lireJson()).programs[0].id,
+    );
   });
 
   it('duplique un programme, supprime une seance, supprime un programme', async () => {
@@ -134,6 +141,8 @@ describe('la bibliotheque de programmes', () => {
     await app.clic('enregistrer');
     await app.attendre('2 exercices');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).programs[0].sessions[0].items.map((i) => i.exerciseId)).toEqual(['squat-barre', 'dips']);
+    expect(
+      (await serveur.lireJson()).programs[0].sessions[0].items.map((i) => i.exerciseId),
+    ).toEqual(['squat-barre', 'dips']);
   });
 });

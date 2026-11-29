@@ -10,7 +10,11 @@ import { etat, seanceEnCours, serie } from '../../support/fabrique';
  * balise de fin de page, le garde contre deux envois a la fois.
  */
 const op = (id: string): Op => ({ opId: id, type: 'log.remove', payload: { logId: 'x' } });
-const reponse = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body });
+const reponse = (body: unknown, ok = true) => ({
+  ok,
+  status: ok ? 200 : 500,
+  json: async () => body,
+});
 
 async function charger() {
   vi.resetModules();
@@ -30,7 +34,7 @@ describe('flush et pull', () => {
     vi.unstubAllGlobals();
   });
 
-  it("envoie la file en une salve, la vide, et repasse en idle", async () => {
+  it('envoie la file en une salve, la vide, et repasse en idle', async () => {
     const fetch = vi.fn(async () => reponse({ rev: 1, applied: 2 }));
     vi.stubGlobal('fetch', fetch);
     const { flush, queue, getSnapshot } = await charger();
@@ -80,9 +84,9 @@ describe('flush et pull', () => {
     for (const delai of [2_000, 4_000, 8_000, 16_000, 30_000, 30_000]) {
       const avant = fetch.mock.calls.length;
       await vi.advanceTimersByTimeAsync(delai - 1);
-      expect(fetch.mock.calls.length).toBe(avant);
+      expect(fetch.mock.calls).toHaveLength(avant);
       await vi.advanceTimersByTimeAsync(1);
-      expect(fetch.mock.calls.length).toBe(avant + 1);
+      expect(fetch.mock.calls).toHaveLength(avant + 1);
     }
     fetch.mockImplementation(async () => reponse({}));
     await vi.advanceTimersByTimeAsync(30_000);
@@ -92,9 +96,16 @@ describe('flush et pull', () => {
 
   it("pull rejoue la file locale par-dessus l'etat serveur", async () => {
     const serveur = etat();
-    vi.stubGlobal('fetch', vi.fn(async () => reponse(serveur)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(serveur)),
+    );
     const { pull, queue, getSnapshot } = await charger();
-    queue.push({ opId: 'z', type: 'exercise.upsert', payload: { exercise: { id: 'dips', name: 'Dips' } } });
+    queue.push({
+      opId: 'z',
+      type: 'exercise.upsert',
+      payload: { exercise: { id: 'dips', name: 'Dips' } },
+    });
     expect(await pull()).toBe(true);
     expect(getSnapshot().loaded).toBe(true);
     expect(getSnapshot().status).toBe('syncing');
@@ -104,11 +115,20 @@ describe('flush et pull', () => {
 
   it('pull ne duplique pas une série reçue par le serveur avant une coupure', async () => {
     const serveur = etat({ logs: [seanceEnCours({ plan: [] })] });
-    const action: Op = { opId: 'serie-recue', type: 'set.log', payload: {
-      userId: 'u-1', entry: serie('squat-barre', 1, 60, 8), cursor: { planIndex: 0, setIndex: 2 },
-    } };
+    const action: Op = {
+      opId: 'serie-recue',
+      type: 'set.log',
+      payload: {
+        userId: 'u-1',
+        entry: serie('squat-barre', 1, 60, 8),
+        cursor: { planIndex: 0, setIndex: 2 },
+      },
+    };
     applyBatch(serveur, [action]);
-    vi.stubGlobal('fetch', vi.fn(async () => reponse(structuredClone(serveur))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(structuredClone(serveur))),
+    );
     const { pull, queue, getView, getState, setCurrentUser } = await charger();
     setCurrentUser('u-1');
     queue.push(action);
@@ -120,8 +140,98 @@ describe('flush et pull', () => {
     expect(queue.size).toBe(1); // Seul l'accusé de POST permet de retirer l'opération.
   });
 
-  it("pull signale un serveur muet ou en erreur", async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reponse({}, false)));
+  it("met de cote l'operation refusee (422), renvoie aussitot les autres, puis relit l'etat", async () => {
+    const serveur = etat();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: async () => ({ error: 'operation boum refusee', opId: 'b' }),
+      })
+      .mockResolvedValueOnce(reponse({ rev: 2, applied: 2 }))
+      .mockResolvedValue(reponse(serveur));
+    vi.stubGlobal('fetch', fetch);
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { flush, queue, getSnapshot } = await charger();
+    queue.push(op('a'));
+    queue.push(op('b'));
+    queue.push(op('c'));
+    expect(await flush()).toBe(true);
+    await vi.runAllTimersAsync();
+    // Le second envoi part sans l'intrus, qui reste sur l'appareil, a part.
+    const corps = (appel: number) =>
+      (JSON.parse((fetch.mock.calls[appel][1] as RequestInit).body as string) as Op[]).map(
+        (o) => o.opId,
+      );
+    expect(corps(0)).toEqual(['a', 'b', 'c']);
+    expect(corps(1)).toEqual(['a', 'c']);
+    expect(fetch.mock.calls[2][0]).toBe('/api/state');
+    expect(queue.size).toBe(0);
+    expect(queue.rejected().map((o) => o.opId)).toEqual(['b']);
+    expect(getSnapshot().status).toBe('idle');
+    expect(erreur).toHaveBeenCalledWith(expect.stringContaining('mise de cote : b'));
+    erreur.mockRestore();
+  });
+
+  it('traite un 422 sans operation identifiable comme un echec a reessayer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 422, json: async () => ({}) })),
+    );
+    const { flush, queue, getSnapshot } = await charger();
+    queue.push(op('a'));
+    expect(await flush()).toBe(false);
+    expect(queue.size).toBe(1);
+    expect(queue.rejected()).toEqual([]);
+    expect(getSnapshot().status).toBe('offline');
+  });
+
+  it("pull garde une serie confirmee pendant que l'etat, plus ancien, etait en route", async () => {
+    // GET part avant que le serveur recoive la salve ; la salve est confirmee et retiree
+    // de la file avant que la reponse de GET n'arrive. La serie ne doit pas disparaitre.
+    const serveur = etat();
+    const action: Op = {
+      opId: 'en-vol',
+      type: 'exercise.upsert',
+      payload: { exercise: { id: 'dips', name: 'Dips' } },
+    };
+    let repondre: (v: unknown) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((r) => (repondre = r))),
+    );
+    const { pull, queue, getState } = await charger();
+    queue.push(action);
+    const lecture = pull();
+    queue.drop([action]);
+    repondre(reponse(structuredClone(serveur)));
+    expect(await lecture).toBe(true);
+    expect(getState().exercises.some((e) => e.id === 'dips')).toBe(true);
+  });
+
+  it('pull ecarte une operation locale qui ne s’applique plus, sans perdre la vue', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(etat())),
+    );
+    const { pull, queue, getState } = await charger();
+    queue.push({ opId: 'x', type: 'boum' } as unknown as Op);
+    queue.push({
+      opId: 'y',
+      type: 'exercise.upsert',
+      payload: { exercise: { id: 'dips', name: 'Dips' } },
+    });
+    expect(await pull()).toBe(true);
+    expect(getState().exercises.some((e) => e.id === 'dips')).toBe(true);
+    expect(getState().appliedOps).toEqual(['y']);
+  });
+
+  it('pull signale un serveur muet ou en erreur', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse({}, false)),
+    );
     const { pull, getSnapshot } = await charger();
     expect(await pull()).toBe(false);
     expect(getSnapshot().status).toBe('offline');
@@ -129,7 +239,7 @@ describe('flush et pull', () => {
   });
 
   it('boot pousse puis tire ; sans serveur, il ouvre quand meme et reessaie tout', async () => {
-    const fetch = vi.fn<() => Promise<unknown>>(async () => Promise.reject(new Error('reseau')));
+    const fetch = vi.fn<() => Promise<unknown>>(() => Promise.reject(new Error('reseau')));
     vi.stubGlobal('fetch', fetch);
     const { boot, getSnapshot } = await charger();
     await boot();
@@ -155,7 +265,7 @@ describe('le demon', () => {
     vi.unstubAllGlobals();
   });
 
-  it("regroupe une rafale de mutations en un seul envoi", async () => {
+  it('regroupe une rafale de mutations en un seul envoi', async () => {
     const fetch = vi.fn(async () => reponse({}));
     vi.stubGlobal('fetch', fetch);
     const { startSyncDaemon, dispatch, queue } = await charger();
@@ -197,7 +307,10 @@ describe('le demon', () => {
   });
 
   it("depose la file en balise quand la page se cache, s'il y a de quoi", async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reponse({})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse({})),
+    );
     const sendBeacon = vi.fn(() => true);
     Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: sendBeacon });
     const { startSyncDaemon, queue } = await charger();

@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
+import { decimal, kg } from '../format';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
 import { previewSession, repRange, rirTarget, type StepPreview } from '../store/session';
@@ -23,9 +24,6 @@ interface Props {
   onFight: () => void;
   onBack: () => void;
 }
-
-/** Les charges s'ecrivent a la francaise : « 72,5 kg », jamais « 72.5 ». */
-const kg = (v: number) => `${v.toLocaleString('fr-FR')} kg`;
 
 export function PreFight({ session, onFight, onBack }: Props) {
   const { state } = useStore();
@@ -141,15 +139,7 @@ export function PreFight({ session, onFight, onBack }: Props) {
 }
 
 /** Une plaque du bandeau : le chiffre en gros, son unite dessous. */
-function Plate({
-  value,
-  label,
-  tone,
-}: {
-  value: number;
-  label: string;
-  tone?: 'up' | 'stuck';
-}) {
+function Plate({ value, label, tone }: { value: number; label: string; tone?: 'up' | 'stuck' }) {
   const skin =
     tone === 'up'
       ? { box: 'bg-impact', figure: 'text-line', label: 'text-line' }
@@ -170,15 +160,7 @@ function Plate({
  * quand une rampe la precede, les deux extremites sont donnees — c'est ce qu'on
  * pose sur la barre en arrivant, et ce qu'on aura a la fin.
  */
-function Line({
-  preview,
-  rank,
-  delay,
-}: {
-  preview: StepPreview;
-  rank: number;
-  delay: number;
-}) {
+function Line({ preview, rank, delay }: { preview: StepPreview; rank: number; delay: number }) {
   const { step } = preview;
   const target = rirTarget(step);
 
@@ -225,9 +207,7 @@ function Line({
           <p className="numeric shrink-0 text-p2 text-bone">{preview.duration} s</p>
         ) : preview.known ? (
           <p className="numeric shrink-0 text-p2 text-bone">
-            {preview.ramp
-              ? `${preview.first.toLocaleString('fr-FR')} à ${kg(preview.work)}`
-              : kg(preview.work)}
+            {preview.ramp ? `${decimal(preview.first)} à ${kg(preview.work)}` : kg(preview.work)}
           </p>
         ) : (
           <p className="shrink-0 text-p2 text-ash">première fois</p>

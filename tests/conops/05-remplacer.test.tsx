@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
@@ -10,7 +10,7 @@ import { etat, journal, serie } from '../support/fabrique';
  * la place, pour cette seance seulement. Un nom nouveau entre au catalogue et garde
  * le compteur ; un exercice connu ramene ses series et sa charge de l'historique.
  */
-describe("remplacer un exercice en cours de seance", () => {
+describe('remplacer un exercice en cours de seance', () => {
   let serveur: ServeurDeTest;
   let app: Appareil;
 
@@ -63,7 +63,11 @@ describe("remplacer un exercice en cours de seance", () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('curl-biceps');
-    expect(currentSession(json, 'u-1')!.plan[0]).toMatchObject({ exerciseId: 'curl-biceps', sets: 3, carry: { weight: 2.5, reps: 8 } });
+    expect(currentSession(json, 'u-1')!.plan[0]).toMatchObject({
+      exerciseId: 'curl-biceps',
+      sets: 3,
+      carry: { weight: 2.5, reps: 8 },
+    });
     // Le programme n'en sait rien.
     expect(json.programs[0].sessions[0].items[0].exerciseId).toBe('squat-barre');
   });
@@ -73,14 +77,19 @@ describe("remplacer un exercice en cours de seance", () => {
     await app.saisir('input[list="exercices"]', 'presse a cuisses');
     await app.touche('input[list="exercices"]', 'Enter');
     await app.attendre('Presse à cuisses');
-    expect(app.racine.querySelector('[data-family="quads"][aria-current] [data-status="active"]')).not.toBeNull();
+    expect(
+      app.racine.querySelector('[data-family="quads"][aria-current] [data-status="active"]'),
+    ).not.toBeNull();
     expect(app.texte()).toContain('série 1/4');
     expect(app.texte()).toContain('120');
     expect(app.texte()).toContain('record 120 kg');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.filter((e) => e.id === 'presse-a-cuisses')).toHaveLength(1);
-    expect(currentSession(json, 'u-1')!.plan[0]).toMatchObject({ exerciseId: 'presse-a-cuisses', sets: 4 });
+    expect(currentSession(json, 'u-1')!.plan[0]).toMatchObject({
+      exerciseId: 'presse-a-cuisses',
+      sets: 4,
+    });
   });
 
   it('remplacer par le meme exercice ne change rien', async () => {
@@ -91,6 +100,9 @@ describe("remplacer un exercice en cours de seance", () => {
     await app.clicBouton('impact');
     await app.attendre('série 2/4');
     await app.attendreSynchro();
-    expect(currentSession(await serveur.lireJson(), 'u-1')!.entries[0]).toMatchObject({ exerciseId: 'presse-a-cuisses', weight: 120 });
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.entries[0]).toMatchObject({
+      exerciseId: 'presse-a-cuisses',
+      weight: 120,
+    });
   });
 });

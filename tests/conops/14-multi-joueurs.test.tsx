@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
@@ -67,7 +67,7 @@ describe('deux joueurs, deux appareils', () => {
     expect(currentSession(json, marie.id)!.entries).toHaveLength(2);
   });
 
-  it("retour sur A : Ludo reprend exactement ou il en etait", async () => {
+  it('retour sur A : Ludo reprend exactement ou il en etait', async () => {
     await app.basculerAppareil('A');
     await app.attendre('continue ?');
     expect(app.texte()).toContain('Ludo');

@@ -20,8 +20,10 @@ let root: Root;
 const rendre = async (el: ReactElement) => {
   await act(async () => root.render(el));
 };
-const pointer = (type: string) => new (window.PointerEvent ?? MouseEvent)(type, { bubbles: true, cancelable: true });
-const bouton = (label: string) => racine.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`) as HTMLButtonElement;
+const pointer = (type: string) =>
+  new (window.PointerEvent ?? MouseEvent)(type, { bubbles: true, cancelable: true });
+const bouton = (label: string) =>
+  racine.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`) as HTMLButtonElement;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -50,18 +52,28 @@ it('affiche une famille active et validée, avec un segment par occurrence', asy
     ],
     cursor: { planIndex: 2, setIndex: 1 },
   });
-  await rendre(<FamilyProgress live={live} exercises={[
-    { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
-    { id: 'traction', name: 'Traction', family: 'vertical-pull' },
-    { id: 'curl-libre', name: 'Curl libre' },
-  ]} />);
+  await rendre(
+    <FamilyProgress
+      live={live}
+      exercises={[
+        { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
+        { id: 'traction', name: 'Traction', family: 'vertical-pull' },
+        { id: 'curl-libre', name: 'Curl libre' },
+      ]}
+    />,
+  );
 
   const quads = racine.querySelector('[data-family="quads"]');
-  expect(quads?.getAttribute('aria-label')).toBe('Quads, 1 sur 5 exercices validés, famille active');
+  expect(quads?.getAttribute('aria-label')).toBe(
+    'Quads, 1 sur 5 exercices validés, famille active',
+  );
   expect(quads?.getAttribute('aria-current')).toBe('true');
   expect(quads?.querySelector('.family-progress-check')).not.toBeNull();
-  expect(Array.from(quads?.querySelectorAll('[data-status]') ?? [], (segment) => segment.getAttribute('data-status')))
-    .toEqual(['done', 'pending', 'active', 'pending', 'pending']);
+  expect(
+    Array.from(quads?.querySelectorAll('[data-status]') ?? [], (segment) =>
+      segment.getAttribute('data-status'),
+    ),
+  ).toEqual(['done', 'pending', 'active', 'pending', 'pending']);
   expect(racine.querySelectorAll('[data-family]')).toHaveLength(8);
   expect(racine.querySelectorAll('[data-family="core"] [data-status]')).toHaveLength(0);
   expect(racine.querySelectorAll('[data-family="vertical-pull"] [data-status]')).toHaveLength(1);
@@ -72,7 +84,15 @@ describe('BigStepper', () => {
   it("avance d'un pas a l'appui, puis accelere, puis par quatre", async () => {
     const onChange = vi.fn();
     let valeur = 60;
-    const props = { label: 'charge', unit: 'kg', step: 2.5, onChange: (v: number) => { valeur = v; onChange(v); } };
+    const props = {
+      label: 'charge',
+      unit: 'kg',
+      step: 2.5,
+      onChange: (v: number) => {
+        valeur = v;
+        onChange(v);
+      },
+    };
     await rendre(createElement(BigStepper, { ...props, value: valeur }));
     expect(racine.textContent).toContain('60kg');
 
@@ -99,28 +119,53 @@ describe('BigStepper', () => {
 
   it('borne la valeur et se saisit au clavier, virgule comprise', async () => {
     const onChange = vi.fn();
-    await rendre(createElement(BigStepper, { label: 'reps', unit: 'reps', value: 0, step: 1, min: 0, max: 3, decimals: 0, hint: 'cible 8', onChange }));
+    await rendre(
+      createElement(BigStepper, {
+        label: 'reps',
+        unit: 'reps',
+        value: 0,
+        step: 1,
+        min: 0,
+        max: 3,
+        decimals: 0,
+        hint: 'cible 8',
+        onChange,
+      }),
+    );
     expect(racine.textContent).toContain('cible 8');
     await act(async () => bouton('diminuer').dispatchEvent(pointer('pointerdown')));
     expect(onChange).toHaveBeenLastCalledWith(0);
     await act(async () => bouton('diminuer').dispatchEvent(pointer('pointerleave')));
 
-    await act(async () => racine.querySelector('button:not([aria-label])')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await act(async () =>
+      racine
+        .querySelector('button:not([aria-label])')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
     const input = racine.querySelector('input') as HTMLInputElement;
     expect(input.value).toBe('0');
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '2,7');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await act(async () =>
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    );
     expect(onChange).toHaveBeenLastCalledWith(3);
     expect(racine.querySelector('input')).toBeNull();
 
     // Une saisie qui n'est pas un nombre ne change rien, et le blur referme aussi.
-    await act(async () => racine.querySelector('button:not([aria-label])')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await act(async () =>
+      racine
+        .querySelector('button:not([aria-label])')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
     const input2 = racine.querySelector('input') as HTMLInputElement;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input2, 'abc');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        input2,
+        'abc',
+      );
       input2.dispatchEvent(new Event('input', { bubbles: true }));
     });
     const avant = onChange.mock.calls.length;
@@ -130,9 +175,26 @@ describe('BigStepper', () => {
   });
 
   it('formate la valeur avec une virgule et sans zeros inutiles', async () => {
-    await rendre(createElement(BigStepper, { label: 'charge', unit: 'kg', value: 102.5, step: 2.5, tone: 'impact', onChange: () => {} }));
+    await rendre(
+      createElement(BigStepper, {
+        label: 'charge',
+        unit: 'kg',
+        value: 102.5,
+        step: 2.5,
+        tone: 'impact',
+        onChange: () => {},
+      }),
+    );
     expect(racine.textContent).toContain('102,5');
-    await rendre(createElement(BigStepper, { label: 'charge', unit: 'kg', value: 100, step: 2.5, onChange: () => {} }));
+    await rendre(
+      createElement(BigStepper, {
+        label: 'charge',
+        unit: 'kg',
+        value: 100,
+        step: 2.5,
+        onChange: () => {},
+      }),
+    );
     expect(racine.textContent).toContain('100kg');
   });
 
@@ -162,7 +224,9 @@ describe('FightIntro', () => {
     });
     expect(onDone).toHaveBeenCalledTimes(1);
     // Un appui apres coup ne ressort pas une deuxieme fois.
-    await act(async () => racine.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await act(async () =>
+      racine.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -170,7 +234,9 @@ describe('FightIntro', () => {
     const onDone = vi.fn();
     await rendre(createElement(FightIntro, { code: 'A', name: 'Séance A', withVs: false, onDone }));
     expect(racine.textContent).toContain('fight!');
-    await act(async () => racine.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await act(async () =>
+      racine.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
     expect(onDone).toHaveBeenCalledTimes(1);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
@@ -181,15 +247,23 @@ describe('FightIntro', () => {
 
 describe('HealthBar et RoundClock', () => {
   it('change de couleur en descendant, et le chrono affiche minutes et secondes', async () => {
-    await rendre(createElement(HealthBar, { name: 'exo', total: 10, done: 0, side: 'left', flash: 0 }));
+    await rendre(
+      createElement(HealthBar, { name: 'exo', total: 10, done: 0, side: 'left', flash: 0 }),
+    );
     const html = () => racine.innerHTML;
     const vert = html();
-    await rendre(createElement(HealthBar, { name: 'exo', total: 10, done: 6, side: 'right', flash: 1 }));
+    await rendre(
+      createElement(HealthBar, { name: 'exo', total: 10, done: 6, side: 'right', flash: 1 }),
+    );
     const orange = html();
-    await rendre(createElement(HealthBar, { name: 'exo', total: 10, done: 9, side: 'right', flash: 2 }));
+    await rendre(
+      createElement(HealthBar, { name: 'exo', total: 10, done: 9, side: 'right', flash: 2 }),
+    );
     const rouge = html();
     expect(new Set([vert, orange, rouge]).size).toBe(3);
-    await rendre(createElement(HealthBar, { name: 'exo', total: 0, done: 0, side: 'left', flash: 0 }));
+    await rendre(
+      createElement(HealthBar, { name: 'exo', total: 0, done: 0, side: 'left', flash: 0 }),
+    );
 
     await rendre(createElement(RoundClock, { seconds: 303 }));
     expect(racine.textContent).toContain('05:03');

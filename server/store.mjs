@@ -3,8 +3,15 @@
  * Quelques joueurs, quelques milliers de series par an — un fichier suffit,
  * il se sauvegarde avec un `cp` et se lit avec n'importe quel editeur.
  *
+ * Toute modification passe par `update` : elle s'applique a une copie, la copie est
+ * ecrite sur le disque, et seulement alors elle devient l'etat servi. Un handler qui
+ * leve ou un disque plein laissent donc l'etat tel qu'il etait — jamais une operation
+ * confirmee au telephone sans etre ecrite, jamais un etat a moitie modifie.
+ *
  * `createStore` rend le fichier, le seed et la rotation parametrables : le serveur
  * n'en cree qu'un, les tests en ouvrent autant qu'ils ont de dossiers temporaires.
+ *
+ * @import { AppState, LiveSession, Program, User } from '../src/types'
  */
 import { readFile, writeFile, rename, mkdir, readdir, unlink, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -18,6 +25,20 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 /** Le joueur qu'on invente en reprenant un etat d'avant les profils. */
 const FIRST_USER = 'u-1';
 
+/**
+ * Un fichier tel qu'on peut le trouver sur le disque : l'etat courant, ou un etat
+ * d'avant les profils (programme en cours marque sur le programme, une seule seance
+ * en cours) ou d'avant le journal unifie (`liveSessions`).
+ * @typedef {Omit<AppState, 'users' | 'programs'> & {
+ *   users?: User[],
+ *   programs: (Program & { active?: boolean })[],
+ *   liveSession?: LiveSession,
+ *   liveSessions?: Record<string, LiveSession>,
+ * }} StoredState
+ * @typedef {AppState & { liveSessions?: Record<string, LiveSession> }} MigratedState
+ */
+
+/** @returns {AppState} */
 const emptyState = () => ({
   rev: 0,
   appliedOps: [],
@@ -28,27 +49,45 @@ const emptyState = () => ({
 });
 
 /**
+ * Lit un fichier d'etat, quelle que soit sa version, en garantissant les tableaux
+ * que toutes les versions partagent.
+ * @param {string} path
+ * @returns {Promise<StoredState>}
+ */
+async function readState(path) {
+  // Le fichier est le notre (ou une sauvegarde) : sa forme est celle de `StoredState`,
+  // que les migrations ci-dessous amenent a la version courante.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
+  const stored = /** @type {StoredState} */ (JSON.parse(await readFile(path, 'utf8')));
+  stored.logs ??= [];
+  stored.programs ??= [];
+  stored.exercises ??= [];
+  return stored;
+}
+
+/**
  * Passage de l'etat mono-joueur a l'etat multi-joueurs.
  *
  * L'etat d'origine n'avait ni `users` ni `liveSessions`, et le programme en cours
  * etait marque sur le programme lui-meme. Tout ce qui existait appartient au
  * premier joueur ; les programmes rejoignent la categorie la plus courante, a
  * corriger d'un geste dans l'editeur. Renvoie vrai si quelque chose a bouge.
+ * @param {StoredState} s
  */
 function migrate(s) {
   if (Array.isArray(s.users)) return false;
 
-  const active = s.programs?.find((p) => p.active);
+  const active = s.programs.find((p) => p.active);
   s.users = [
     {
       id: FIRST_USER,
       name: 'Joueur 1',
-      activeProgramId: active?.id ?? s.programs?.[0]?.id ?? null,
+      activeProgramId: active?.id ?? s.programs[0]?.id ?? null,
       palette: 0,
     },
   ];
 
-  for (const log of s.logs ?? []) if (!log.userId) log.userId = FIRST_USER;
+  for (const log of s.logs) log.userId ||= FIRST_USER;
 
   s.liveSessions = {};
   if (s.liveSession) {
@@ -57,8 +96,8 @@ function migrate(s) {
   }
   delete s.liveSession;
 
-  for (const program of s.programs ?? []) {
-    if (!program.goal) program.goal = 'hypertrophie';
+  for (const program of s.programs) {
+    program.goal ||= 'hypertrophie';
     delete program.active;
   }
 
@@ -80,8 +119,10 @@ export function createStore({
 } = {}) {
   const backupDir = join(dirname(file), 'backups');
 
+  /** @type {AppState | null} */
   let state = null;
-  /** Les ecritures s'enchainent sur cette promesse : jamais deux writeFile concurrents. */
+  /** Les ecritures s'enchainent sur cette promesse : jamais deux ecritures concurrentes. */
+  /** @type {Promise<unknown>} */
   let writeChain = Promise.resolve();
 
   /** Le fichier d'avant la conversion, garde de cote : la sauvegarde du jour arrive trop tard. */
@@ -94,22 +135,29 @@ export function createStore({
     log(`[dojo] etat mono-joueur archive dans ${target}`);
   }
 
+  /** Charge le fichier (ou le seed), le migre, et l'ecrit s'il a fallu le convertir. */
   async function load() {
     if (state) return state;
     await mkdir(dirname(file), { recursive: true });
 
     const fresh = !existsSync(file);
+    /** @type {StoredState} */
+    let stored;
     if (fresh) {
       // Premier demarrage : on part de l'historique importe du classeur.
-      state = existsSync(seed) ? JSON.parse(await readFile(seed, 'utf8')) : emptyState();
-      log(`[dojo] etat initialise depuis ${existsSync(seed) ? seed : 'zero'}`);
+      const fromSeed = existsSync(seed);
+      stored = fromSeed ? await readState(seed) : emptyState();
+      log(`[dojo] etat initialise depuis ${fromSeed ? seed : 'zero'}`);
     } else {
-      state = JSON.parse(await readFile(file, 'utf8'));
+      stored = await readState(file);
     }
 
-    const converted = migrate(state);
+    const converted = migrate(stored);
     if (converted && !fresh) await archiveV1();
-    const unified = migrateJournal(state);
+    // `migrate` a pose les joueurs et retire `active` : l'etat a desormais la forme courante.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
+    const current = /** @type {MigratedState} */ (stored);
+    const unified = migrateJournal(current);
     if (unified && !fresh && !converted) {
       await mkdir(backupDir, { recursive: true });
       const archive = join(backupDir, 'sport-before-unified-journal.json');
@@ -117,36 +165,60 @@ export function createStore({
     }
 
     let classified = false;
-    for (const [index, exercise] of (state.exercises ?? []).entries()) {
+    for (const [index, exercise] of current.exercises.entries()) {
       const classifiedExercise = withExerciseFamily(exercise);
       if (classifiedExercise === exercise) continue;
-      state.exercises[index] = classifiedExercise;
+      current.exercises[index] = classifiedExercise;
       classified = true;
     }
-    if (converted || unified || fresh || classified) await persist();
+    if (converted || unified || fresh || classified) await persist(current);
 
+    state = current;
     return state;
   }
 
+  /** L'etat servi. Ne le modifiez pas en place : passez par `update`. */
   function get() {
     if (!state) throw new Error('store non charge');
     return state;
   }
 
-  /** Ecriture atomique : fichier temporaire puis rename (jamais de JSON tronque). */
-  async function persist() {
-    const snapshot = JSON.stringify(state, null, 2);
+  /**
+   * Ecriture atomique : fichier temporaire puis rename (jamais de JSON tronque).
+   * @param {AppState} snapshot
+   */
+  async function persist(snapshot) {
     const tmp = `${file}.${process.pid}.tmp`;
-    await writeFile(tmp, snapshot, 'utf8');
+    await writeFile(tmp, JSON.stringify(snapshot, null, 2), 'utf8');
     await rename(tmp, file);
   }
 
-  function save() {
-    writeChain = writeChain.then(persist).catch((err) => {
-      console.error('[dojo] echec de sauvegarde', err);
+  /**
+   * Modifie l'etat de facon transactionnelle. `mutate` recoit une copie ; s'il rend une
+   * valeur vraie (un nombre d'operations appliquees, par exemple), la copie est ecrite
+   * puis devient l'etat servi. S'il leve, ou si l'ecriture echoue, la promesse est
+   * rejetee et l'etat reste celui d'avant. Les mises a jour s'executent une par une.
+   * @template T
+   * @param {(draft: AppState) => T} mutate
+   * @returns {Promise<T>}
+   */
+  function update(mutate) {
+    const run = writeChain.then(async () => {
+      const draft = structuredClone(get());
+      const result = mutate(draft);
+      if (result) {
+        await persist(draft);
+        state = draft;
+      }
+      return result;
     });
-    return writeChain;
+    // La chaine survit a un echec : la mise a jour suivante repart de l'etat intact.
+    writeChain = run.catch(() => null);
+    return run;
   }
+
+  /** Attend la fin des ecritures en cours (arret du serveur). */
+  const idle = () => writeChain;
 
   /** Une copie datee par jour, les `keep` dernieres conservees. */
   async function backup() {
@@ -156,9 +228,11 @@ export function createStore({
     const target = join(backupDir, `sport-${day}.json`);
     if (existsSync(target)) return;
     await copyFile(file, target);
-    const old = (await readdir(backupDir)).filter((f) => f.startsWith('sport-20')).sort();
+    const old = (await readdir(backupDir)).filter((f) => f.startsWith('sport-20')).toSorted();
     await Promise.all(old.slice(0, -keep).map((f) => unlink(join(backupDir, f))));
   }
 
-  return { file, backupDir, load, get, save, backup };
+  return { file, backupDir, load, get, update, idle, backup };
 }
+
+/** @typedef {ReturnType<typeof createStore>} Store */

@@ -1,17 +1,19 @@
 /**
- * Routeur minimal sur l'History API : cinq ecrans, et le geste de retour iOS
+ * Routeur minimal sur l'History API : une poignee d'ecrans, et le geste de retour iOS
  * qui fonctionne. Une bibliotheque complete serait plus lourde que le besoin.
  */
 import { useSyncExternalStore } from 'react';
 
-export type Route = '/' | '/arena' | '/history' | '/stats' | '/program' | '/players' | '/results';
+const ROUTES = ['/', '/arena', '/history', '/stats', '/program', '/players', '/results'] as const;
+
+export type Route = (typeof ROUTES)[number];
 
 const listeners = new Set<() => void>();
 
-function normalize(path: string): Route {
-  const known: Route[] = ['/', '/arena', '/history', '/stats', '/program', '/players', '/results'];
-  return known.includes(path as Route) ? (path as Route) : '/';
-}
+const isRoute = (path: string): path is Route => (ROUTES as readonly string[]).includes(path);
+
+/** Une adresse inconnue (ancien lien, faute de frappe) ramene a l'accueil. */
+const normalize = (path: string): Route => (isRoute(path) ? path : '/');
 
 let current: Route = normalize(window.location.pathname);
 

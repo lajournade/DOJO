@@ -19,7 +19,9 @@ export function toggleMute(): boolean {
 /** iOS n'autorise l'audio qu'a partir d'un geste utilisateur. */
 export async function unlock() {
   if (muted) return;
-  ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if (!Context) return;
+  ctx ??= new Context();
   if (ctx.state === 'suspended') await ctx.resume();
 }
 
@@ -71,7 +73,13 @@ export const sfx = {
   hit(power = 0.5) {
     void unlock();
     noise(0.12, 0.12 + power * 0.16, 900 + power * 1400);
-    tone({ type: 'square', from: 190 + power * 90, to: 55, duration: 0.14, gain: 0.1 + power * 0.1 });
+    tone({
+      type: 'square',
+      from: 190 + power * 90,
+      to: 55,
+      duration: 0.14,
+      gain: 0.1 + power * 0.1,
+    });
   },
   select() {
     void unlock();
@@ -116,6 +124,12 @@ export const sfx = {
   },
   combo(level: number) {
     void unlock();
-    tone({ type: 'square', from: 520 + level * 110, to: 780 + level * 130, duration: 0.1, gain: 0.07 });
+    tone({
+      type: 'square',
+      from: 520 + level * 110,
+      to: 780 + level * 130,
+      duration: 0.1,
+      gain: 0.07,
+    });
   },
 };

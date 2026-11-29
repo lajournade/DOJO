@@ -1,0 +1,18 @@
+# Générés ou hors git
+dist/
+coverage/
+data/
+backups/
+scratch/
+package-lock.json
+
+# Données : rejouées ou relues telles quelles, jamais réécrites par un formateur
+scripts/seed.json
+scripts/*.ops.json
+tests/fixtures/
+
+# Pixels alignés à la main : une ligne de texte par ligne de l'image
+src/fx/sprites.ts
+
+# La prose garde la mise en page de ses auteurs
+*.md

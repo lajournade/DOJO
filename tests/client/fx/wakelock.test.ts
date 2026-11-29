@@ -27,9 +27,12 @@ describe("l'ecran allume", () => {
   it('retombe sur la video muette quand le verrou est refuse, et une seule video', async () => {
     Object.defineProperty(navigator, 'wakeLock', {
       configurable: true,
-      value: { request: vi.fn(async () => Promise.reject(new Error('contexte non securise'))) },
+      value: { request: vi.fn(() => Promise.reject(new Error('contexte non securise'))) },
     });
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('geste requis')).mockResolvedValue();
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new Error('geste requis'))
+      .mockResolvedValue();
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause');
     const { keepAwake, releaseAwake, rearmOnVisible } = await import('../../../src/fx/wakelock');
     await keepAwake();
@@ -59,9 +62,15 @@ describe("l'ecran allume", () => {
     pause.mockRestore();
   });
 
-  it("rend un verrou pris, meme si le rendu echoue", async () => {
-    const sentinel = { release: vi.fn(async () => Promise.reject(new Error('deja rendu'))), addEventListener: vi.fn() };
-    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: vi.fn(async () => sentinel) } });
+  it('rend un verrou pris, meme si le rendu echoue', async () => {
+    const sentinel = {
+      release: vi.fn(() => Promise.reject(new Error('deja rendu'))),
+      addEventListener: vi.fn(),
+    };
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request: vi.fn(async () => sentinel) },
+    });
     const { keepAwake, releaseAwake } = await import('../../../src/fx/wakelock');
     await keepAwake();
     releaseAwake();

@@ -16,7 +16,7 @@ import type {
   User,
   UserView,
 } from '../../src/types';
-import { currentSession } from '../../shared/ops.mjs';
+import { currentSession } from '../../shared/journal.mjs';
 import { slug } from '../../src/store/programs';
 
 export const serie = (
@@ -66,7 +66,11 @@ export function item(exerciseId: string, patch: Partial<ProgramItem> = {}): Prog
   };
 }
 
-export const seance = (code: string, items: ProgramItem[], nom = `Séance ${code}`): ProgramSession => ({
+export const seance = (
+  code: string,
+  items: ProgramItem[],
+  nom = `Séance ${code}`,
+): ProgramSession => ({
   id: `ses-${code.toLowerCase()}`,
   code,
   name: nom,
@@ -126,11 +130,14 @@ export const etat = (patch: Partial<AppState> = {}): AppState => ({
   ...patch,
 });
 
-export const etatDeBase = etat;
-
 /** La meme projection que `state.ts` : ce que voient les ecrans d'un joueur. */
 export function vue(e: AppState, userId = 'u-1'): UserView {
-  const user = e.users.find((u) => u.id === userId) ?? { id: '', name: '', activeProgramId: null, palette: 0 };
+  const user = e.users.find((u) => u.id === userId) ?? {
+    id: '',
+    name: '',
+    activeProgramId: null,
+    palette: 0,
+  };
   return {
     rev: e.rev,
     user,
@@ -142,7 +149,10 @@ export function vue(e: AppState, userId = 'u-1'): UserView {
 }
 
 /** Le plan tel que `buildPlan` le monte, pour les tests qui parlent directement a `advise`. */
-export const etape = (i: ProgramItem): PlanStep => ({ ...i, exerciseName: NOMS[i.exerciseId] ?? i.exerciseId });
+export const etape = (i: ProgramItem): PlanStep => ({
+  ...i,
+  exerciseName: NOMS[i.exerciseId] ?? i.exerciseId,
+});
 
 export function seanceEnCours(p: {
   plan: PlanStep[];
@@ -152,7 +162,12 @@ export function seanceEnCours(p: {
   sessionId?: string | null;
 }): LiveSession {
   return {
-    ...journal({ date: '2026-09-18', series: p.entries ?? [], user: p.user, sessionId: p.sessionId }),
+    ...journal({
+      date: '2026-09-18',
+      series: p.entries ?? [],
+      user: p.user,
+      sessionId: p.sessionId,
+    }),
     startedAt: '2026-09-18T08:00:00.000Z',
     endedAt: null,
     plan: p.plan,

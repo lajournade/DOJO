@@ -15,17 +15,18 @@ import { dispatch, setCurrentUser, useStore } from '../store/state';
 import type { User } from '../types';
 import { Sprite, useFrame } from '../components/Sprite';
 
+/** Entrer dans le dojo sous ce profil : l'appareil s'en souviendra. */
+function choose(user: User) {
+  sfx.select();
+  setCurrentUser(user.id);
+  navigate('/', { replace: true });
+}
+
 export function Players() {
   const { users, userId } = useStore();
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const frame = useFrame(2, 2.5);
-
-  const choose = (user: User) => {
-    sfx.select();
-    setCurrentUser(user.id);
-    navigate('/', { replace: true });
-  };
 
   const create = () => {
     const trimmed = name.trim();
@@ -179,9 +180,13 @@ function PlayerCard({
       )}
       <div className="grid grid-cols-2 gap-1 p-1">
         {(['blue', 'pink'] as const).map((theme) => (
-          <button key={theme} type="button" aria-pressed={(user.theme ?? 'blue') === theme}
+          <button
+            key={theme}
+            type="button"
+            aria-pressed={(user.theme ?? 'blue') === theme}
             onClick={() => onTheme(theme)}
-            className={`bevel-sm keycap label-text py-2 text-p1 ${theme === 'pink' ? 'bg-magenta' : 'bg-ink-3'} ${(user.theme ?? 'blue') === theme ? 'text-bone' : 'text-ash'}`}>
+            className={`bevel-sm keycap label-text py-2 text-p1 ${theme === 'pink' ? 'bg-magenta' : 'bg-ink-3'} ${(user.theme ?? 'blue') === theme ? 'text-bone' : 'text-ash'}`}
+          >
             {theme === 'blue' ? 'bleu' : 'rose'}
           </button>
         ))}

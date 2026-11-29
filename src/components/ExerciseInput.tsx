@@ -15,7 +15,14 @@ interface Props {
   onSubmit: () => void;
 }
 
-export function ExerciseInput({ value, names, listId = 'exercices', onChange, onCancel, onSubmit }: Props) {
+export function ExerciseInput({
+  value,
+  names,
+  listId = 'exercices',
+  onChange,
+  onCancel,
+  onSubmit,
+}: Props) {
   const submit = () => (value.trim() ? onSubmit() : onCancel());
   return (
     <div className="bevel-sm flex min-w-0 flex-1 items-center gap-2 bg-ink-2 p-2">
@@ -23,6 +30,7 @@ export function ExerciseInput({ value, names, listId = 'exercices', onChange, on
         autoFocus
         list={listId}
         value={value}
+        aria-label="nom de l'exercice"
         placeholder="nom de l'exercice"
         enterKeyHint="done"
         autoComplete="off"
@@ -35,12 +43,15 @@ export function ExerciseInput({ value, names, listId = 'exercices', onChange, on
       />
       <datalist id={listId}>
         {names.map((n) => (
-          <option key={n} value={n} />
+          <option key={n} value={n}>
+            {n}
+          </option>
         ))}
       </datalist>
       <button
         type="button"
         onClick={submit}
+        aria-label="valider l'exercice"
         className="bevel-sm keycap h-9 w-9 shrink-0 bg-impact text-p2 text-line"
       >
         ✓
@@ -48,6 +59,7 @@ export function ExerciseInput({ value, names, listId = 'exercices', onChange, on
       <button
         type="button"
         onClick={onCancel}
+        aria-label="annuler"
         className="bevel-sm keycap h-9 w-9 shrink-0 bg-ink-3 text-p2 text-ash"
       >
         ✕

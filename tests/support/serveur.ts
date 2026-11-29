@@ -33,7 +33,9 @@ const FIXTURES = new URL('../fixtures/', import.meta.url);
  * @param etat  un etat a ecrire dans `sport.json`, `'seed'` pour partir sans fichier
  *              (le seed du depot est alors migre), `'v1'` pour la fixture mono-joueur.
  */
-export async function demarrerServeur(etat: AppState | 'seed' | 'v1' | 'v2' = 'seed'): Promise<ServeurDeTest> {
+export async function demarrerServeur(
+  etat: AppState | 'seed' | 'v1' | 'v2' = 'seed',
+): Promise<ServeurDeTest> {
   const dossier = await mkdtemp(join(tmpdir(), 'dojo-'));
   const fichier = join(dossier, 'sport.json');
   if (etat === 'v1' || etat === 'v2') await cp(new URL(`sport-${etat}.json`, FIXTURES), fichier);
@@ -43,7 +45,9 @@ export async function demarrerServeur(etat: AppState | 'seed' | 'v1' | 'v2' = 's
   await store.load();
   const handler = createApp({ store, dist: join(dossier, 'dist') });
 
-  let serveur: Server = createServer(handler);
+  // Le handler rattrape ses erreurs : sa promesse n'a rien a signaler.
+  const ecouter = () => createServer((req, res) => void handler(req, res));
+  let serveur: Server = ecouter();
   await new Promise<void>((ok) => serveur.listen(0, '127.0.0.1', ok));
   const port = (serveur.address() as AddressInfo).port;
 
@@ -61,7 +65,7 @@ export async function demarrerServeur(etat: AppState | 'seed' | 'v1' | 'v2' = 's
     lireJson: async () => JSON.parse(await readFile(fichier, 'utf8')) as AppState,
     arreter,
     async redemarrer() {
-      serveur = createServer(handler);
+      serveur = ecouter();
       await new Promise<void>((ok) => serveur.listen(port, '127.0.0.1', ok));
     },
     async fermer() {
