@@ -512,6 +512,7 @@ function SessionEditor({
               <input
                 value={labels[item.id] ?? ''}
                 list="exercices"
+                aria-label="nom de l'exercice"
                 placeholder="nom de l'exercice"
                 onChange={(e) => {
                   setLabels({ ...labels, [item.id]: e.target.value });
@@ -519,9 +520,14 @@ function SessionEditor({
                 }}
                 className="min-w-0 flex-1 bg-transparent font-bold text-bone outline-none placeholder:text-ash/50"
               />
-              <IconButton onClick={() => move(index, -1)}>↑</IconButton>
-              <IconButton onClick={() => move(index, 1)}>↓</IconButton>
+              <IconButton label="monter l'exercice" onClick={() => move(index, -1)}>
+                ↑
+              </IconButton>
+              <IconButton label="descendre l'exercice" onClick={() => move(index, 1)}>
+                ↓
+              </IconButton>
               <IconButton
+                label="retirer l'exercice"
                 onClick={() =>
                   setDraft({ ...draft, items: draft.items.filter((i) => i.id !== item.id) })
                 }
@@ -574,6 +580,7 @@ function SessionEditor({
 
             <textarea
               value={item.notes}
+              aria-label="conseil d'exécution"
               placeholder="conseil d'exécution"
               rows={2}
               onChange={(e) => patch(item.id, { notes: e.target.value })}
@@ -697,10 +704,20 @@ function Num({
   );
 }
 
-function IconButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+/** Un bouton-symbole : le symbole se voit, `label` se lit (lecteur d'ecran). */
+function IconButton({
+  children,
+  label,
+  onClick,
+}: {
+  children: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={onClick}
       className="bevel-sm keycap h-9 w-9 shrink-0 bg-ink-3 text-p2 text-ash active:bg-blood active:text-bone"
     >

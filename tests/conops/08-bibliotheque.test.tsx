@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { act } from 'react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
 import { etat, joueur } from '../support/fabrique';
@@ -144,5 +145,51 @@ describe('la bibliotheque de programmes', () => {
     expect(
       (await serveur.lireJson()).programs[0].sessions[0].items.map((i) => i.exerciseId),
     ).toEqual(['squat-barre', 'dips']);
+  });
+
+  it("garde le brouillon d'une seance quand l'application revient au premier plan", async () => {
+    await app.clic('A');
+    await app.attendre('nom de la séance');
+    await app.saisirChamp('nom de la séance', 'Poussée lourde');
+
+    // Retour dans l'application : elle relit l'etat du serveur, qui recree tous les objets.
+    const lectures = vi.spyOn(globalThis, 'fetch');
+    /** Revient au premier plan et attend que l'etat relu soit applique. */
+    const revenir = async () => {
+      const depuis = lectures.mock.calls.length;
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await app.attendre(() =>
+        lectures.mock.calls.slice(depuis).some(([url]) => url === '/api/state'),
+      );
+      const appel = lectures.mock.calls.findLastIndex(([url]) => url === '/api/state');
+      await act(async () => {
+        // La reponse est arrivee ; l'application la lit puis la pose dans l'etat.
+        await lectures.mock.results[appel].value;
+        await new Promise((ok) => setTimeout(ok, 100));
+      });
+    };
+    await revenir();
+    // La seance n'a pas change ailleurs : la saisie en cours survit.
+    expect(app.champ('nom de la séance').value).toBe('Poussée lourde');
+
+    // Un autre appareil l'enregistre entre-temps : dernier arrive gagnant, l'editeur suit.
+    const json = await serveur.lireJson();
+    const programme = json.programs[0];
+    const ailleurs = {
+      ...programme,
+      sessions: programme.sessions.map((seance) => ({ ...seance, name: 'Renommée ailleurs' })),
+    };
+    await fetch('/api/ops', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify([
+        { opId: 'autre-appareil', type: 'program.save', payload: { program: ailleurs } },
+      ]),
+    });
+    await revenir();
+    expect(app.champ('nom de la séance').value).toBe('Renommée ailleurs');
+    lectures.mockRestore();
   });
 });

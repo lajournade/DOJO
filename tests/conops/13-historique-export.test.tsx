@@ -53,6 +53,10 @@ describe("l'historique et l'export", () => {
     expect(app.texte()).toContain('Squat barre');
     await app.clic('P1-A');
     await app.attendreAbsence('Squat barre');
+    // Le pouce qui hesite et relache avant la fin de la jauge ne supprime rien : il deplie.
+    await app.appuyerBrievement('P1-B');
+    expect(app.texte()).toContain('Traction');
+    expect(app.texte()).toContain('P1-B');
     await app.appuyerLong('P1-B');
     await app.attendreAbsence('P1-B');
     await app.attendreSynchro();

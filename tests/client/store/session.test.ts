@@ -334,3 +334,39 @@ describe('abandon à zéro répétition', () => {
     expect(isFinished({ ...live, cursor: nextCursor(live, 0) })).toBe(false);
   });
 });
+
+describe('exercice chronometre : le briefing annonce ce que l’arene servira', () => {
+  const gainage = { id: 'gainage', name: 'Gainage', tracking: 'duration' as const };
+  const tenue = (date: string, secondes: number[]) =>
+    journal({
+      id: `log-${date}`,
+      date,
+      series: secondes.map((duree, i) => ({
+        ...serie('gainage', i + 1, null, null),
+        seconds: duree,
+      })),
+    });
+
+  it('part de la derniere serie de la seance la plus recente, pas de la plus ancienne', () => {
+    const state = vue(
+      etat({
+        exercises: [...etat().exercises, gainage],
+        logs: [tenue('2026-09-01', [20, 30]), tenue('2026-09-08', [40, 45])],
+      }),
+    );
+    const plan = { ...programme().sessions[0], items: [item('gainage', { sets: 2 })] };
+    const [ligne] = previewSession(state, plan).steps;
+    expect(ligne).toMatchObject({ known: true, duration: 45 });
+
+    const live = seanceEnCours({ plan: buildPlan(state, plan) });
+    expect(suggestion(state, live)).toMatchObject({ reps: 45, weight: 0, trend: 'hold' });
+  });
+
+  it("annonce « première fois » sans historique, et l'arene part de zero", () => {
+    const state = vue(etat({ exercises: [...etat().exercises, gainage] }));
+    const plan = { ...programme().sessions[0], items: [item('gainage')] };
+    expect(previewSession(state, plan).steps[0]).toMatchObject({ known: false, duration: null });
+    const live = seanceEnCours({ plan: buildPlan(state, plan) });
+    expect(suggestion(state, live).reps).toBe(0);
+  });
+});

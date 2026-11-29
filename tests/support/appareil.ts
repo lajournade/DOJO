@@ -37,6 +37,8 @@ export interface Appareil {
   appuyer(ariaLabel: string): Promise<void>;
   /** L'appui long de `useHold` : pointerdown, 650 ms, pointerup. */
   appuyerLong(texte: string): Promise<void>;
+  /** Un appui bref, relache avant la fin de la jauge : pointerdown, 200 ms, pointerup, clic. */
+  appuyerBrievement(texte: string): Promise<void>;
   /** Touche clavier sur un element. */
   touche(selecteur: string, key: string): Promise<void>;
   attendre(cible: string | (() => boolean), delai?: number): Promise<void>;
@@ -210,6 +212,17 @@ export async function demarrerAppareil(
         await pause(700);
       });
       await agir(() => el.dispatchEvent(pointer('pointerup')));
+    },
+    async appuyerBrievement(t) {
+      const el = element(t);
+      await agir(() => el.dispatchEvent(pointer('pointerdown')));
+      await act(async () => {
+        await pause(200);
+      });
+      await agir(() => {
+        el.dispatchEvent(pointer('pointerup'));
+        el.click();
+      });
     },
     touche(selecteur, key) {
       const el = racine.querySelector<HTMLElement>(selecteur);

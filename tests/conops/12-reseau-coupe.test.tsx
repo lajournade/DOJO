@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { currentSession } from '../../shared/journal.mjs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil, type Appareil } from '../support/appareil';
@@ -96,5 +96,29 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.clicContenant('hors ligne');
     await app.attendreSynchro();
     expect((await serveur.lireJson()).users.map((u) => u.name)).toEqual(['Ludo', 'Zoé']);
+  });
+
+  it('met de cote une operation que le serveur refuse, sans bloquer la file', async () => {
+    // Un telephone reste sur une version plus recente que le serveur (retour arriere
+    // apres une mise a jour) : sa file porte une operation que ce serveur ne connait pas.
+    const futur = { opId: 'op-du-futur', type: 'session.rename', payload: { name: 'x' } };
+    const legitime: Op = {
+      opId: 'op-legitime',
+      type: 'exercise.upsert',
+      payload: { exercise: { id: 'pompes', name: 'Pompes' } },
+    };
+    localStorage.setItem('dojo.queue.v1', JSON.stringify([futur, legitime]));
+    const erreurs = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await app.recharger();
+    await app.attendreSynchro();
+
+    const json = await serveur.lireJson();
+    expect(json.exercises.map((e) => e.id)).toContain('pompes');
+    expect(json.appliedOps).toContain('op-legitime');
+    expect(json.appliedOps).not.toContain('op-du-futur');
+    // Rien n'est efface : l'operation refusee reste sur l'appareil, a part.
+    expect(JSON.parse(localStorage.getItem('dojo.rejected.v1') ?? '[]')).toEqual([futur]);
+    expect(erreurs).toHaveBeenCalledWith(expect.stringContaining('op-du-futur'));
+    erreurs.mockRestore();
   });
 });

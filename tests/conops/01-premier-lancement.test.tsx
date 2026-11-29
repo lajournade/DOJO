@@ -72,6 +72,19 @@ describe('premier lancement et choix du joueur', () => {
     expect(app.texte()).toContain('+ nouveau joueur');
   });
 
+  it("est muet au premier lancement, et le son se rallume d'un appui", async () => {
+    await app.clic('Ludo');
+    await app.attendre('choisis ton combat');
+    // Sans contexte audio (jsdom, ou Safari qui le refuse), rallumer le son ne casse rien.
+    await app.cliquer('[aria-label="activer le son"]');
+    expect(localStorage.getItem('dojo.muted.v1')).toBe('off');
+    await app.cliquer('[aria-label="couper le son"]');
+    expect(localStorage.getItem('dojo.muted.v1')).toBe('on');
+    expect(app.racine.querySelector('[aria-label="activer le son"]')).not.toBeNull();
+    await app.clic('changer');
+    await app.attendre('select player');
+  });
+
   it("supprime un joueur par appui long, et l'appareil redemande un profil", async () => {
     await app.appuyerLong('Ludo');
     await app.attendre(() => !app.texte().includes('Ludo'));

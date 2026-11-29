@@ -21,22 +21,18 @@ export default defineConfig(({ mode }) => {
     build: { target: 'es2022' },
     test: {
       // Node par defaut ; les tests qui rendent l'interface le disent en tete de fichier
-      // (`@vitest-environment jsdom`), comme dans Comptes.
+      // (`@vitest-environment jsdom`).
       environment: 'node',
       setupFiles: ['tests/support/setup.ts'],
       coverage: {
         provider: 'v8',
         include: ['src/**', 'shared/**', 'server/**'],
-        // sprites.ts est un tableau de pixels, main.tsx et server/index.mjs de l'amorcage :
-        // rien a y verifier, et ils fausseraient le seuil dans un sens ou dans l'autre.
-        exclude: [
-          'src/fx/sprites.ts',
-          'src/main.tsx',
-          'server/index.mjs',
-          '**/*.test.*',
-          '**/*.d.ts',
-        ],
-        thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+        // sprites.ts est un tableau de pixels, globals.ts des types seuls, main.tsx et
+        // server/index.mjs de l'amorcage. Ce dernier est verifie de bout en bout par
+        // tests/server/index.test.ts, dans un processus fils que v8 n'instrumente pas.
+        exclude: ['src/fx/sprites.ts', 'src/globals.ts', 'src/main.tsx', 'server/index.mjs'],
+        // Des seuils qui ne se baissent jamais : un nouveau cas metier arrive avec son test.
+        thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
       },
     },
   };
