@@ -9,7 +9,7 @@ if (typeof window !== 'undefined') {
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
 
-  // motion lit `prefers-reduced-motion` une fois pour tout le processus : on repond
+  // `motion` lit `prefers-reduced-motion` une fois pour tout le processus : on repond
   // « oui » avant le premier rendu. Les animations se posent net, les intervalles
   // d'animation (useFrame, count-up) ne tournent pas, les libelles ne bougent pas.
   window.matchMedia = (query: string): MediaQueryList =>
@@ -31,7 +31,7 @@ if (typeof window !== 'undefined') {
   HTMLMediaElement.prototype.play = () => Promise.resolve();
   HTMLMediaElement.prototype.pause = () => {};
 
-  // jsdom repond `undefined` a confirm(), ce qui annulerait toute suppression.
+  // `jsdom` repond `undefined` a confirm(), ce qui annulerait toute suppression.
   vi.spyOn(window, 'confirm').mockReturnValue(true);
 }
 

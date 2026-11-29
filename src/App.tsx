@@ -28,7 +28,7 @@ export function App() {
     // motion : les entrees et les ressorts se posent net, l'information reste.
     <MotionConfig reducedMotion="user">
       <div data-theme={known ? (state.user.theme ?? 'blue') : 'blue'} className="min-h-dvh">
-        {!loaded ? <Boot /> : known ? screen(route, userId) : <Players />}
+        {loaded ? known ? screen(route, userId) : <Players /> : <Boot />}
       </div>
       <Crt />
     </MotionConfig>
@@ -42,20 +42,27 @@ export function App() {
  */
 function screen(route: string, userId: string | null) {
   switch (route) {
-    case '/arena':
+    case '/arena': {
       return <Arena key={userId} />;
-    case '/results':
+    }
+    case '/results': {
       return <Results key={userId} />;
-    case '/history':
+    }
+    case '/history': {
       return <History key={userId} />;
-    case '/stats':
+    }
+    case '/stats': {
       return <Statistics key={userId} />;
-    case '/program':
+    }
+    case '/program': {
       return <Program key={userId} />;
-    case '/players':
+    }
+    case '/players': {
       return <Players />;
-    default:
+    }
+    default: {
       return <Roster key={userId} />;
+    }
   }
 }
 

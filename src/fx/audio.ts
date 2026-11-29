@@ -16,7 +16,7 @@ export function toggleMute(): boolean {
   return muted;
 }
 
-/** iOS n'autorise l'audio qu'a partir d'un geste utilisateur. */
+/** Sur iOS, l'audio ne s'autorise qu'a partir d'un geste utilisateur. */
 export async function unlock() {
   if (muted) return;
   const Context = window.AudioContext ?? window.webkitAudioContext;
@@ -68,6 +68,20 @@ function noise(duration: number, gain: number, freq: number) {
   src.start();
 }
 
+/** Des notes carrees tenues, l'une apres l'autre : les arpeges des bornes. */
+function arpeggio(notes: number[], opts: { duration: number; gain: number; spacing: number }) {
+  for (const [i, f] of notes.entries()) {
+    tone({
+      type: 'square',
+      from: f,
+      to: f,
+      duration: opts.duration,
+      gain: opts.gain,
+      delay: i * opts.spacing,
+    });
+  }
+}
+
 export const sfx = {
   /** Serie validee : la force du son suit la puissance du coup (0 a 1). */
   hit(power = 0.5) {
@@ -99,9 +113,7 @@ export const sfx = {
   /** Victoire : l'arpege de fin de combat. */
   win() {
     void unlock();
-    [523, 659, 784, 1046].forEach((f, i) => {
-      tone({ type: 'square', from: f, to: f, duration: 0.13, gain: 0.08, delay: i * 0.11 });
-    });
+    arpeggio([523, 659, 784, 1046], { duration: 0.13, gain: 0.08, spacing: 0.11 });
   },
   ko() {
     void unlock();
@@ -111,16 +123,12 @@ export const sfx = {
   /** Montee en charge : l'arpege court d'un bonus ramasse. */
   powerup() {
     void unlock();
-    [523, 698, 880, 1175].forEach((f, i) => {
-      tone({ type: 'square', from: f, to: f, duration: 0.08, gain: 0.07, delay: i * 0.055 });
-    });
+    arpeggio([523, 698, 880, 1175], { duration: 0.08, gain: 0.07, spacing: 0.055 });
   },
   /** Palier : le miroir descendant du bonus — deux notes qui retombent. */
   warn() {
     void unlock();
-    [440, 330].forEach((f, i) => {
-      tone({ type: 'square', from: f, to: f, duration: 0.12, gain: 0.07, delay: i * 0.13 });
-    });
+    arpeggio([440, 330], { duration: 0.12, gain: 0.07, spacing: 0.13 });
   },
   combo(level: number) {
     void unlock();

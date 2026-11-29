@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, historiqueMontee } from '../support/fabrique';
 
 /**
@@ -49,7 +51,7 @@ describe('la montee en charge', () => {
     expect(app.texte()).toContain('power up');
     expect(app.texte()).toContain('rir 2 ≥ cible 2 · 12 reps atteintes');
     expect(app.texte()).toContain('102,5');
-    expect(app.texte()).toContain('8'); // reps ramenees en bas de fourchette
+    expect(app.texte()).toContain('8'); // Reps ramenees en bas de fourchette
   });
 
   it("toucher le compteur efface la proposition, qui n'est jamais imposee", async () => {
@@ -74,10 +76,10 @@ describe('la montee en charge', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const log = (await serveur.lireJson()).logs.at(-1);
-    expect(log?.entries.map((e) => [e.weight, e.reps, e.rir])).toEqual([
+    expect(log?.entries.map((e) => [e.weight, e.reps, e.rir])).toStrictEqual([
       [60, 8, null],
       [80, 8, null],
-      [100, 8, 1], // la montee refusee d'un appui, et un RIR sous la cible
+      [100, 8, 1], // La montee refusee d'un appui, et un RIR sous la cible
       [50, 11, null],
     ]);
   });

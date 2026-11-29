@@ -4,7 +4,8 @@
  * Une jauge se remplit sous le doigt, relacher avant la fin annule. Le pouce
  * n'efface donc rien par megarde, et aucune croix ne vient encombrer les cartes.
  */
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 
 /** Duree d'appui avant que la suppression soit proposee. */
 export const HOLD_MS = 650;

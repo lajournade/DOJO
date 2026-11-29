@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etape, etat, item, journal, serie } from '../support/fabrique';
 import { todayIso } from '../../src/format';
 
@@ -27,6 +29,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
       localStorage: { 'dojo.user.v1': 'u-1' },
     });
   });
+
   afterAll(async () => {
     await app.demonter();
     await serveur.fermer();
@@ -64,7 +67,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
-    expect(state.logs.filter((l) => !l.endedAt)).toEqual([]);
+    expect(state.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({ id: log.id, startedAt: log.startedAt });
     expect(state.logs[0].entries).toHaveLength(3);
@@ -82,7 +85,69 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('choisis ton combat');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
-    expect(state.logs.filter((l) => !l.endedAt)).toEqual([]);
+    expect(state.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
     expect(state.logs[0].entries).toHaveLength(3);
+  });
+});
+
+describe('revenir sur la dernière série d’une reprise, puis la clôturer', () => {
+  let serveur: ServeurDeTest;
+  let app: Appareil;
+  const plan = [etape(item('squat-barre', { sets: 1 }))];
+  const log = {
+    ...journal({
+      date: todayIso(),
+      series: [{ ...serie('squat-barre', 1, 60, 8), itemId: plan[0].id }],
+      startedAt: new Date().toISOString(),
+      endedAt: new Date().toISOString(),
+    }),
+    plan,
+  };
+
+  beforeAll(async () => {
+    serveur = await demarrerServeur(etat({ logs: [log] }));
+    app = await demarrerAppareil(serveur, {
+      url: '/history',
+      localStorage: { 'dojo.user.v1': 'u-1' },
+    });
+    await app.attendre('Reprendre la séance');
+    await app.clic('Reprendre la séance');
+    await app.attendre('Compléter la séance');
+  });
+
+  afterAll(async () => {
+    await app.demonter();
+    await serveur.fermer();
+  });
+
+  it('annule la dernière série et la rejoue dans l’arène', async () => {
+    await app.clic('annuler la dernière');
+    await app.attendre('série 1/1');
+    await app.attendreSynchro();
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toStrictEqual([]);
+    await app.clicBouton('impact');
+    await app.attendre('Compléter la séance');
+    expect(app.texte()).toContain('1 séries réalisées');
+  });
+
+  it('revient au journal sans rien clôturer', async () => {
+    await app.clic('← historique');
+    await app.attendre('par exercice');
+    await app.attendreSynchro();
+    expect(currentSession(await serveur.lireJson(), 'u-1')).toBeDefined();
+  });
+
+  it('clôture la reprise en gardant ses séries', async () => {
+    window.history.replaceState({}, '', '/arena');
+    await app.recharger();
+    await app.attendre('Compléter la séance');
+    await app.clic('clôturer la reprise');
+    await app.attendre('par exercice');
+    await app.attendreSynchro();
+    const state = await serveur.lireJson();
+    expect(currentSession(state, 'u-1')).toBeUndefined();
+    expect(state.logs).toHaveLength(1);
+    expect(state.logs[0].entries).toHaveLength(1);
+    expect(state.logs[0].endedAt).not.toBeNull();
   });
 });

@@ -14,7 +14,7 @@ import type { AppState, Op } from '../types';
 import { queue } from './queue';
 import { getState, setFlushScheduler, setState, setStatus } from './state';
 
-const RETRY_MIN = 2_000;
+const RETRY_MIN = 2000;
 const RETRY_MAX = 30_000;
 /** Regroupe une rafale de mutations : valider quatre series d'affilee ne fait qu'un envoi. */
 const DEBOUNCE_MS = 250;
@@ -54,7 +54,7 @@ async function refusedOpId(res: Response): Promise<string | null> {
 export async function flush(): Promise<boolean> {
   if (flushing) return false;
   const ops = queue.all();
-  if (!ops.length) {
+  if (ops.length === 0) {
     setStatus('idle', 0);
     return true;
   }
@@ -77,7 +77,7 @@ export async function flush(): Promise<boolean> {
       queue.drop(ops);
     }
     retryDelay = RETRY_MIN;
-    setStatus(queue.size ? 'syncing' : 'idle');
+    setStatus(queue.size > 0 ? 'syncing' : 'idle');
   } catch {
     setStatus('offline', queue.size);
     scheduleRetry();
@@ -86,7 +86,7 @@ export async function flush(): Promise<boolean> {
     flushing = false;
   }
   // Ce qui s'est ajoute pendant l'envoi part aussitot — une fois le garde leve.
-  if (queue.size) void flush();
+  if (queue.size > 0) void flush();
   // L'etat local portait l'effet de l'operation refusee : celui du serveur fait foi.
   if (rejected) void pull();
   return true;
@@ -118,7 +118,7 @@ export async function pull(): Promise<boolean> {
     const known = new Set(after.map((op) => op.opId));
     replay(server, [...before.filter((op) => !known.has(op.opId)), ...after]);
     setState(server);
-    setStatus(queue.size ? 'syncing' : 'idle');
+    setStatus(queue.size > 0 ? 'syncing' : 'idle');
     return true;
   } catch {
     setStatus('offline', queue.size);
@@ -143,14 +143,18 @@ function wake() {
   if (document.visibilityState !== 'visible') return;
   retryDelay = RETRY_MIN;
   // L'etat de reference a pu manquer au lancement : on le relit une fois la file passee.
-  if (queue.size) void flush().then((ok) => ok && pull());
-  else void pull();
+  void refresh();
+}
+
+async function refresh() {
+  if (queue.size > 0 && !(await flush())) return;
+  await pull();
 }
 
 /** Dernier envoi opportuniste quand l'onglet passe en arriere-plan. */
 function farewell() {
   const ops: Op[] = queue.all();
-  if (ops.length && navigator.sendBeacon) {
+  if (ops.length > 0 && navigator.sendBeacon) {
     navigator.sendBeacon('/api/ops', new Blob([JSON.stringify(ops)], { type: 'application/json' }));
   }
 }
@@ -169,7 +173,7 @@ export function startSyncDaemon(): () => void {
 
   return () => {
     clearTimeout(debounce);
-    setFlushScheduler(() => {});
+    setFlushScheduler(null);
     document.removeEventListener('visibilitychange', wake);
     window.removeEventListener('online', wake);
     window.removeEventListener('pagehide', farewell);

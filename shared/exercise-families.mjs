@@ -101,7 +101,7 @@ for (const [family, { exerciseIds }] of Object.entries(EXERCISE_FAMILIES)) {
  * @returns {T}
  */
 export function withExerciseFamily(exercise) {
-  if (exercise.family != null) return exercise;
+  if (exercise.family !== null && exercise.family !== undefined) return exercise;
   const family = familyByExerciseId.get(exercise.id);
   return family ? { ...exercise, family } : exercise;
 }

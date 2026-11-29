@@ -1,9 +1,11 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isoDate } from '../../src/format';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, journal, serie } from '../support/fabrique';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
 
 /** La date d'il y a `jours` jours, au format du journal. */
 const ilYa = (jours: number) => {
@@ -80,7 +82,7 @@ describe('les statistiques', () => {
     const ordre = ['Squat barre', 'Gainage', 'Traction', 'Développé couché'].map((nom) =>
       t.indexOf(nom),
     );
-    expect(ordre).toEqual(ordre.toSorted((a, b) => a - b));
+    expect(ordre).toStrictEqual(ordre.toSorted((a, b) => a - b));
   });
 
   it('elargit la periode a la demande', async () => {

@@ -14,11 +14,13 @@ import { motion } from 'motion/react';
 import { decimal, kg } from '../format';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
-import { previewSession, repRange, rirTarget, type StepPreview } from '../store/session';
+import { previewSession, repRange, rirTarget } from '../store/session';
+import type { StepPreview } from '../store/session';
 import { useStore } from '../store/state';
 import type { ProgramSession } from '../types';
 import { MainAction } from './Buttons';
-import { Sprite, useFrame } from './Sprite';
+import { useFrame } from '../fx/frame';
+import { Sprite } from './Sprite';
 
 interface Props {
   session: ProgramSession;

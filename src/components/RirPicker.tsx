@@ -48,7 +48,7 @@ export function RirPicker({ value, target, onChange, free = false }: Props) {
       </div>
 
       <p className="mt-2 h-6 text-center text-p2 text-ash">
-        {value !== null ? CAPTION[value] : 'combien de reps restaient en réserve ?'}
+        {value === null ? 'combien de reps restaient en réserve ?' : CAPTION[value]}
       </p>
     </div>
   );

@@ -69,7 +69,7 @@ npm run check        # formatage, lint typé, types, tests + couverture : tout d
 | Commande | Rôle |
 |---|---|
 | `npm run format` / `format:check` | Prettier (`.prettierrc.json`) ; données, sprites et Markdown exclus (`.prettierignore`) |
-| `npm run lint` / `lint:fix` | oxlint, règles typées comprises (`.oxlintrc.json`) |
+| `npm run lint` / `lint:fix` | oxlint : toutes les catégories, règles typées comprises ; chaque exception est commentée dans `.oxlintrc.json` |
 | `npm run typecheck` | `tsc -b` : `src/`, `tests/`, et aussi `server/`, `shared/`, `scripts/` (JSDoc, `checkJs`) |
 | `npm test` | Vitest et sa couverture, rouge sous les seuils de `vite.config.ts` |
 
@@ -81,8 +81,12 @@ part pas.
 Le lint est oxlint et non ESLint : TypeScript 7 (le compilateur natif) n'a plus d'API JavaScript,
 et oxlint est le seul à en tirer des règles typées (`no-floating-promises`, `no-unsafe-*`,
 `switch-exhaustiveness-check`…), en plus des règles React Compiler, hooks, accessibilité
-(`jsx-a11y`), cycles d'imports et Vitest. Une exception se justifie sur place :
+(`jsx-a11y`), cycles d'imports et Vitest. Toutes les catégories sont actives ; ne sont coupées
+que les règles contradictoires entre elles ou contraires au projet, chacune commentée dans
+`.oxlintrc.json`. Une exception ponctuelle se justifie sur place :
 `// oxlint-disable-next-line <règle> -- <raison>`.
+
+`AGENTS.md` est un lien vers `CLAUDE.md` : un seul guide pour tous les agents de code.
 
 ## Selfhost avec Docker
 
@@ -280,10 +284,13 @@ public/     icône, manifeste, et les deux polices bitmap embarquées
 src/        application React
   screens/     Players (le choix du profil), Roster (sélection de la séance), Arena (la
                séance), Results, History, Statistics, Program (la bibliothèque et ses éditeurs)
+    arena/       les morceaux de l'arène, son brouillon par joueur et ses calculs purs
+    program/     la bibliothèque, l'éditeur de programme, l'éditeur de séance, leurs champs
   components/  PreFight (le briefing d'avant-combat), FightIntro, barres de vie, compteurs,
-               PowerUp et Plateau (ce qui monte, ce qui piétine)
+               PowerUp et Plateau (ce qui monte, ce qui piétine), Buttons (les touches communes)
   store/       état, file d'envoi, synchronisation, sélecteurs, séance, progression, statistiques
-  fx/          audio, secousse d'écran, écran allumé, appui long, sprites du combattant
+  fx/          audio, secousse d'écran, écran allumé, appui long, confirmation, combo, chrono,
+               animation des sprites, sprites du combattant
   format.ts    nombres et dates à la française — le seul endroit qui formate
   types.ts     le modèle, et le contrat de chaque opération (`OpPayloads`)
 scripts/    dev.mjs (npm run dev), install-hooks.mjs (npm install), import du classeur, état

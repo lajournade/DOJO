@@ -1,9 +1,12 @@
 /** @vitest-environment jsdom */
+import { CLE_REFUSEES, lireOps } from '../support/stockage';
 import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat } from '../support/fabrique';
 import type { Op } from '../../src/types';
 
@@ -33,7 +36,7 @@ describe('perte du reseau et rejeu de la file', () => {
     await serveur.fermer();
   });
 
-  let file: Op[] = [];
+  let file: Op[];
 
   it("continue d'enregistrer hors ligne, en le signalant", async () => {
     await serveur.arreter();
@@ -42,8 +45,8 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.clicBouton('impact');
     await app.attendre('hors ligne 2');
     expect(app.texte()).toContain('Développé couché');
-    file = JSON.parse(localStorage.getItem('dojo.queue.v1') ?? '[]') as Op[];
-    expect(file.map((o) => o.type)).toEqual(['set.log', 'set.log']);
+    file = lireOps();
+    expect(file.map((o) => o.type)).toStrictEqual(['set.log', 'set.log']);
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
   });
 
@@ -55,7 +58,7 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.recharger();
     // Serveur injoignable au lancement : l'application s'ouvre quand meme, et la file est intacte.
     expect(app.texte()).not.toContain('chargement');
-    expect(JSON.parse(localStorage.getItem('dojo.queue.v1') ?? '[]')).toHaveLength(3);
+    expect(lireOps()).toHaveLength(3);
   });
 
   it("remonte tout au retour du reseau, dans l'ordre", async () => {
@@ -66,13 +69,11 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.attendre('choisis ton combat');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
-    expect(json.appliedOps.slice(-3).map((id) => file.map((o) => o.opId).includes(id))).toEqual([
-      true,
-      true,
-      false,
-    ]);
-    expect(json.logs).toEqual([]); // abandonnee : rien au journal
+    expect(json.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
+    expect(
+      json.appliedOps.slice(-3).map((id) => file.map((o) => o.opId).includes(id)),
+    ).toStrictEqual([true, true, false]);
+    expect(json.logs).toStrictEqual([]); // Abandonnee : rien au journal
   });
 
   it('le serveur ignore une salve deja appliquee', async () => {
@@ -95,7 +96,7 @@ describe('perte du reseau et rejeu de la file', () => {
     await serveur.redemarrer();
     await app.clicContenant('hors ligne');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).users.map((u) => u.name)).toEqual(['Ludo', 'Zoé']);
+    expect((await serveur.lireJson()).users.map((u) => u.name)).toStrictEqual(['Ludo', 'Zoé']);
   });
 
   it('met de cote une operation que le serveur refuse, sans bloquer la file', async () => {
@@ -117,7 +118,7 @@ describe('perte du reseau et rejeu de la file', () => {
     expect(json.appliedOps).toContain('op-legitime');
     expect(json.appliedOps).not.toContain('op-du-futur');
     // Rien n'est efface : l'operation refusee reste sur l'appareil, a part.
-    expect(JSON.parse(localStorage.getItem('dojo.rejected.v1') ?? '[]')).toEqual([futur]);
+    expect(lireOps(CLE_REFUSEES)).toStrictEqual([futur]);
     expect(erreurs).toHaveBeenCalledWith(expect.stringContaining('op-du-futur'));
     erreurs.mockRestore();
   });

@@ -1,5 +1,6 @@
 /** Secousse d'ecran, dosee sur la puissance du coup (0 a 1). */
-import { useCallback, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 export function useShake() {
   const [state, setState] = useState({ key: 0, intensity: 0 });

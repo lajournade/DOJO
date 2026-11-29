@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it } from 'vitest';
 import { joueur } from '../../support/fabrique';
-import { nextUserId } from '../../../src/components/QuickSwitch';
+import { nextUserId } from '../../../src/store/players';
 
 /** Le relais d'un joueur a l'autre : le suivant dans l'ordre, en boucle. */
-describe('nextUserId', () => {
+describe(nextUserId, () => {
   const ludo = joueur();
   const marie = joueur({ id: 'u-2', name: 'Marie' });
   const paul = joueur({ id: 'u-3', name: 'Paul' });

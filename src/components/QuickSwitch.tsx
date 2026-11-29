@@ -8,29 +8,10 @@
  * dans les donnees, seul le regard change (`setCurrentUser`) ; chaque seance reste
  * dans le sous-arbre de son joueur. Seul dans le dojo, le portrait n'est qu'un dessin.
  */
-import { currentSession } from '../../shared/journal.mjs';
-import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
-import { navigate } from '../router';
-import { getCurrentUserId, getState, setCurrentUser, useStore } from '../store/state';
-import type { User } from '../types';
+import { switchToNextUser } from '../store/players';
+import { useStore } from '../store/state';
 import { Sprite } from './Sprite';
-
-/** Le joueur d'apres, dans l'ordre de la liste, en boucle ; `null` s'il n'y a personne d'autre. */
-export function nextUserId(users: User[], current: string | null): string | null {
-  if (users.length < 2) return null;
-  const index = users.findIndex((u) => u.id === current);
-  return users[(index + 1) % users.length].id;
-}
-
-export function switchToNextUser() {
-  const state = getState();
-  const id = nextUserId(state.users, getCurrentUserId());
-  if (!id) return;
-  sfx.select();
-  setCurrentUser(id);
-  navigate(currentSession(state, id) ? '/arena' : '/', { replace: true });
-}
 
 interface Props {
   scale: number;

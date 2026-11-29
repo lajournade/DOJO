@@ -36,7 +36,7 @@ export interface Sprite {
  */
 function encode(rows: string[], w: number): Run[] {
   const runs: Run[] = [];
-  rows.forEach((raw, y) => {
+  for (const [y, raw] of rows.entries()) {
     const row = raw.padEnd(w, '.');
     let x = 0;
     while (x < w) {
@@ -46,7 +46,7 @@ function encode(rows: string[], w: number): Run[] {
       if (key !== '.') runs.push({ x, y, w: n, key });
       x += n;
     }
-  });
+  }
   return runs;
 }
 

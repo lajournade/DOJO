@@ -15,7 +15,7 @@ export const tonnage = (entries: SetEntry[]) =>
   entries.reduce((sum, e) => sum + (e.weight ?? 0) * (e.reps ?? 0), 0);
 
 /** Les series reellement jouees : ni abandons, ni lignes vides. */
-export const doneEntries = (entries: SetEntry[]) => entries.filter(isDone);
+export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => isDone(entry));
 
 /** L'exercice se mesure en secondes (gainage…) plutot qu'en repetitions. */
 export const isTimed = (exercises: Exercise[], exerciseId: string) =>
@@ -23,7 +23,7 @@ export const isTimed = (exercises: Exercise[], exerciseId: string) =>
 
 /** Les seances du journal, de la plus recente a la plus ancienne. */
 export const recentLogs = (s: UserView) =>
-  s.logs.filter((log) => !!log.endedAt).toSorted((a, b) => compareLogs(b, a));
+  s.logs.filter((log) => Boolean(log.endedAt)).toSorted((a, b) => compareLogs(b, a));
 
 /** Les series d'un exercice dans une seance du journal. */
 export interface HistoryRow {
@@ -70,7 +70,7 @@ export function lastPlayed(s: UserView, exerciseId: string): SetEntry | undefine
 export function knownSets(s: UserView, exerciseId: string): number | null {
   for (const { entries } of historyOf(s, exerciseId)) {
     const played = entries.filter((e) => e.reps !== 0);
-    if (played.length) return Math.max(...played.map((e) => e.setIndex));
+    if (played.length > 0) return Math.max(...played.map((e) => e.setIndex));
   }
   return null;
 }
@@ -81,8 +81,9 @@ export function bestWeight(s: UserView, exerciseId: string): number {
   for (const log of s.logs) {
     if (!log.endedAt) continue;
     for (const e of log.entries) {
-      if (e.reps !== 0 && e.exerciseId === exerciseId && (e.weight ?? 0) > best)
+      if (e.reps !== 0 && e.exerciseId === exerciseId && (e.weight ?? 0) > best) {
         best = e.weight ?? 0;
+      }
     }
   }
   return best;
@@ -108,7 +109,7 @@ export function typicalMinutes(s: UserView, sessionId: string): number | null {
     )
     .filter((m) => m >= 5 && m <= 240)
     .toSorted((a, b) => a - b);
-  if (!durations.length) return null;
+  if (durations.length === 0) return null;
 
   const mid = Math.floor(durations.length / 2);
   const median = durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;

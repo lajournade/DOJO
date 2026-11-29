@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, historiquePalier } from '../support/fabrique';
 
 /**
@@ -41,18 +43,18 @@ describe('bloque, et la decharge manuelle', () => {
     await app.attendre('stalled');
     expect(app.texte()).toContain('même charge depuis 3 séances');
     expect(app.texte()).toContain('décharger à 97,5 kg');
-    expect(app.texte()).toContain('60'); // l'echauffement, intact
+    expect(app.texte()).toContain('60'); // L'echauffement, intact
 
     await app.clic('décharger à 97,5 kg');
     await app.attendreAbsence('stalled');
     expect(app.texte()).toContain('déchargé −2,5 kg');
-    expect(app.texte()).toContain('60'); // toujours : la baisse ne touche pas la rampe
+    expect(app.texte()).toContain('60'); // Toujours : la baisse ne touche pas la rampe
 
     await app.clicBouton('impact');
     expect(app.texte()).toContain('80');
     await app.clicBouton('impact');
     await app.attendre('série 3/3');
-    expect(app.texte()).toContain('97,5'); // la serie qui portait la charge bloquee
+    expect(app.texte()).toContain('97,5'); // La serie qui portait la charge bloquee
     expect(app.texte()).toContain('déchargé −2,5 kg');
     expect(app.texte()).not.toContain('stalled');
   });
@@ -62,7 +64,7 @@ describe('bloque, et la decharge manuelle', () => {
     await app.clicBouton('impact');
     await app.attendre('Développé couché');
     await app.attendre('stalled');
-    await app.clicBouton('impact'); // sans decharger : le bandeau se referme de lui-meme a la serie suivante
+    await app.clicBouton('impact'); // Sans decharger : le bandeau se referme de lui-meme a la serie suivante
     await app.attendre('série 2/3');
     expect(app.texte()).not.toContain('stalled');
     expect(app.texte()).toContain('bloqué 3 séances');
@@ -70,7 +72,7 @@ describe('bloque, et la decharge manuelle', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const log = (await serveur.lireJson()).logs.at(-1);
-    expect(log?.entries.map((e) => e.weight)).toEqual([60, 80, 97.5, 50]);
+    expect(log?.entries.map((e) => e.weight)).toStrictEqual([60, 80, 97.5, 50]);
     expect(JSON.stringify(log)).not.toContain('deload');
   });
 });

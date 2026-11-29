@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, item, programme, seance } from '../support/fabrique';
 
 /**
@@ -60,7 +62,7 @@ describe('machine prise : la carte de la seance', () => {
     await app.attendre('2 restants / 3');
     const fini = app.racine.querySelector('[aria-label="fini"]');
     expect(fini).not.toBeNull();
-    const bouton = fini?.closest('button') as HTMLButtonElement;
+    const bouton = fini!.closest('button')!;
     expect(bouton.disabled).toBe(true);
     expect(bouton.textContent).toContain('Traction');
     expect(bouton.textContent).toContain('2/2 séries');
@@ -69,7 +71,7 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it("marque « entame » ce qu'on laisse en route, et y ramene", async () => {
-    await app.clicBouton('impact'); // squat 1/2
+    await app.clicBouton('impact'); // Squat 1/2
     await app.attendre('série 2/2');
     await app.clic('carte →');
     await app.attendre('restants');
@@ -90,7 +92,7 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it('« terminer » clot la seance avec ce qui a ete joue', async () => {
-    await app.clicBouton('impact'); // developpe 1/2
+    await app.clicBouton('impact'); // Developpe 1/2
     await app.attendre('série 2/2');
     await app.clic('terminer');
     await app.attendre('you win');
@@ -98,8 +100,8 @@ describe('machine prise : la carte de la seance', () => {
     await app.attendre('choisis ton combat');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
-    expect(json.logs[0].entries.map((e) => [e.exerciseId, e.setIndex])).toEqual([
+    expect(json.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
+    expect(json.logs[0].entries.map((e) => [e.exerciseId, e.setIndex])).toStrictEqual([
       ['traction', 1],
       ['traction', 2],
       ['squat-barre', 1],

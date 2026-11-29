@@ -4,6 +4,7 @@
  * qui a ete fait la derniere fois. Le curseur clignotant designe la seance la
  * moins recemment jouee — c'est la suggestion du jour, pas une contrainte.
  */
+import { KeyButton } from '../components/Buttons';
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { sfx } from '../fx/audio';
@@ -17,7 +18,7 @@ import type { Program, ProgramSession } from '../types';
 import { FightIntro } from '../components/FightIntro';
 import { PreFight } from '../components/PreFight';
 import { QuickSwitch } from '../components/QuickSwitch';
-import { useFrame } from '../components/Sprite';
+import { useFrame } from '../fx/frame';
 import { SyncBadge } from '../components/SyncBadge';
 
 /** La seance choisie, en attente du premier coup. */
@@ -194,27 +195,21 @@ export function Roster() {
 
       {!program && (
         <p className="pad-x text-p2 text-ash">
-          Lancez une séance libre ou créez un programme depuis l'écran Programme.
+          Lancez une séance libre ou créez un programme depuis l’écran Programme.
         </p>
       )}
 
       <nav className="pad-x pad-bottom mt-4 grid grid-cols-3 gap-2">
-        <NavButton onClick={() => navigate('/history')}>historique</NavButton>
-        <NavButton onClick={() => navigate('/stats')}>statistiques</NavButton>
-        <NavButton onClick={() => navigate('/program')}>programme</NavButton>
+        <KeyButton size="lg" arcade onClick={() => navigate('/history')}>
+          historique
+        </KeyButton>
+        <KeyButton size="lg" arcade onClick={() => navigate('/stats')}>
+          statistiques
+        </KeyButton>
+        <KeyButton size="lg" arcade onClick={() => navigate('/program')}>
+          programme
+        </KeyButton>
       </nav>
     </div>
-  );
-}
-
-function NavButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="bevel-sm keycap fight-text bg-ink-2 py-4 text-p2 text-ash"
-    >
-      {children}
-    </button>
   );
 }

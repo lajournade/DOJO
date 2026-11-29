@@ -44,7 +44,8 @@ function save(ops: Op[]) {
 
 export const queue = {
   all: pending,
-  push(op: Op) {
+  /** Ajoute une operation en fin de file. */
+  enqueue(op: Op) {
     save([...pending(), op]);
   },
   /** Retire les operations confirmees par le serveur, en preservant celles ajoutees entre-temps. */

@@ -2,7 +2,8 @@
  * Le vrai serveur, sur un port libre et un dossier temporaire : les tests
  * d'integration parlent a la meme API que le telephone, et relisent `sport.json`.
  */
-import { createServer, type Server } from 'node:http';
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
 import { mkdtemp, readFile, rm, writeFile, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,13 +19,13 @@ export interface ServeurDeTest {
   fichier: string;
   store: ReturnType<typeof createStore>;
   /** L'etat tel qu'il est ecrit sur le disque. */
-  lireJson(): Promise<AppState>;
+  lireJson: () => Promise<AppState>;
   /** Coupe le reseau : les requetes en cours et a venir echouent. */
-  arreter(): Promise<void>;
+  arreter: () => Promise<void>;
   /** Le VPN revient : meme port, meme etat. */
-  redemarrer(): Promise<void>;
+  redemarrer: () => Promise<void>;
   /** Arret et suppression du dossier. */
-  fermer(): Promise<void>;
+  fermer: () => Promise<void>;
 }
 
 const FIXTURES = new URL('../fixtures/', import.meta.url);
@@ -48,8 +49,10 @@ export async function demarrerServeur(
   // Le handler rattrape ses erreurs : sa promesse n'a rien a signaler.
   const ecouter = () => createServer((req, res) => void handler(req, res));
   let serveur: Server = ecouter();
-  await new Promise<void>((ok) => serveur.listen(0, '127.0.0.1', ok));
-  const port = (serveur.address() as AddressInfo).port;
+  await new Promise<void>((ok) => {
+    serveur.listen(0, '127.0.0.1', ok);
+  });
+  const { port } = serveur.address() as AddressInfo;
 
   const arreter = () =>
     new Promise<void>((ok) => {
@@ -66,7 +69,9 @@ export async function demarrerServeur(
     arreter,
     async redemarrer() {
       serveur = ecouter();
-      await new Promise<void>((ok) => serveur.listen(port, '127.0.0.1', ok));
+      await new Promise<void>((ok) => {
+        serveur.listen(port, '127.0.0.1', ok);
+      });
     },
     async fermer() {
       if (serveur.listening) await arreter();

@@ -107,12 +107,21 @@ figé : modifier un programme ne réécrit pas l'historique. Relations logiques 
 
 - `src/router.ts` : routeur maison sur l'History API (`navigate`, `useRoute`), routes typées.
 - `src/screens/` : Players (choix du profil) → Roster → PreFight/Arena (la séance) → Results ;
-  History, Statistics, Program (bibliothèque et éditeurs).
+  History, Statistics, Program (bibliothèque et éditeurs). Un écran trop gros se découpe dans
+  un dossier à son nom : `arena/` (en-tête, bandeau, carte d'exercice, compteurs, actions,
+  vues « séance libre » et « compléter une reprise », brouillon par joueur `scratch.ts`,
+  calculs purs `figures.ts`) et `program/` (bibliothèque, éditeurs, champs).
 - `src/store/session.ts` : cycle de vie de séance, briefing, remplacement/ajout ;
   `progression.ts` : double progression, détection `bloqué`, transposition Epley (le briefing et
   l'arène lisent le même `advise`) ; `selectors.ts`, `programs.ts`, `statistics.ts`.
-- `src/components/Buttons.tsx` : `HeaderButton` (retour, quitter, carte) et `MainAction` (le
-  grand bouton au pouce) — les réutiliser plutôt que recopier leurs classes.
+- `src/components/Buttons.tsx` : `HeaderButton` (retour, quitter, carte), `MainAction` (le
+  grand bouton au pouce), `KeyButton` (touche secondaire) et `PrimaryButton` (touche qui
+  engage) — les réutiliser plutôt que recopier leurs classes ; un composant ne reçoit pas de
+  `className` (`react/forbid-component-props`), il expose des variantes.
+- `src/fx/confirm.ts` : `confirmAction`, seul appel à `window.confirm`. `src/fx/combo.ts`,
+  `elapsed.ts`, `frame.ts` : la logique et les hooks des composants vivent hors des fichiers de
+  composants (rechargement à chaud, `react/only-export-components`). `src/store/players.ts` :
+  le relais d'un joueur à l'autre. La file s'alimente par `queue.enqueue`.
 - `src/format.ts` : seul endroit qui formate nombres et dates (`kg`, `decimal`, `formatDate`,
   `todayIso`…). `src/globals.ts` : types ajoutés à React/DOM (variables CSS, `webkitAudioContext`).
 - `src/fx/` : audio, secousse, wake lock (repli vidéo), appui long ; `sprites.ts` décrit les
@@ -140,10 +149,18 @@ Vitest hérite de `vite.config.ts`. Environnement Node par défaut ; les tests d
 ### Qualité du code
 
 - oxlint remplace ESLint : TypeScript 7 n'a pas d'API JavaScript, `typescript-eslint` ne peut pas
-  s'y brancher. `.oxlintrc.json` active correctness/suspicious/perf, les règles typées
-  (`no-floating-promises`, `no-unsafe-*`, `no-unsafe-type-assertion`…), React Compiler et hooks,
-  `jsx-a11y`, `import/no-cycle`, Vitest. Les tests assouplissent seulement ce qui est propre aux
-  tests (mocks `async`, assertions sur du JSON, gestes séquentiels).
+  s'y brancher. `.oxlintrc.json` active **toutes** les catégories (correctness, suspicious, perf,
+  pedantic, style, restriction) et tous les plugins utiles (typescript typé, React Compiler et
+  hooks, `jsx-a11y`, `import`, Vitest, unicorn, promise, node). Seules sont désactivées les
+  règles contradictoires entre elles, contraires au modèle ou incompatibles avec Prettier —
+  chacune avec sa raison en commentaire dans le fichier. Les tests n'assouplissent que ce qui
+  leur est propre (mocks `async`, assertions sur du JSON, gestes séquentiels). Ne pas désactiver
+  une règle sans écrire sa raison au même endroit.
+- `oxlint --fix` se relit : certains correctifs automatiques changent le sens (fusionner deux
+  appels à une méthode `push` maison, changer un mock constructeur en flèche, mettre une
+  majuscule à un identifiant dans un commentaire). Le typage et les tests l'attrapent.
+- Complexité cyclomatique bornée à 20, fichiers à 400 lignes : on extrait un composant, un hook
+  ou une fonction pure plutôt que de relever le seuil.
 - Toute exception se justifie sur la ligne : `// oxlint-disable-next-line <règle> -- <raison>`.
   Un cast `as` vers un type plus étroit n'est admis qu'avec cette justification (données
   venues du réseau ou du disque, union corrélée) ; sinon, un garde de type.

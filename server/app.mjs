@@ -20,10 +20,9 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, dirname, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { RejectedOpError, applyBatch } from '../shared/ops.mjs';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(import.meta.dirname);
 const MAX_BODY = 4 * 1024 * 1024;
 
 /** @type {Record<string, string>} */
@@ -47,6 +46,7 @@ class HttpError extends Error {
    */
   constructor(status, message) {
     super(message);
+    this.name = 'HttpError';
     this.status = status;
   }
 }
@@ -70,8 +70,9 @@ const json = (res, code, body) => {
  * @param {IncomingMessage} req
  * @returns {Promise<string>}
  */
-function readBody(req) {
-  return new Promise((resolve, reject) => {
+async function readBody(req) {
+  /** @type {string} */
+  const body = await new Promise((resolve, reject) => {
     let size = 0;
     /** @type {Buffer[]} */
     const chunks = [];
@@ -87,6 +88,7 @@ function readBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+  return body;
 }
 
 /**
@@ -169,13 +171,13 @@ export function toCsv(state, userId) {
           e.weight,
           e.rir,
         ]
-          .map(cell)
+          .map((value) => cell(value))
           .join(';'),
       );
     }
   }
   // BOM : sans lui, Excel et LibreOffice lisent l'UTF-8 de travers.
-  return '﻿' + lines.join('\r\n') + '\r\n';
+  return `﻿${lines.join('\r\n')}\r\n`;
 }
 
 /**

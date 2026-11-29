@@ -54,7 +54,9 @@ describe('le son', () => {
 
   it("s'active d'un appui, se souvient du reglage, et joue chaque effet", async () => {
     const ctx = fausseAudio();
-    const ctor = vi.fn(function () {
+    // Appele avec `new` : une fonction classique, pas une fleche.
+    // oxlint-disable-next-line prefer-arrow-callback -- voir ci-dessus
+    const ctor = vi.fn(function FauxContexte() {
       return ctx;
     });
     (window as unknown as { AudioContext: unknown }).AudioContext = ctor;
@@ -64,7 +66,7 @@ describe('le son', () => {
     expect(localStorage.getItem('dojo.muted.v1')).toBe('off');
     await Promise.resolve();
     expect(ctor).toHaveBeenCalledTimes(1);
-    expect(ctx.resume).toHaveBeenCalled();
+    expect(ctx.resume).toHaveBeenCalledWith();
 
     sfx.hit(1);
     sfx.select();
@@ -76,28 +78,32 @@ describe('le son', () => {
     sfx.warn();
     sfx.combo(2);
     expect(ctx.createOscillator.mock.calls.length).toBeGreaterThan(15);
-    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2); // hit et ko ont une percussion
-    expect(ctor).toHaveBeenCalledTimes(1); // un seul contexte pour toute la session
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2); // `hit` et `ko` ont une percussion
+    expect(ctor).toHaveBeenCalledTimes(1); // Un seul contexte pour toute la session
 
     expect(toggleMute()).toBe(true);
     expect(localStorage.getItem('dojo.muted.v1')).toBe('on');
     const avant = ctx.createOscillator.mock.calls.length;
     sfx.hit();
-    expect(ctx.createOscillator.mock.calls).toHaveLength(avant);
+    expect(ctx.createOscillator).toHaveBeenCalledTimes(avant);
     delete (window as unknown as { AudioContext?: unknown }).AudioContext;
   });
 
   it('retombe sur webkitAudioContext, et relit le reglage au lancement', async () => {
     localStorage.setItem('dojo.muted.v1', 'off');
     const ctx = fausseAudio();
-    (window as unknown as { webkitAudioContext: unknown }).webkitAudioContext = vi.fn(function () {
-      return ctx;
-    });
+    (window as unknown as { webkitAudioContext: unknown }).webkitAudioContext =
+      // Appele avec `new` : une fonction classique. `vi.spyOn` exige une propriete qui
+      // existe deja, et Chrome n'a pas de `webkitAudioContext`.
+      // oxlint-disable-next-line vitest/prefer-spy-on, prefer-arrow-callback -- voir ci-dessus
+      vi.fn(function FauxContexteWebkit() {
+        return ctx;
+      });
     const { isMuted, sfx } = await import('../../../src/fx/audio');
     expect(isMuted()).toBe(false);
     sfx.select();
     await Promise.resolve();
-    expect(ctx.createOscillator).toHaveBeenCalled();
+    expect(ctx.createOscillator).toHaveBeenCalledWith();
     delete (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext;
   });
 });

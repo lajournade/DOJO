@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, joueur } from '../support/fabrique';
 
 /**
@@ -40,7 +42,7 @@ describe('premier lancement et choix du joueur', () => {
 
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.users.map((u) => u.name)).toEqual(['Lisa', 'Ludo']);
+    expect(json.users.map((u) => u.name)).toStrictEqual(['Lisa', 'Ludo']);
     expect(json.users[1].palette).toBe(1);
     expect(localStorage.getItem('dojo.user.v1')).toBe(json.users[1].id);
   });
@@ -89,7 +91,7 @@ describe('premier lancement et choix du joueur', () => {
     await app.appuyerLong('Ludo');
     await app.attendre(() => !app.texte().includes('Ludo'));
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).users.map((u) => u.name)).toEqual(['Lisa']);
+    expect((await serveur.lireJson()).users.map((u) => u.name)).toStrictEqual(['Lisa']);
 
     // Supprimer le joueur en jeu renvoie a la selection meme apres rechargement.
     await app.clic('Lisa');

@@ -1,11 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Toutes les categories sont actives, y compris pedantic, style et restriction. Ne sont
+  // desactivees que les regles contradictoires entre elles, contraires au modele du projet ou
+  // incompatibles avec Prettier — chacune avec sa raison ci-dessous. Une exception ponctuelle
+  // se justifie sur la ligne : `// oxlint-disable-next-line <regle> -- <raison>`.
   "plugins": [
     "eslint",
     "typescript",
     "unicorn",
     "oxc",
     "react",
+    "react-perf",
     "jsx-a11y",
     "import",
     "vitest",
@@ -15,7 +20,10 @@
   "categories": {
     "correctness": "error",
     "suspicious": "error",
-    "perf": "error"
+    "perf": "error",
+    "pedantic": "error",
+    "style": "error",
+    "restriction": "error"
   },
   "env": { "browser": true, "node": true, "es2024": true },
   "settings": {
@@ -24,170 +32,188 @@
   "options": { "typeAware": true },
   "ignorePatterns": ["dist/**", "coverage/**", "data/**", "backups/**", "scratch/**"],
   "rules": {
-    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
-    "eslint/no-console": ["error", { "allow": ["error", "warn"] }],
-    "eslint/no-var": "error",
-    "eslint/prefer-const": "error",
-    "eslint/no-else-return": "error",
-    "eslint/no-lonely-if": "error",
-    "eslint/no-useless-return": "error",
-    "eslint/no-useless-concat": "error",
-    "eslint/no-useless-computed-key": "error",
-    "eslint/no-useless-rename": "error",
-    "eslint/no-param-reassign": "error",
-    "eslint/no-throw-literal": "error",
-    "eslint/no-return-assign": "error",
-    "eslint/no-self-compare": "error",
-    "eslint/no-template-curly-in-string": "error",
-    "eslint/no-unneeded-ternary": "error",
-    "eslint/no-useless-call": "error",
-    "eslint/prefer-object-spread": "error",
-    "eslint/prefer-rest-params": "error",
-    "eslint/prefer-spread": "error",
-    "eslint/prefer-exponentiation-operator": "error",
-    "eslint/prefer-numeric-literals": "error",
-    "eslint/radix": "error",
-    "eslint/symbol-description": "error",
-    "eslint/no-new-wrappers": "error",
-    "eslint/no-proto": "error",
-    "eslint/no-eval": "error",
-    "eslint/no-implied-eval": "error",
-    "eslint/no-script-url": "error",
-    "eslint/no-labels": "error",
-    "eslint/default-case-last": "error",
-    "eslint/grouped-accessor-pairs": "error",
+    // --- Reglages des regles conservees ------------------------------------------------
+    "eslint/eqeqeq": ["error", "always"],
+    // `import type` sur sa propre ligne (consistent-type-specifier-style) n'est pas un doublon.
+    "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "eslint/curly": ["error", "multi-line"],
     "eslint/max-depth": ["error", 4],
     "eslint/max-params": ["error", 4],
     "eslint/max-nested-callbacks": ["error", 4],
-
-    "typescript/no-explicit-any": "error",
-    "typescript/no-non-null-assertion": "error",
-    "typescript/no-unsafe-argument": "error",
-    "typescript/no-unsafe-assignment": "error",
-    "typescript/no-unsafe-call": "error",
-    "typescript/no-unsafe-member-access": "error",
-    "typescript/no-unsafe-return": "error",
-    "typescript/no-unsafe-function-type": "error",
-    "typescript/no-misused-promises": "error",
-    "typescript/no-deprecated": "error",
-    "typescript/only-throw-error": "error",
-    "typescript/prefer-promise-reject-errors": "error",
-    "typescript/require-await": "error",
+    "eslint/max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
+    "eslint/no-console": ["error", { "allow": ["error", "warn"] }],
+    "eslint/no-use-before-define": [
+      "error",
+      { "functions": false, "classes": true, "variables": true, "typedefs": false }
+    ],
+    "eslint/capitalized-comments": ["error", "always", { "ignoreConsecutiveComments": true }],
     "typescript/return-await": ["error", "in-try-catch"],
-    "typescript/restrict-plus-operands": "error",
-    "typescript/switch-exhaustiveness-check": "error",
-    "typescript/prefer-nullish-coalescing": "error",
-    "typescript/prefer-includes": "error",
-    "typescript/ban-ts-comment": "error",
-    "typescript/no-mixed-enums": "error",
-    "typescript/related-getter-setter-pairs": "error",
-    "typescript/use-unknown-in-catch-callback-variable": "error",
-    "typescript/no-empty-object-type": "error",
-    "typescript/no-namespace": "error",
-    "typescript/no-require-imports": "error",
-    "typescript/no-dynamic-delete": "error",
-    "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "interface"],
-    "typescript/consistent-indexed-object-style": "error",
     "typescript/array-type": ["error", { "default": "array-simple" }],
-    "typescript/no-inferrable-types": "error",
-    "typescript/prefer-for-of": "error",
-    "typescript/prefer-find": "error",
-    "typescript/prefer-function-type": "error",
-    "typescript/prefer-string-starts-ends-with": "error",
-    "typescript/prefer-reduce-type-parameter": "error",
-    "typescript/no-empty-interface": "error",
-    "typescript/dot-notation": "error",
-
-    "unicorn/prefer-node-protocol": "error",
-    "unicorn/throw-new-error": "error",
-    "unicorn/prefer-type-error": "error",
-    "unicorn/error-message": "error",
-    "unicorn/no-useless-spread": "error",
-    "unicorn/no-useless-undefined": "error",
-    "unicorn/no-useless-promise-resolve-reject": "error",
-    "unicorn/prefer-string-replace-all": "error",
-    "unicorn/prefer-at": "error",
-    "unicorn/prefer-array-find": "error",
-    "unicorn/prefer-array-some": "error",
-    "unicorn/prefer-array-flat-map": "error",
-    "unicorn/prefer-includes": "error",
-    "unicorn/prefer-optional-catch-binding": "error",
-    "unicorn/prefer-structured-clone": "error",
-    "unicorn/no-lonely-if": "error",
-    "unicorn/no-typeof-undefined": "error",
-    "unicorn/no-zero-fractions": "error",
-    "unicorn/escape-case": "error",
     "unicorn/catch-error-name": ["error", { "name": "err" }],
-
-    "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "error",
-    "react/self-closing-comp": "error",
-    "react/jsx-boolean-value": "error",
-    "react/jsx-curly-brace-presence": "error",
-    "react/jsx-fragments": "error",
-    "react/jsx-no-useless-fragment": "error",
-    "react/jsx-pascal-case": "error",
-    "react/jsx-no-target-blank": "error",
-    "react/checked-requires-onchange-or-readonly": "error",
-    "react/button-has-type": "error",
-    "react/no-unknown-property": "error",
-    "react/react-in-jsx-scope": "off",
-    "oxc/no-map-spread": "off",
-
-    "jsx-a11y/control-has-associated-label": ["error", { "depth": 5 }],
-    "jsx-a11y/no-autofocus": "off",
-
-    "import/no-cycle": "error",
+    // Les masques de pixels s'ecrivent en hexadecimal a quatre chiffres, sans separateur.
+    "unicorn/numeric-separators-style": [
+      "error",
+      { "hexadecimal": { "onlyIfContainsSeparator": true } }
+    ],
+    // Composants en PascalCase, modules en camelCase, scenarios de test en kebab-case.
+    "unicorn/filename-case": [
+      "error",
+      { "cases": { "kebabCase": true, "camelCase": true, "pascalCase": true } }
+    ],
+    "react/jsx-filename-extension": ["error", { "extensions": [".tsx"] }],
+    "import/max-dependencies": ["error", { "max": 30 }],
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    "import/no-self-import": "error",
-    "import/no-duplicates": "error",
-    "import/first": "error",
-    "import/newline-after-import": "error",
-    "import/no-mutable-exports": "error",
-    "import/no-absolute-path": "error",
-    "import/no-empty-named-blocks": "error",
-    "import/no-named-default": "error",
-
-    "promise/no-return-wrap": "error",
-    "promise/no-nesting": "error",
-    "promise/no-new-statics": "error",
-    "promise/valid-params": "error",
-
-    "node/no-exports-assign": "error",
-    "node/no-new-require": "error",
-    "node/no-path-concat": "error",
-
-    "vitest/no-focused-tests": "error",
-    "vitest/no-disabled-tests": "error",
-    "vitest/no-identical-title": "error",
+    "jsx-a11y/control-has-associated-label": ["error", { "depth": 5 }],
+    "vitest/consistent-test-it": ["error", { "fn": "it", "withinDescribe": "it" }],
+    // Un `describe(fonction, …)` prend le nom de la fonction testee (prefer-describe-function-title).
+    "vitest/valid-title": ["error", { "allowArguments": true }],
     "vitest/expect-expect": [
       "error",
       { "assertFunctionNames": ["expect", "*.attendre", "*.attendreAbsence", "*.attendreSynchro"] }
     ],
-    "vitest/no-conditional-expect": "error",
-    "vitest/no-standalone-expect": "error",
-    "vitest/valid-expect": "error",
-    "vitest/valid-title": "error",
-    "vitest/no-duplicate-hooks": "error",
-    "vitest/prefer-to-be": "error",
-    "vitest/prefer-to-have-length": "error",
-    "vitest/prefer-to-contain": "error",
-    "vitest/prefer-comparison-matcher": "error",
-    "vitest/prefer-equality-matcher": "error",
-    "vitest/no-test-return-statement": "error",
-    "vitest/no-alias-methods": "error",
-    "vitest/require-to-throw-message": "error",
-    "vitest/require-mock-type-parameters": "off"
+
+    // --- Contradictoires : on ne peut en satisfaire qu'une de chaque famille -----------
+    // Exports nommes partout (aucun export par defaut, `import/no-default-export` reste active).
+    "import/no-named-export": "off",
+    "import/prefer-default-export": "off",
+    // Un export se lit a cote de sa definition, pas regroupe en fin de fichier.
+    "import/group-exports": "off",
+    "import/exports-last": "off",
+    // Une declaration par instruction (le style de Prettier), et `let` sans valeur quand
+    // TypeScript verifie l'affectation avant usage.
+    "eslint/one-var": "off",
+    "eslint/init-declarations": "off",
+    // `toHaveBeenCalledTimes(1)` (prefer-called-times) plutot que `toHaveBeenCalledOnce()`.
+    "vitest/prefer-called-once": "off",
+    // Declarations pour les composants et fonctions nommees, fleches pour les rappels.
+    "eslint/func-style": "off",
+
+    // --- Contraires au modele ou a la cible du projet -----------------------------------
+    // Le modele JSON utilise `null` (absence explicite, serialisable) ; TypeScript, `undefined`.
+    "unicorn/no-null": "off",
+    "eslint/no-undefined": "off",
+    // Cible ES2023 : async/await, chainage optionnel et decomposition sont la syntaxe voulue.
+    "oxc/no-async-await": "off",
+    "oxc/no-optional-chaining": "off",
+    "oxc/no-rest-spread-properties": "off",
+    // Les mises a jour immuables de l'etat React passent par la decomposition dans `map`.
+    "oxc/no-map-spread": "off",
+    // `void` marque une promesse volontairement non attendue : c'est l'echappatoire que
+    // demande `typescript/no-floating-promises`.
+    "eslint/no-void": "off",
+    // Interface en francais, sans traduction : les libelles vivent dans le JSX.
+    "react/jsx-no-literals": "off",
+    // Transformation JSX automatique (React 17+) : React n'a pas a etre importe.
+    "react/react-in-jsx-scope": "off",
+    // Les hooks `useHold` et `useShake` rendent des jeux de props types, faits pour etre etales.
+    "react/jsx-props-no-spreading": "off",
+    // De petits composants de presentation prives (Tag, Row…) vivent avec leur ecran.
+    "react/no-multi-comp": "off",
+    // Une mise en page d'ecran depasse forcement deux niveaux de JSX.
+    "react/jsx-max-depth": "off",
+    // Les composants sont des fonctions longues par nature (rendu inclus) ; la taille des
+    // fichiers, elle, reste bornee par `eslint/max-lines`.
+    "eslint/max-lines-per-function": "off",
+    "eslint/max-statements": "off",
+    // Les props React et les types du DOM ne sont pas profondement immuables.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // L'inference de TypeScript fait foi ; aucun `.d.ts` n'est publie (pas d'isolatedDeclarations).
+    "typescript/explicit-function-return-type": "off",
+    "typescript/explicit-module-boundary-types": "off",
+    // Un gestionnaire React s'ecrit `() => setX(v)` : sa valeur de retour est ignoree.
+    "typescript/no-confusing-void-expression": "off",
+    // Une chaine vide ou un zero valent « absent » dans le modele (groupe de superset, RIR…).
+    "typescript/strict-boolean-expressions": "off",
+    // Les imports relatifs sont la convention (aucun alias de chemin).
+    "import/no-relative-parent-imports": "off",
+    // Code pour le navigateur : `window` et `document` disent ou l'on est mieux que `globalThis`.
+    "unicorn/prefer-global-this": "off",
+    // Imports nommes depuis `node:path` & co plutot que l'objet par defaut.
+    "unicorn/import-style": "off",
+    // Les nombres magiques restants sont des dimensions d'ecran et des durees d'animation ;
+    // les valeurs du metier sont des constantes nommees.
+    "eslint/no-magic-numbers": "off",
+    // Prettier compose chaines de ternaires et commentaires de fin de ligne a sa facon.
+    "eslint/no-ternary": "off",
+    "eslint/no-nested-ternary": "off",
+    "unicorn/no-nested-ternary": "off",
+    "eslint/no-inline-comments": "off",
+    // Prettier ecrit les litteraux hexadecimaux en minuscules.
+    "unicorn/number-literal-case": "off",
+    // L'ordre des cles et des imports suit le sens (opId, type, payload), pas l'alphabet.
+    "eslint/sort-keys": "off",
+    "eslint/sort-imports": "off",
+    // `i`, `x`, `y`, `e` sont les noms d'usage dans une boucle ou un rappel.
+    "eslint/id-length": "off",
+    // Une garde `continue` en tete de boucle lit mieux qu'un bloc imbrique.
+    "eslint/no-continue": "off",
+    // Les API a rappel (timers, flux, serveur) s'enveloppent dans `new Promise`.
+    "promise/avoid-new": "off",
+    // Les noms des fonctions de resolution sont en francais dans les tests (ok, ko).
+    "promise/param-names": "off",
+    // Les rappels imbriques tiennent souvent dans une ligne lisible.
+    "unicorn/max-nested-calls": "off",
+    // L'autofocus d'une cellule que l'on vient d'ouvrir d'un appui est le geste attendu au pouce.
+    "jsx-a11y/no-autofocus": "off",
+    // Une fonction en ligne dans le JSX est l'usage de React 19 (compilateur React).
+    "react-perf/jsx-no-new-function-as-prop": "off",
+    "react-perf/jsx-no-new-object-as-prop": "off",
+    "react-perf/jsx-no-new-array-as-prop": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    // Des regles de projet restreint que rien ne justifie ici.
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/prefer-expect-assertions": "off",
+    "vitest/require-test-timeout": "off",
+    "vitest/no-importing-vitest-globals": "off",
+    "vitest/no-hooks": "off",
+    "vitest/max-expects": "off",
+    "vitest/prefer-expect-resolves": "off",
+    // `toBe(true)` est plus strict que `toBeTruthy()` : on garde le plus strict.
+    "vitest/prefer-to-be-truthy": "off",
+    "vitest/prefer-to-be-falsy": "off",
+    // Les titres commencent par leur sujet : « GET /api/health… », « ConOps… ».
+    "vitest/prefer-lowercase-title": "off"
   },
   "overrides": [
     {
-      "files": ["server/**", "scripts/**"],
+      "files": ["src/**"],
+      "rules": { "vitest/require-hook": "off" }
+    },
+    {
+      "files": ["server/**", "shared/**", "scripts/**", "vite.config.ts"],
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "node/no-process-env": "off",
+        "vitest/require-hook": "off",
+        // Au chargement et a la sauvegarde quotidienne, hors du chemin des requetes.
+        "node/no-sync": "off"
+      }
+    },
+    {
+      // Les points d'entree de processus : journaux, attente au chargement, code de sortie.
+      "files": ["server/index.mjs", "scripts/**"],
+      "rules": {
+        "eslint/no-console": "off",
+        "node/no-top-level-await": "off",
+        "unicorn/no-process-exit": "off"
+      }
+    },
+    {
+      "files": ["server/**"],
       "rules": { "eslint/no-console": "off" }
+    },
+    {
+      // Vite et Vitest attendent un export par defaut.
+      "files": ["vite.config.ts"],
+      "rules": { "import/no-default-export": "off" }
     },
     {
       "files": ["tests/**"],
       "rules": {
+        "import/no-nodejs-modules": "off",
+        "node/no-process-env": "off",
+        "node/no-sync": "off",
         "typescript/no-non-null-assertion": "off",
         "typescript/no-unsafe-type-assertion": "off",
         "typescript/no-unsafe-argument": "off",
@@ -196,10 +222,16 @@
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/require-await": "off",
+        "eslint/require-await": "off",
+        "typescript/promise-function-async": "off",
+        "typescript/strict-void-return": "off",
+        "eslint/no-empty-function": "off",
         "eslint/no-await-in-loop": "off",
         "eslint/max-nested-callbacks": "off",
+        "eslint/max-params": "off",
+        "eslint/max-lines": "off",
         "unicorn/consistent-function-scoping": "off",
-        "eslint/max-params": "off"
+        "unicorn/no-await-expression-member": "off"
       }
     }
   ]

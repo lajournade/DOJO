@@ -21,11 +21,15 @@ const store = createStore({ file: process.env.DOJO_DATA });
 await store.load();
 await store.backup();
 // Une sauvegarde datee par jour tant que le serveur tourne.
-setInterval(() => {
-  store.backup().catch((/** @type {unknown} */ err) => {
+/** La sauvegarde du jour ; un echec se journalise, il n'arrete pas le serveur. */
+async function dailyBackup() {
+  try {
+    await store.backup();
+  } catch (err) {
     console.error('[dojo] echec de la sauvegarde quotidienne', err);
-  });
-}, BACKUP_EVERY_MS).unref();
+  }
+}
+setInterval(() => void dailyBackup(), BACKUP_EVERY_MS).unref();
 
 const handler = createApp({ store });
 // Le handler rattrape lui-meme toutes ses erreurs : sa promesse n'a rien a signaler.
@@ -37,18 +41,24 @@ server.listen(PORT, HOST, () => {
 // Chaque salve est ecrite avant d'etre confirmee : a l'arret, il suffit de laisser
 // finir l'ecriture en cours et les requetes engagees.
 let stopping = false;
-for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) {
-  process.on(signal, () => {
-    if (stopping) return;
-    stopping = true;
-    server.close(() => {
-      void store.idle().then(() => process.exit(0));
-    });
-    server.closeIdleConnections();
-    // Filet : une connexion qui ne se termine pas ne retient pas l'arret (Compose tue a 15 s).
-    setTimeout(() => {
-      console.error('[dojo] arret force : des requetes ne se terminaient pas');
-      process.exit(1);
-    }, 10_000).unref();
-  });
+
+/** Ferme le port, laisse finir l'ecriture en cours, puis sort. */
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  server.close(() => void exitWhenIdle());
+  server.closeIdleConnections();
+  // Filet : une connexion qui ne se termine pas ne retient pas l'arret (Compose tue a 15 s).
+  setTimeout(() => {
+    console.error('[dojo] arret force : des requetes ne se terminaient pas');
+    process.exit(1);
+  }, 10_000).unref();
 }
+
+async function exitWhenIdle() {
+  await store.idle();
+  process.exit(0);
+}
+
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);

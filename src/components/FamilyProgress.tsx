@@ -49,6 +49,8 @@ const iconShadows = Object.fromEntries(
     tiles[family].pixels
       .flatMap((row, y) =>
         Array.from({ length: 14 }, (_, x) =>
+          // Un masque de 14 bits par ligne : le bit de poids fort est la colonne de gauche.
+          // oxlint-disable-next-line eslint/no-bitwise -- voir ci-dessus
           row & (1 << (13 - x)) ? `${x * 2}px ${y * 2}px currentColor` : null,
         ).filter(Boolean),
       )
@@ -67,9 +69,9 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
   const familyByExerciseId = new Map(exercises.map(({ id, family }) => [id, family]));
   const segmentsByFamily = new Map<ExerciseFamily, Segment[]>();
 
-  live.plan.forEach((step, index) => {
+  for (const [index, step] of live.plan.entries()) {
     const family = familyByExerciseId.get(step.exerciseId);
-    if (!family || !Object.hasOwn(tiles, family)) return;
+    if (!family || !Object.hasOwn(tiles, family)) continue;
     const segments = segmentsByFamily.get(family) ?? [];
     segments.push({
       id: step.id,
@@ -77,7 +79,7 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
       done: free ? doneSets(live, index) > 0 : stepStatus(live, index) === 'done',
     });
     segmentsByFamily.set(family, segments);
-  });
+  }
 
   if (free && segmentsByFamily.size === 0) return null;
 

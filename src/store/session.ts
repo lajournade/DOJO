@@ -26,7 +26,8 @@ import { dispatch, getView } from './state';
 import { blankItem, findExercise, slug } from './programs';
 import { todayIso } from '../format';
 import { exerciseName, knownSets, lastPlayed, typicalMinutes } from './selectors';
-import { advise, gainLabel, plateau, type Advice, type Plateau, type Trend } from './progression';
+import { advise, gainLabel, plateau } from './progression';
+import type { Advice, Plateau, Trend } from './progression';
 
 /** Instantane du programme au moment du demarrage : l'editer ensuite ne touche pas la seance engagee. */
 export function buildPlan(state: UserView, session: ProgramSession): PlanStep[] {
@@ -235,7 +236,7 @@ export function nextCursor(live: LiveSession, reps: number | null = null): Curso
     const remaining = live.plan.findIndex(
       (step, i) => i !== planIndex && !isAbandoned(live.entries, step),
     );
-    return (remaining >= 0 ? groupCursor(live, remaining) : null) ?? endCursor(live.plan);
+    return (remaining === -1 ? null : groupCursor(live, remaining)) ?? endCursor(live.plan);
   }
   const step = live.plan[planIndex];
   if (!step) return { planIndex: planIndex + 1, setIndex: 1 };
@@ -392,7 +393,7 @@ export function appendStep(live: LiveSession, name: string) {
   const prior = live.plan.findIndex(
     (step) => step.exerciseId === exerciseId && !isAbandoned(live.entries, step),
   );
-  if (live.mode === 'free' && prior >= 0) {
+  if (live.mode === 'free' && prior !== -1) {
     jumpTo(live, prior);
     return;
   }
@@ -428,7 +429,7 @@ export function undoLastSet(live: LiveSession) {
   if (!last) return;
   const planIndex = live.plan.findIndex((s) => s.id === last.itemId);
   dispatch('set.remove', { index: live.entries.length - 1 });
-  if (planIndex >= 0) moveTo(planIndex, last.setIndex);
+  if (planIndex !== -1) moveTo(planIndex, last.setIndex);
 }
 
 export function finishSession() {

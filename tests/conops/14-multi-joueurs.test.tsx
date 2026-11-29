@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat } from '../support/fabrique';
 
 /**
@@ -42,27 +44,27 @@ describe('deux joueurs, deux appareils', () => {
   it("l'appareil B : Marie se cree, prend le meme programme, et ne voit rien de Ludo", async () => {
     await app.basculerAppareil('B');
     await app.attendre('select player');
-    expect(app.texte()).toContain('Ludo'); // les joueurs sont sur le serveur
-    expect(app.texte()).not.toContain('en jeu'); // mais cet appareil n'en a choisi aucun
+    expect(app.texte()).toContain('Ludo'); // Les joueurs sont sur le serveur
+    expect(app.texte()).not.toContain('en jeu'); // Mais cet appareil n'en a choisi aucun
     await app.clic('+ nouveau joueur');
     await app.saisir('#player-name', 'Marie');
     await app.clic('entrer');
     await app.attendre('choisis ton combat');
-    expect(app.texte()).toContain('Programme test'); // la bibliotheque est partagee
-    expect(app.texte()).not.toContain('continue ?'); // la seance de Ludo n'est pas la sienne
+    expect(app.texte()).toContain('Programme test'); // La bibliotheque est partagee
+    expect(app.texte()).not.toContain('continue ?'); // La seance de Ludo n'est pas la sienne
     expect(app.texte()).toContain('jamais joué');
 
     await app.clic('A');
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    expect(app.texte()).toContain('série 1/3'); // pas la serie 2 de Ludo
+    expect(app.texte()).toContain('série 1/3'); // Pas la serie 2 de Ludo
     await app.clicBouton('impact');
     await app.clicBouton('impact');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     const [ludo, marie] = json.users;
-    expect([ludo.name, marie.name]).toEqual(['Ludo', 'Marie']);
+    expect([ludo.name, marie.name]).toStrictEqual(['Ludo', 'Marie']);
     expect(currentSession(json, ludo.id)!.entries).toHaveLength(1);
     expect(currentSession(json, marie.id)!.entries).toHaveLength(2);
   });
@@ -80,8 +82,10 @@ describe('deux joueurs, deux appareils', () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     const [ludo, marie] = json.users;
-    expect(json.logs.filter((l) => !l.endedAt).map((l) => l.userId)).toEqual([marie.id]);
-    expect(json.logs.filter((l) => !!l.endedAt).map((l) => l.userId)).toEqual([ludo.id]);
+    expect(json.logs.filter((l) => !l.endedAt).map((l) => l.userId)).toStrictEqual([marie.id]);
+    expect(json.logs.filter((l) => Boolean(l.endedAt)).map((l) => l.userId)).toStrictEqual([
+      ludo.id,
+    ]);
   });
 
   it('un changement de joueur sur un appareil change le regard, pas les donnees', async () => {

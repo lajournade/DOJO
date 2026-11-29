@@ -16,11 +16,10 @@
 import { readFile, writeFile, rename, mkdir, readdir, unlink, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { migrateJournal } from '../shared/journal.mjs';
 import { withExerciseFamily } from '../shared/exercise-families.mjs';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(import.meta.dirname);
 
 /** Le joueur qu'on invente en reprenant un etat d'avant les profils. */
 const FIRST_USER = 'u-1';
@@ -63,6 +62,19 @@ async function readState(path) {
   stored.programs ??= [];
   stored.exercises ??= [];
   return stored;
+}
+
+/**
+ * Une promesse qui se resout quand `promise` se termine, quelle qu'en soit l'issue : la file
+ * des ecritures ne doit pas s'arreter sur un echec, que le demandeur recoit de son cote.
+ * @param {Promise<unknown>} promise
+ */
+async function settled(promise) {
+  try {
+    await promise;
+  } catch {
+    // L'erreur appartient a qui a demande la mise a jour.
+  }
 }
 
 /**
@@ -122,7 +134,7 @@ export function createStore({
   /** @type {AppState | null} */
   let state = null;
   /** Les ecritures s'enchainent sur cette promesse : jamais deux ecritures concurrentes. */
-  /** @type {Promise<unknown>} */
+  /** @type {Promise<void>} */
   let writeChain = Promise.resolve();
 
   /** Le fichier d'avant la conversion, garde de cote : la sauvegarde du jour arrive trop tard. */
@@ -202,8 +214,10 @@ export function createStore({
    * @param {(draft: AppState) => T} mutate
    * @returns {Promise<T>}
    */
-  function update(mutate) {
-    const run = writeChain.then(async () => {
+  async function update(mutate) {
+    const previous = writeChain;
+    const run = (async () => {
+      await previous;
       const draft = structuredClone(get());
       const result = mutate(draft);
       if (result) {
@@ -211,14 +225,17 @@ export function createStore({
         state = draft;
       }
       return result;
-    });
+    })();
     // La chaine survit a un echec : la mise a jour suivante repart de l'etat intact.
-    writeChain = run.catch(() => null);
-    return run;
+    writeChain = settled(run);
+    const result = await run;
+    return result;
   }
 
   /** Attend la fin des ecritures en cours (arret du serveur). */
-  const idle = () => writeChain;
+  async function idle() {
+    await writeChain;
+  }
 
   /** Une copie datee par jour, les `keep` dernieres conservees. */
   async function backup() {
@@ -228,8 +245,13 @@ export function createStore({
     const target = join(backupDir, `sport-${day}.json`);
     if (existsSync(target)) return;
     await copyFile(file, target);
-    const old = (await readdir(backupDir)).filter((f) => f.startsWith('sport-20')).toSorted();
-    await Promise.all(old.slice(0, -keep).map((f) => unlink(join(backupDir, f))));
+    const files = await readdir(backupDir);
+    const old = files.filter((f) => f.startsWith('sport-20')).toSorted();
+    await Promise.all(
+      old.slice(0, -keep).map(async (f) => {
+        await unlink(join(backupDir, f));
+      }),
+    );
   }
 
   return { file, backupDir, load, get, update, idle, backup };

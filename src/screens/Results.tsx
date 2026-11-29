@@ -1,8 +1,9 @@
 /** Ecran de fin de seance : le poing leve, puis le bilan qui se compte ligne a ligne. */
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { MainAction } from '../components/Buttons';
-import { Sprite, useFrame } from '../components/Sprite';
+import { KeyButton, MainAction } from '../components/Buttons';
+import { Sprite } from '../components/Sprite';
+import { useFrame } from '../fx/frame';
 import { kg } from '../format';
 import { sfx } from '../fx/audio';
 import { HERO_FRAME, costume, fighter } from '../fx/sprites';
@@ -114,7 +115,7 @@ export function Results() {
   );
   const minutes =
     log?.startedAt && log.endedAt
-      ? Math.max(1, Math.round((Date.parse(log.endedAt) - Date.parse(log.startedAt)) / 60000))
+      ? Math.max(1, Math.round((Date.parse(log.endedAt) - Date.parse(log.startedAt)) / 60_000))
       : 0;
 
   // Les crochets doivent tourner a chaque rendu : les valeurs sont calculees avant la sortie.
@@ -204,13 +205,9 @@ export function Results() {
       </div>
 
       <div className="pad-x pad-bottom grid gap-2">
-        <button
-          type="button"
-          onClick={() => navigate('/history')}
-          className="bevel-sm keycap fight-text bg-ink-2 py-4 text-p2 text-ash"
-        >
-          voir l'historique
-        </button>
+        <KeyButton size="lg" arcade onClick={() => navigate('/history')}>
+          voir l’historique
+        </KeyButton>
         <MainAction compact onClick={() => navigate('/', { replace: true })}>
           continue
         </MainAction>

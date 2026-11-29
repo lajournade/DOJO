@@ -5,6 +5,8 @@
  * telephone se souvient du profil choisi. Chacun garde son journal, sa seance en
  * cours et son programme ; la bibliotheque de programmes, elle, est commune.
  */
+import { KeyButton, PrimaryButton } from '../components/Buttons';
+import { confirmAction } from '../fx/confirm';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useHold } from '../fx/hold';
@@ -13,7 +15,8 @@ import { costume, fighter } from '../fx/sprites';
 import { navigate } from '../router';
 import { dispatch, setCurrentUser, useStore } from '../store/state';
 import type { User } from '../types';
-import { Sprite, useFrame } from '../components/Sprite';
+import { Sprite } from '../components/Sprite';
+import { useFrame } from '../fx/frame';
 
 /** Entrer dans le dojo sous ce profil : l'appareil s'en souviendra. */
 function choose(user: User) {
@@ -46,7 +49,7 @@ export function Players() {
   };
 
   const remove = (user: User) => {
-    if (!confirm(`Supprimer ${user.name} et tout son journal ?`)) return;
+    if (!confirmAction(`Supprimer ${user.name} et tout son journal ?`)) return;
     dispatch('user.remove', { userId: user.id });
     if (user.id === userId) setCurrentUser(null);
   };
@@ -68,7 +71,9 @@ export function Players() {
             delay={i * 0.06}
             onChoose={() => choose(user)}
             onRemove={() => remove(user)}
-            onTheme={(theme) => dispatch('user.upsert', { user: { id: user.id, theme } })}
+            onTheme={(theme) => {
+              dispatch('user.upsert', { user: { id: user.id, theme } });
+            }}
           />
         ))}
 
@@ -83,37 +88,32 @@ export function Players() {
               value={name}
               maxLength={16}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && create()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') create();
+              }}
               className="bevel-in mt-1 w-full min-w-0 bg-ink-3 p-2 font-bold text-bone outline-none"
             />
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
+              <KeyButton
+                dark
                 onClick={() => {
                   setNaming(false);
                   setName('');
                 }}
-                className="bevel-sm keycap label-text bg-ink-3 py-3 text-p2 text-ash"
               >
                 annuler
-              </button>
-              <button
-                type="button"
-                onClick={create}
-                className="bevel keycap fight-text bg-blood py-3 text-p2 text-bone"
-              >
+              </KeyButton>
+              <PrimaryButton compact onClick={create}>
                 entrer
-              </button>
+              </PrimaryButton>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setNaming(true)}
-            className="bevel-sm keycap label-text col-span-2 bg-ink-2 py-4 text-p2 text-ash"
-          >
-            + nouveau joueur
-          </button>
+          <div className="col-span-2">
+            <KeyButton size="lg" block onClick={() => setNaming(true)}>
+              + nouveau joueur
+            </KeyButton>
+          </div>
         )}
       </main>
 
@@ -155,7 +155,9 @@ function PlayerCard({
     >
       <button
         type="button"
-        onClick={() => !hold.consumed() && onChoose()}
+        onClick={() => {
+          if (!hold.consumed()) onChoose();
+        }}
         {...hold.props}
         className="block w-full touch-manipulation select-none text-left [-webkit-touch-callout:none]"
       >

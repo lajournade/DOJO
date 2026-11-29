@@ -55,3 +55,60 @@ export function MainAction({
     </button>
   );
 }
+
+const PADDING = { sm: 'px-2 py-2', md: 'px-2 py-3', lg: 'px-2 py-4' } as const;
+
+/**
+ * La touche secondaire, en relief : ajouter, annuler, naviguer. `arcade` prend la police
+ * Press Start 2P (libelle court, sans accent) ; `dark` la pose sur le fond le plus sombre.
+ * Le placement dans une grille revient au conteneur, pas au bouton.
+ */
+export function KeyButton({
+  children,
+  onClick,
+  size = 'md',
+  arcade = false,
+  dark = false,
+  block = false,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  size?: keyof typeof PADDING;
+  arcade?: boolean;
+  dark?: boolean;
+  /** Toute la largeur du conteneur. */
+  block?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`bevel-sm keycap text-p2 text-ash ${arcade ? 'fight-text' : 'label-text'} ${
+        dark ? 'bg-ink-3' : 'bg-ink-2'
+      } ${PADDING[size]} ${block ? 'w-full' : ''}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** La touche qui engage : enregistrer, choisir, entrer. Rouge, en Press Start 2P. */
+export function PrimaryButton({
+  children,
+  onClick,
+  compact = false,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  compact?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`bevel keycap fight-text bg-blood text-p2 text-bone ${compact ? 'py-3' : 'py-4'}`}
+    >
+      {children}
+    </button>
+  );
+}

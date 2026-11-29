@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, journal, programme, serie } from '../support/fabrique';
 
 /**
@@ -28,7 +30,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    await app.clicBouton('impact'); // le squat est entame
+    await app.clicBouton('impact'); // Le squat est entame
     await app.attendre('série 2/3');
   });
 
@@ -46,28 +48,28 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('exo 3/3');
     expect(app.texte()).toContain('Dips');
     expect(app.texte()).toContain('série 1/2');
-    expect(app.texte()).toContain('10'); // la charge de la derniere fois
+    expect(app.texte()).toContain('10'); // La charge de la derniere fois
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(currentSession(json, 'u-1')!.plan.map((s) => s.exerciseId)).toEqual([
+    expect(currentSession(json, 'u-1')!.plan.map((s) => s.exerciseId)).toStrictEqual([
       'squat-barre',
       'developpe-couche',
       'dips',
     ]);
-    expect(currentSession(json, 'u-1')!.cursor).toEqual({ planIndex: 2, setIndex: 1 });
+    expect(currentSession(json, 'u-1')!.cursor).toStrictEqual({ planIndex: 2, setIndex: 1 });
     expect(json.programs[0].sessions[0].items).toHaveLength(2);
   });
 
   it('un inconnu prend les valeurs de la famille du programme et entre au catalogue', async () => {
     await app.clic('carte →');
     await app.attendre('restants');
-    expect(app.texte()).toContain('entamé'); // le squat, laisse a sa deuxieme serie
+    expect(app.texte()).toContain('entamé'); // Le squat, laisse a sa deuxieme serie
     await app.clic('exercice');
     await app.saisir('input[list="exercices-carte"]', 'Soulevé de terre');
     await app.clic('✓');
     await app.attendre('exo 4/4');
     expect(app.texte()).toContain('Soulevé de terre');
-    expect(app.texte()).toContain('3–5 reps'); // la famille force
+    expect(app.texte()).toContain('3–5 reps'); // La famille force
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('souleve-de-terre');
@@ -102,7 +104,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('you win');
     await app.attendreSynchro();
     const log = (await serveur.lireJson()).logs.at(-1);
-    expect(log?.entries.map((e) => e.exerciseId)).toEqual([
+    expect(log?.entries.map((e) => e.exerciseId)).toStrictEqual([
       'squat-barre',
       'souleve-de-terre',
       'souleve-de-terre',

@@ -16,6 +16,10 @@ const reponse = (body: unknown, ok = true) => ({
   json: async () => body,
 });
 
+/** Un faux serveur qui rend `corps[url]`, ou un objet vide pour les autres routes. */
+const serveurFactice = (corps: Record<string, unknown>) => async (url: string) =>
+  reponse(Object.hasOwn(corps, url) ? corps[url] : {});
+
 async function charger() {
   vi.resetModules();
   const state = await import('../../../src/store/state');
@@ -38,13 +42,13 @@ describe('flush et pull', () => {
     const fetch = vi.fn(async () => reponse({ rev: 1, applied: 2 }));
     vi.stubGlobal('fetch', fetch);
     const { flush, queue, getSnapshot } = await charger();
-    queue.push(op('a'));
-    queue.push(op('b'));
+    queue.enqueue(op('a'));
+    queue.enqueue(op('b'));
     expect(await flush()).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/ops');
-    expect(JSON.parse(init.body as string).map((o: Op) => o.opId)).toEqual(['a', 'b']);
+    expect(JSON.parse(init.body as string).map((o: Op) => o.opId)).toStrictEqual(['a', 'b']);
     expect(queue.size).toBe(0);
     expect(getSnapshot().status).toBe('idle');
     // Rien a envoyer : idle sans requete.
@@ -56,15 +60,20 @@ describe('flush et pull', () => {
     let liberer: (v: unknown) => void = () => {};
     const fetch = vi
       .fn()
-      .mockImplementationOnce(() => new Promise((r) => (liberer = r)))
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            liberer = r;
+          }),
+      )
       .mockResolvedValue(reponse({}));
     vi.stubGlobal('fetch', fetch);
     const { flush, queue, getSnapshot } = await charger();
-    queue.push(op('a'));
+    queue.enqueue(op('a'));
     const premier = flush();
     expect(getSnapshot().status).toBe('syncing');
-    expect(await flush()).toBe(false); // garde : un envoi est en cours
-    queue.push(op('b'));
+    expect(await flush()).toBe(false); // Garde : un envoi est en cours
+    queue.enqueue(op('b'));
     liberer(reponse({}));
     expect(await premier).toBe(true);
     await vi.runAllTimersAsync();
@@ -76,17 +85,17 @@ describe('flush et pull', () => {
     const fetch = vi.fn(async () => reponse({}, false));
     vi.stubGlobal('fetch', fetch);
     const { flush, queue, getSnapshot } = await charger();
-    queue.push(op('a'));
+    queue.enqueue(op('a'));
     expect(await flush()).toBe(false);
     expect(getSnapshot().status).toBe('offline');
     expect(getSnapshot().pending).toBe(1);
     // 2 s, 4 s, 8 s, 16 s, 30 s, 30 s...
-    for (const delai of [2_000, 4_000, 8_000, 16_000, 30_000, 30_000]) {
+    for (const delai of [2000, 4000, 8000, 16_000, 30_000, 30_000]) {
       const avant = fetch.mock.calls.length;
       await vi.advanceTimersByTimeAsync(delai - 1);
-      expect(fetch.mock.calls).toHaveLength(avant);
+      expect(fetch).toHaveBeenCalledTimes(avant);
       await vi.advanceTimersByTimeAsync(1);
-      expect(fetch.mock.calls).toHaveLength(avant + 1);
+      expect(fetch).toHaveBeenCalledTimes(avant + 1);
     }
     fetch.mockImplementation(async () => reponse({}));
     await vi.advanceTimersByTimeAsync(30_000);
@@ -101,7 +110,7 @@ describe('flush et pull', () => {
       vi.fn(async () => reponse(serveur)),
     );
     const { pull, queue, getSnapshot } = await charger();
-    queue.push({
+    queue.enqueue({
       opId: 'z',
       type: 'exercise.upsert',
       payload: { exercise: { id: 'dips', name: 'Dips' } },
@@ -110,7 +119,7 @@ describe('flush et pull', () => {
     expect(getSnapshot().loaded).toBe(true);
     expect(getSnapshot().status).toBe('syncing');
     expect(getSnapshot().state.exercises.some((e) => e.id === 'dips')).toBe(true);
-    expect(serveur.exercises.some((e) => e.id === 'dips')).toBe(true); // applique en place
+    expect(serveur.exercises.some((e) => e.id === 'dips')).toBe(true); // Applique en place
   });
 
   it('pull ne duplique pas une série reçue par le serveur avant une coupure', async () => {
@@ -131,10 +140,10 @@ describe('flush et pull', () => {
     );
     const { pull, queue, getView, getState, setCurrentUser } = await charger();
     setCurrentUser('u-1');
-    queue.push(action);
+    queue.enqueue(action);
     expect(await pull()).toBe(true);
     expect(getView().liveSession?.entries).toHaveLength(1);
-    expect(getView().logs).toEqual([]);
+    expect(getView().logs).toStrictEqual([]);
     expect(getState().logs).toHaveLength(1);
     expect(getState().rev).toBe(1);
     expect(queue.size).toBe(1); // Seul l'accusé de POST permet de retirer l'opération.
@@ -154,9 +163,9 @@ describe('flush et pull', () => {
     vi.stubGlobal('fetch', fetch);
     const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { flush, queue, getSnapshot } = await charger();
-    queue.push(op('a'));
-    queue.push(op('b'));
-    queue.push(op('c'));
+    queue.enqueue(op('a'));
+    queue.enqueue(op('b'));
+    queue.enqueue(op('c'));
     expect(await flush()).toBe(true);
     await vi.runAllTimersAsync();
     // Le second envoi part sans l'intrus, qui reste sur l'appareil, a part.
@@ -164,11 +173,11 @@ describe('flush et pull', () => {
       (JSON.parse((fetch.mock.calls[appel][1] as RequestInit).body as string) as Op[]).map(
         (o) => o.opId,
       );
-    expect(corps(0)).toEqual(['a', 'b', 'c']);
-    expect(corps(1)).toEqual(['a', 'c']);
+    expect(corps(0)).toStrictEqual(['a', 'b', 'c']);
+    expect(corps(1)).toStrictEqual(['a', 'c']);
     expect(fetch.mock.calls[2][0]).toBe('/api/state');
     expect(queue.size).toBe(0);
-    expect(queue.rejected().map((o) => o.opId)).toEqual(['b']);
+    expect(queue.rejected().map((o) => o.opId)).toStrictEqual(['b']);
     expect(getSnapshot().status).toBe('idle');
     expect(erreur).toHaveBeenCalledWith(expect.stringContaining('mise de cote : b'));
     erreur.mockRestore();
@@ -180,10 +189,10 @@ describe('flush et pull', () => {
       vi.fn(async () => ({ ok: false, status: 422, json: async () => ({}) })),
     );
     const { flush, queue, getSnapshot } = await charger();
-    queue.push(op('a'));
+    queue.enqueue(op('a'));
     expect(await flush()).toBe(false);
     expect(queue.size).toBe(1);
-    expect(queue.rejected()).toEqual([]);
+    expect(queue.rejected()).toStrictEqual([]);
     expect(getSnapshot().status).toBe('offline');
   });
 
@@ -199,10 +208,15 @@ describe('flush et pull', () => {
     let repondre: (v: unknown) => void = () => {};
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => new Promise((r) => (repondre = r))),
+      vi.fn(
+        () =>
+          new Promise((r) => {
+            repondre = r;
+          }),
+      ),
     );
     const { pull, queue, getState } = await charger();
-    queue.push(action);
+    queue.enqueue(action);
     const lecture = pull();
     queue.drop([action]);
     repondre(reponse(structuredClone(serveur)));
@@ -216,15 +230,15 @@ describe('flush et pull', () => {
       vi.fn(async () => reponse(etat())),
     );
     const { pull, queue, getState } = await charger();
-    queue.push({ opId: 'x', type: 'boum' } as unknown as Op);
-    queue.push({
+    queue.enqueue({ opId: 'x', type: 'boum' } as unknown as Op);
+    queue.enqueue({
       opId: 'y',
       type: 'exercise.upsert',
       payload: { exercise: { id: 'dips', name: 'Dips' } },
     });
     expect(await pull()).toBe(true);
     expect(getState().exercises.some((e) => e.id === 'dips')).toBe(true);
-    expect(getState().appliedOps).toEqual(['y']);
+    expect(getState().appliedOps).toStrictEqual(['y']);
   });
 
   it('pull signale un serveur muet ou en erreur', async () => {
@@ -246,7 +260,7 @@ describe('flush et pull', () => {
     expect(getSnapshot().loaded).toBe(true);
     expect(getSnapshot().status).toBe('offline');
     fetch.mockImplementation(async () => reponse(etat()));
-    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2000);
     await vi.runOnlyPendingTimersAsync();
     expect(getSnapshot().status).toBe('idle');
     expect(getSnapshot().users).toHaveLength(1);
@@ -254,13 +268,13 @@ describe('flush et pull', () => {
 });
 
 describe('le demon', () => {
-  let stop: () => void = () => {};
+  let stop: (() => void) | undefined;
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
   });
   afterEach(() => {
-    stop();
+    stop?.();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -281,7 +295,7 @@ describe('le demon', () => {
   });
 
   it("au reveil, envoie la file puis relit l'etat ; onglet cache, rien", async () => {
-    const fetch = vi.fn(async (url: string) => reponse(url === '/api/state' ? etat() : {}));
+    const fetch = vi.fn(serveurFactice({ '/api/state': etat() }));
     vi.stubGlobal('fetch', fetch);
     const { startSyncDaemon, queue } = await charger();
     stop = startSyncDaemon();
@@ -292,15 +306,19 @@ describe('le demon', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     window.dispatchEvent(new Event('online'));
     await vi.runAllTimersAsync();
-    expect(fetch.mock.calls.map((c) => c[0])).toEqual(['/api/state']);
+    expect(fetch.mock.calls.map((c) => c[0])).toStrictEqual(['/api/state']);
 
-    queue.push(op('a'));
+    queue.enqueue(op('a'));
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.runAllTimersAsync();
-    expect(fetch.mock.calls.map((c) => c[0])).toEqual(['/api/state', '/api/ops', '/api/state']);
+    expect(fetch.mock.calls.map((c) => c[0])).toStrictEqual([
+      '/api/state',
+      '/api/ops',
+      '/api/state',
+    ]);
 
     // Debranche, le demon ne repond plus a rien.
-    stop();
+    stop?.();
     window.dispatchEvent(new Event('online'));
     await vi.runAllTimersAsync();
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -317,7 +335,7 @@ describe('le demon', () => {
     stop = startSyncDaemon();
     window.dispatchEvent(new Event('pagehide'));
     expect(sendBeacon).not.toHaveBeenCalled();
-    queue.push(op('a'));
+    queue.enqueue(op('a'));
     window.dispatchEvent(new Event('pagehide'));
     expect(sendBeacon).toHaveBeenCalledTimes(1);
     const [url, blob] = sendBeacon.mock.calls[0] as unknown as [string, Blob];

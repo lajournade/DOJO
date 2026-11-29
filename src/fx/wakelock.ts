@@ -50,16 +50,25 @@ export async function keepAwake() {
 }
 
 export function releaseAwake() {
-  void sentinel?.release().catch(() => {});
+  void release(sentinel);
   sentinel = null;
   video?.pause();
+}
+
+/** Rend le verrou ; deja rendu par le systeme, il n'y a rien a faire. */
+async function release(lock: WakeLockSentinel | null) {
+  try {
+    await lock?.release();
+  } catch {
+    // Le systeme l'a deja relache (onglet en arriere-plan) : c'est le resultat voulu.
+  }
 }
 
 function rearm() {
   if (document.visibilityState === 'visible') void keepAwake();
 }
 
-/** iOS relache le verrou quand l'application repasse en arriere-plan. */
+/** Sur iOS, le verrou se relache quand l'application repasse en arriere-plan. */
 export function rearmOnVisible() {
   document.addEventListener('visibilitychange', rearm);
   return () => document.removeEventListener('visibilitychange', rearm);

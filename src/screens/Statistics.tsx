@@ -49,7 +49,7 @@ export function Statistics() {
           <p role="alert" className="py-8 text-center text-p2 text-impact">
             La date de début doit précéder la date de fin.
           </p>
-        ) : !rows.length ? (
+        ) : rows.length === 0 ? (
           <p className="py-8 text-center text-p2 text-ash">
             Aucun exercice enregistré sur cette période.
           </p>

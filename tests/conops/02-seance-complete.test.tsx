@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, historiqueMontee } from '../support/fabrique';
 
 /**
@@ -25,23 +27,23 @@ describe('une seance complete', () => {
 
   it('annonce le combat au briefing sans engager de seance', async () => {
     await app.attendre('choisis ton combat');
-    expect(app.texte()).toMatch(/il y a \d+ (j|sem\.|mois)/);
+    expect(app.texte()).toMatch(/il y a \d+ (?:j|sem\.|mois)/u);
     await app.clic('A');
     await app.attendre('fight');
     const t = app.texte();
     expect(t).toContain('vs');
     expect(t).toContain('Séance A');
     expect(t).toContain('séries');
-    expect(t).toContain('montées'); // le squat monte en charge, le developpe en reps
+    expect(t).toContain('montées'); // Le squat monte en charge, le developpe en reps
     expect(t).toContain('+2,5 kg');
     expect(t).toContain('+1 rep');
-    expect(t).toContain('60 à 102,5 kg'); // la rampe, et la serie de travail montee
-    expect(t).toContain('min'); // duree mesuree sur la seance precedente (50 min)
+    expect(t).toContain('60 à 102,5 kg'); // La rampe, et la serie de travail montee
+    expect(t).toContain('min'); // Duree mesuree sur la seance precedente (50 min)
     expect(t).toContain('50');
 
     await app.clic('← retour');
     await app.attendre('choisis ton combat');
-    expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toEqual([]);
+    expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toStrictEqual([]);
   });
 
   it("entre dans l'arene et valide chaque serie", async () => {
@@ -56,10 +58,19 @@ describe('une seance complete', () => {
     expect(app.texte()).toContain('série 1/3');
     expect(app.texte()).toContain('8–12 reps');
     expect(app.texte()).toContain('record 100 kg');
-    expect(app.texte()).toContain('60'); // la charge de la premiere serie, l'echauffement
+    expect(app.texte()).toContain('60'); // La charge de la premiere serie, l'echauffement
     // Le chrono de la seance tourne des l'entree dans l'arene.
     expect(app.texte()).toContain('temps');
-    expect(app.texte()).toMatch(/\d{2}:\d{2}/);
+    expect(app.texte()).toMatch(/\d{2}:\d{2}/u);
+
+    // En pleine serie, l'historique de l'exercice s'ouvre par-dessus l'arene, et la referme
+    // telle qu'elle etait.
+    await app.clic('historique ↗');
+    await app.attendre('Pas encore assez de séances');
+    expect(app.texte()).toContain('8×60kg  ·  8×80kg  ·  12×100kg (rir 2)');
+    await app.clic('← retour');
+    await app.attendreAbsence('Pas encore assez de séances');
+    expect(app.texte()).toContain('série 1/3');
 
     await app.clicBouton('impact');
     await app.attendre('série 2/3');
@@ -67,7 +78,7 @@ describe('une seance complete', () => {
     await app.clicBouton('impact');
     await app.attendre('série 3/3');
     expect(app.texte()).toContain('rir — dernière série');
-    expect(app.texte()).toContain('102,5'); // la montee proposee sur la serie de travail
+    expect(app.texte()).toContain('102,5'); // La montee proposee sur la serie de travail
     await app.clicBouton('2');
     expect(app.texte()).toContain('solide');
     await app.clicBouton('impact');
@@ -99,22 +110,24 @@ describe('une seance complete', () => {
   it('a tout ecrit dans sport.json', async () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
+    expect(json.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
     expect(json.logs).toHaveLength(2);
-    const log = json.logs[1];
+    const [, log] = json.logs;
     expect(log).toMatchObject({ userId: 'u-1', programCode: 'P1-A', sessionId: 'ses-a' });
     expect(log.endedAt).not.toBeNull();
-    expect(log.entries.map((e) => [e.exerciseId, e.setIndex, e.weight, e.reps, e.rir])).toEqual([
+    expect(
+      log.entries.map((e) => [e.exerciseId, e.setIndex, e.weight, e.reps, e.rir]),
+    ).toStrictEqual([
       ['squat-barre', 1, 60, 8, null],
       ['squat-barre', 2, 80, 8, null],
       ['squat-barre', 3, 102.5, 8, 2],
-      ['developpe-couche', 1, 50, 11, null], // la rep de plus vaut pour toutes les series au poids de travail
+      ['developpe-couche', 1, 50, 11, null], // La rep de plus vaut pour toutes les series au poids de travail
       ['developpe-couche', 2, 50, 11, null],
       ['developpe-couche', 3, 50, 11, 3],
     ]);
     // Le plan et le curseur restent dans le même journal après clôture.
     expect(log?.plan).toHaveLength(2);
-    expect(log?.cursor).toEqual({ planIndex: 2, setIndex: 1 });
+    expect(log?.cursor).toStrictEqual({ planIndex: 2, setIndex: 1 });
     expect(localStorage.getItem('dojo.queue.v1')).toBe('[]');
   });
 });

@@ -10,46 +10,47 @@
  */
 import { vi } from 'vitest';
 import { act, createElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 import type { ServeurDeTest } from './serveur';
 
 export interface Appareil {
   racine: HTMLElement;
-  texte(): string;
+  texte: () => string;
   /** L'element le plus profond dont le texte, sans espaces autour, est exactement `texte`. */
-  element(texte: string): HTMLElement;
-  clic(texte: string): Promise<void>;
+  element: (texte: string) => HTMLElement;
+  clic: (texte: string) => Promise<void>;
   /** Le `<button>` dont le texte entier est exactement `texte` — quand un chiffre s'affiche aussi ailleurs. */
-  clicBouton(texte: string): Promise<void>;
+  clicBouton: (texte: string) => Promise<void>;
   /** Comme `clic`, sur le premier element (le plus profond) dont le texte contient `texte`. */
-  clicContenant(texte: string): Promise<void>;
-  cliquer(selecteur: string): Promise<void>;
+  clicContenant: (texte: string) => Promise<void>;
+  cliquer: (selecteur: string) => Promise<void>;
   /** Saisie dans un `input` ou `textarea`, comme React 19 l'ecoute. `index` : le n-ieme element du selecteur. */
-  saisir(selecteur: string, valeur: string, index?: number): Promise<void>;
+  saisir: (selecteur: string, valeur: string, index?: number) => Promise<void>;
   /** Le n-ieme `<button>` dont le texte entier est `texte`. */
-  clicNieme(texte: string, index: number): Promise<void>;
+  clicNieme: (texte: string, index: number) => Promise<void>;
   /** Le n-ieme champ (`input` ou `textarea`) porte par un `<label>` dont le libelle est `label`. */
-  champ(label: string, index?: number): HTMLInputElement | HTMLTextAreaElement;
-  saisirChamp(label: string, valeur: string, index?: number): Promise<void>;
+  champ: (label: string, index?: number) => HTMLInputElement | HTMLTextAreaElement;
+  saisirChamp: (label: string, valeur: string, index?: number) => Promise<void>;
   /** Choix dans un `<select>`. */
-  choisir(selecteur: string, valeur: string): Promise<void>;
+  choisir: (selecteur: string, valeur: string) => Promise<void>;
   /** Un cran sur un bouton a repetition (BigStepper) : pointerdown puis pointerup. */
-  appuyer(ariaLabel: string): Promise<void>;
+  appuyer: (ariaLabel: string) => Promise<void>;
   /** L'appui long de `useHold` : pointerdown, 650 ms, pointerup. */
-  appuyerLong(texte: string): Promise<void>;
+  appuyerLong: (texte: string) => Promise<void>;
   /** Un appui bref, relache avant la fin de la jauge : pointerdown, 200 ms, pointerup, clic. */
-  appuyerBrievement(texte: string): Promise<void>;
+  appuyerBrievement: (texte: string) => Promise<void>;
   /** Touche clavier sur un element. */
-  touche(selecteur: string, key: string): Promise<void>;
-  attendre(cible: string | (() => boolean), delai?: number): Promise<void>;
-  attendreAbsence(texte: string, delai?: number): Promise<void>;
+  touche: (selecteur: string, key: string) => Promise<void>;
+  attendre: (cible: string | (() => boolean), delai?: number) => Promise<void>;
+  attendreAbsence: (texte: string, delai?: number) => Promise<void>;
   /** La file d'envoi videe : ce qui a ete fait est sur le serveur. */
-  attendreSynchro(): Promise<void>;
+  attendreSynchro: () => Promise<void>;
   /** Rechargement de la page : memes localStorage et URL, modules neufs. */
-  recharger(): Promise<void>;
+  recharger: () => Promise<void>;
   /** Change de telephone : un autre localStorage, le meme serveur. */
-  basculerAppareil(nom: string): Promise<void>;
-  demonter(): Promise<void>;
+  basculerAppareil: (nom: string) => Promise<void>;
+  demonter: () => Promise<void>;
 }
 
 const fetchReel = globalThis.fetch;
@@ -57,7 +58,7 @@ const fetchReel = globalThis.fetch;
 const NOM_APPAREIL = '__appareil__';
 
 function plusProfond(racine: HTMLElement, accepte: (t: string) => boolean): HTMLElement | null {
-  const tous = Array.from(racine.querySelectorAll<HTMLElement>('*')).filter((el) =>
+  const tous = [...racine.querySelectorAll<HTMLElement>('*')].filter((el) =>
     accepte(el.textContent ?? ''),
   );
   // Le dernier candidat sans candidat parmi ses descendants est le plus profond.
@@ -82,7 +83,10 @@ const pointer = (type: string) => {
   return new Ev(type, { bubbles: true, cancelable: true });
 };
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const pause = (ms: number) =>
+  new Promise((r) => {
+    setTimeout(r, ms);
+  });
 
 export async function demarrerAppareil(
   serveur: ServeurDeTest,
@@ -102,6 +106,8 @@ export async function demarrerAppareil(
   document.body.append(racine);
   let root: Root | null = null;
 
+  const texte = () => racine.textContent ?? '';
+
   async function monter() {
     vi.resetModules();
     const { App } = await import('../../src/App');
@@ -116,8 +122,6 @@ export async function demarrerAppareil(
     if (root) await act(async () => root?.unmount());
     root = null;
   }
-
-  const texte = () => racine.textContent ?? '';
 
   function element(t: string): HTMLElement {
     const el = plusProfond(racine, (s) => s.trim() === t);
@@ -150,7 +154,7 @@ export async function demarrerAppareil(
     attendre,
     clic: (t) => agir(() => element(t).click()),
     clicBouton(t) {
-      const el = Array.from(racine.querySelectorAll<HTMLButtonElement>('button')).find(
+      const el = [...racine.querySelectorAll<HTMLButtonElement>('button')].find(
         (b) => (b.textContent ?? '').trim() === t,
       );
       if (!el) throw new Error(`bouton introuvable : « ${t} »\n---\n${texte()}`);
@@ -172,14 +176,14 @@ export async function demarrerAppareil(
       return agir(() => ecrire(el, valeur, 'input'));
     },
     clicNieme(t, index) {
-      const el = Array.from(racine.querySelectorAll<HTMLButtonElement>('button')).filter(
+      const el = [...racine.querySelectorAll<HTMLButtonElement>('button')].filter(
         (b) => (b.textContent ?? '').trim() === t,
       )[index];
       if (!el) throw new Error(`bouton introuvable : « ${t} » #${index}\n---\n${texte()}`);
       return agir(() => el.click());
     },
     champ(label, index = 0) {
-      const labels = Array.from(racine.querySelectorAll('label')).filter(
+      const labels = [...racine.querySelectorAll('label')].filter(
         (l) => (l.querySelector('span')?.textContent ?? '').trim() === label,
       );
       const el = labels[index]?.querySelector<HTMLInputElement | HTMLTextAreaElement>(

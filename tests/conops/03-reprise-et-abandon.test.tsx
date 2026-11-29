@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etape, etat, programme, seanceEnCours, serie } from '../support/fabrique';
 
 /**
@@ -40,7 +42,7 @@ describe('reprendre et abandonner une seance', () => {
     expect(app.texte()).toContain('Squat barre');
     expect(app.texte()).toContain('série 3/3');
     expect(app.texte()).toContain('rir — dernière série');
-    expect(app.texte()).toContain('80'); // ce qui vient d'etre porte aujourd'hui
+    expect(app.texte()).toContain('80'); // Ce qui vient d'etre porte aujourd'hui
   });
 
   it('survit a un rechargement de la page en pleine seance', async () => {
@@ -55,8 +57,8 @@ describe('reprendre et abandonner une seance', () => {
     expect(app.texte()).not.toContain('continue ?');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
-    expect(json.logs).toEqual([]);
+    expect(json.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
+    expect(json.logs).toStrictEqual([]);
     expect(app.texte()).toContain('jamais joué');
   });
 

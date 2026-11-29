@@ -4,12 +4,12 @@ import type { SessionLog } from '../../../src/types';
 import { etat, journal, serie, vue } from '../../support/fabrique';
 
 /** La lecture de l'ecran Statistiques, sans l'ecran : bornes, valeurs absentes, ordre. */
-describe('exerciseProgress', () => {
+describe(exerciseProgress, () => {
   const periode = (logs: SessionLog[]) => vue(etat({ logs }));
 
   it('ne lit rien sur une periode a l’envers', () => {
     const state = periode([journal({ date: '2026-09-10', series: [serie('dips', 1, 10, 8)] })]);
-    expect(exerciseProgress(state, '2026-09-11', '2026-09-01')).toEqual([]);
+    expect(exerciseProgress(state, '2026-09-11', '2026-09-01')).toStrictEqual([]);
   });
 
   it('borne la periode inclusivement', () => {
@@ -45,7 +45,7 @@ describe('exerciseProgress', () => {
         series: [serie('traction', 1, 0, 5), serie('developpe-couche', 1, 50, 10)],
       }),
     ]);
-    expect(exerciseProgress(state, '2026-09-01', '2026-09-30').map((r) => r.name)).toEqual([
+    expect(exerciseProgress(state, '2026-09-01', '2026-09-30').map((r) => r.name)).toStrictEqual([
       'Développé couché',
       'Traction',
     ]);

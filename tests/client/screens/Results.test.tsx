@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
+import type { useStore } from '../../../src/store/state';
+import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Results } from '../../../src/screens/Results';
 import type { SessionLog, UserView } from '../../../src/types';
@@ -12,8 +14,11 @@ import { etat, journal, serie, vue } from '../../support/fabrique';
  */
 const store = vi.hoisted(() => ({ state: {} as UserView, loaded: true }));
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock('../../../src/store/state', () => ({ useStore: () => store }));
-vi.mock('../../../src/router', () => ({ navigate }));
+// Le magasin simule ne porte que ce que l'ecran lit.
+vi.mock(import('../../../src/store/state'), () => ({
+  useStore: () => store as unknown as ReturnType<typeof useStore>,
+}));
+vi.mock(import('../../../src/router'), () => ({ navigate }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -110,7 +115,7 @@ describe('le bilan', () => {
     await bilan([seanceA('2026-09-08', 100)]);
     const bouton = (texte: string) =>
       [...container.querySelectorAll('button')].find((b) => b.textContent === texte);
-    await act(async () => bouton("voir l'historique")?.click());
+    await act(async () => bouton('voir l’historique')?.click());
     expect(navigate).toHaveBeenCalledWith('/history');
     await act(async () => bouton('continue')?.click());
     expect(navigate).toHaveBeenCalledWith('/', { replace: true });

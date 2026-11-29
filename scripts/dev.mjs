@@ -12,9 +12,8 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(import.meta.dirname);
 const require = createRequire(import.meta.url);
 const VITE = join(dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
 const tasks = [
@@ -24,7 +23,7 @@ const tasks = [
 
 const tty = process.stdout.isTTY;
 /** @param {{ name: string, color: number }} t */
-const tag = (t) => (tty ? `\x1B[${t.color}m[${t.name}]\x1B[0m ` : `[${t.name}] `);
+const tag = (t) => (tty ? `\u001B[${t.color}m[${t.name}]\u001B[0m ` : `[${t.name}] `);
 
 /**
  * Recopie un flux ligne a ligne, chaque ligne prefixee par le nom du processus.
@@ -37,9 +36,11 @@ function pipe(stream, out, prefix) {
   stream.on('data', (/** @type {Buffer} */ chunk) => {
     const lines = (rest + chunk.toString()).split('\n');
     rest = lines.pop() ?? '';
-    for (const line of lines) out.write(prefix + line + '\n');
+    for (const line of lines) out.write(`${prefix + line}\n`);
   });
-  stream.on('end', () => rest && out.write(prefix + rest + '\n'));
+  stream.on('end', () => {
+    if (rest) out.write(`${prefix + rest}\n`);
+  });
 }
 
 let stopping = false;
@@ -68,14 +69,26 @@ function stop(code = 0) {
   if (stopping) return;
   stopping = true;
   const alive = children.filter((c) => c.exitCode === null && c.signalCode === null);
-  if (!alive.length) process.exit(code);
-  let pending = alive.length;
-  for (const child of alive) {
-    child.once('exit', () => --pending === 0 && process.exit(code));
-    child.kill('SIGTERM');
-  }
+  void exitAfter(alive, code);
   // Filet de securite : un processus qui ne repond plus ne bloque pas le terminal.
   setTimeout(() => process.exit(code), 5000).unref();
+}
+
+/**
+ * Envoie un seul SIGTERM a chaque processus encore vivant, et sort quand tous sont partis.
+ * @param {import('node:child_process').ChildProcess[]} alive
+ * @param {number} code
+ */
+async function exitAfter(alive, code) {
+  await Promise.all(
+    alive.map(async (child) => {
+      await new Promise((resolve) => {
+        child.once('exit', resolve);
+        child.kill('SIGTERM');
+      });
+    }),
+  );
+  process.exit(code);
 }
 
 process.on('SIGINT', () => stop(0));

@@ -51,7 +51,7 @@ const handlers = {
     const live = Object.assign(log, { plan, cursor: endCursor(plan), endedAt: null, resumedAt });
     if (live.mode === 'free') {
       const planIndex = plan.findLastIndex((step) => !isAbandoned(live.entries, step));
-      live.cursor = (planIndex >= 0 ? groupCursor(live, planIndex) : null) ?? endCursor(plan);
+      live.cursor = (planIndex === -1 ? null : groupCursor(live, planIndex)) ?? endCursor(plan);
       return;
     }
     // Parcours des groupes en rondes, y compris les supersets de tailles inégales.
@@ -63,8 +63,9 @@ const handlers = {
     if (
       currentSession(s, userId) ||
       s.logs.some((log) => log.id === session.id && log.userId === userId)
-    )
+    ) {
       return;
+    }
     s.logs.push({ ...session, userId, endedAt: null });
   },
 
@@ -131,7 +132,7 @@ const handlers = {
   'session.finish': (s, { userId, endedAt }) => {
     const live = currentSession(s, userId);
     if (!live) return;
-    if (!live.entries.length) {
+    if (live.entries.length === 0) {
       s.logs = s.logs.filter((log) => log !== live);
       return;
     }

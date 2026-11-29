@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { currentSession } from '../../shared/journal.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat } from '../support/fabrique';
 
 /**
@@ -46,8 +48,8 @@ describe('le superset', () => {
     await app.clic('enregistrer');
     await app.attendre('nom du programme');
     await app.attendreSynchro();
-    const items = (await serveur.lireJson()).programs[0].sessions[0].items;
-    expect(items.map((i) => i.supersetGroup)).toEqual(['A', 'A']);
+    const [{ items }] = (await serveur.lireJson()).programs[0].sessions;
+    expect(items.map((i) => i.supersetGroup)).toStrictEqual(['A', 'A']);
   });
 
   it("s'annonce au briefing et alterne les series dans l'arene", async () => {
@@ -76,7 +78,7 @@ describe('le superset', () => {
     ).not.toBeNull();
 
     await app.clicBouton('impact');
-    await app.attendre('exo 1/2'); // la ronde suivante repart du premier de la paire
+    await app.attendre('exo 1/2'); // La ronde suivante repart du premier de la paire
     expect(app.texte()).toContain('série 2/3');
   });
 
@@ -84,7 +86,7 @@ describe('le superset', () => {
     await app.clic('+ série');
     await app.attendre('série 2/4');
     await app.attendreSynchro();
-    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toEqual([
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toStrictEqual([
       4, 4,
     ]);
 

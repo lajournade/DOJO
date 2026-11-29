@@ -69,7 +69,7 @@ function view(): UserView {
     user: user ?? NOBODY,
     exercises: state.exercises,
     programs: state.programs,
-    logs: user ? state.logs.filter((l) => l.userId === user.id && !!l.endedAt) : [],
+    logs: user ? state.logs.filter((l) => l.userId === user.id && Boolean(l.endedAt)) : [],
     liveSession: user ? (currentSession(state, user.id) ?? null) : null,
   };
 }
@@ -86,7 +86,7 @@ let snapshot: Snapshot = {
 
 function emit() {
   snapshot = { state: view(), users: state.users, status, pending, loaded, userId: currentUserId };
-  listeners.forEach((l) => l());
+  for (const listener of listeners) listener();
 }
 
 export function subscribe(listener: () => void) {
@@ -138,7 +138,7 @@ export function setCurrentUser(id: string | null) {
  */
 let scheduleFlush: (() => void) | null = null;
 
-export function setFlushScheduler(fn: () => void) {
+export function setFlushScheduler(fn: (() => void) | null) {
   scheduleFlush = fn;
 }
 
@@ -175,7 +175,7 @@ export function dispatch<T extends OpType>(type: T, payload: DispatchPayload<T>)
   };
   applyOp(next, op);
   state = next;
-  queue.push(op);
+  queue.enqueue(op);
   emit();
   scheduleFlush?.();
   return op;

@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     server: {
-      host: true, // accessible depuis l'iPhone sur le reseau / le VPN
+      host: true, // Accessible depuis l'iPhone sur le reseau / le VPN
       // Port fige : Comptes tient le 5173, et un glissement silencieux sur un port libre
       // changerait l'URL sous les pieds du telephone. Mieux vaut echouer bruyamment.
       port: 5174,
@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
         // Le detail ne montre que les fichiers incomplets, le resume suit ; html dans coverage/.
         reporter: [['text', { skipFull: true }], 'text-summary', 'html'],
         include: ['src/**', 'shared/**', 'server/**'],
-        // sprites.ts est un tableau de pixels, globals.ts des types seuls, main.tsx et
+        // `sprites.ts` est un tableau de pixels, globals.ts des types seuls, main.tsx et
         // server/index.mjs de l'amorcage. Ce dernier est verifie de bout en bout par
         // tests/server/index.test.ts, dans un processus fils que v8 n'instrumente pas.
         exclude: ['src/fx/sprites.ts', 'src/globals.ts', 'src/main.tsx', 'server/index.mjs'],

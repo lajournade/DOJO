@@ -19,7 +19,7 @@ describe("l'ecran allume", () => {
     const [, onRelease] = sentinel.addEventListener.mock.calls[0] as [string, () => void];
     onRelease();
     releaseAwake();
-    releaseAwake(); // sans verrou, sans effet
+    releaseAwake(); // Sans verrou, sans effet
     expect(sentinel.release).not.toHaveBeenCalled();
     delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
   });
@@ -56,7 +56,7 @@ describe("l'ecran allume", () => {
     expect(play).toHaveBeenCalledTimes(3);
 
     releaseAwake();
-    expect(pause).toHaveBeenCalled();
+    expect(pause).toHaveBeenCalledWith();
     delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
     play.mockRestore();
     pause.mockRestore();
@@ -74,7 +74,7 @@ describe("l'ecran allume", () => {
     const { keepAwake, releaseAwake } = await import('../../../src/fx/wakelock');
     await keepAwake();
     releaseAwake();
-    expect(sentinel.release).toHaveBeenCalled();
+    expect(sentinel.release).toHaveBeenCalledWith();
     delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
   });
 });

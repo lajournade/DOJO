@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  advise,
-  deloadWeight,
-  gainLabel,
-  plateau,
-  type Advice,
-} from '../../../src/store/progression';
+import { advise, deloadWeight, gainLabel, plateau } from '../../../src/store/progression';
+import type { Advice } from '../../../src/store/progression';
 import {
   etape,
   etat,
@@ -109,10 +104,10 @@ describe('advise — la transposition entre cycles', () => {
 
   it("peut descendre, en passant de la force a l'endurance", () => {
     const endurance = etape(item('squat-barre', { repMin: 15, repMax: 20, targetRirMin: 3 }));
-    const a = advise(avec(historiqueCycle()), endurance, 3) as Advice;
+    const a = advise(avec(historiqueCycle()), endurance, 3)!;
     expect(a.trend).toBe('shift');
     expect(a.weight).toBeLessThan(100);
-    expect(gainLabel(a)).toMatch(/^−[\d,]+ kg$/);
+    expect(gainLabel(a)).toMatch(/^−[\d,]+ kg$/u);
   });
 
   it("ne transpose ni sans RIR, ni au-dela de douze repetitions a l'echec, ni sans fourchette", () => {
@@ -141,8 +136,9 @@ describe('advise — la transposition entre cycles', () => {
   });
 });
 
-describe('gainLabel', () => {
+describe(gainLabel, () => {
   const base: Advice = { weight: 0, reps: 0, trend: 'hold', reason: '', from: 0 };
+
   it('nomme chaque tendance', () => {
     expect(gainLabel({ ...base, trend: 'up' })).toBe('+2,5 kg');
     expect(gainLabel({ ...base, trend: 'reps' })).toBe('+1 rep');
@@ -154,7 +150,7 @@ describe('gainLabel', () => {
 
 describe('plateau — trois seances sans montee', () => {
   it('constate trois seances a la meme charge sans un rep de plus', () => {
-    expect(plateau(avec(historiquePalier()), squat)).toEqual({ sessions: 3, weight: 100 });
+    expect(plateau(avec(historiquePalier()), squat)).toStrictEqual({ sessions: 3, weight: 100 });
   });
 
   it('ne dit rien avant trois seances, ni si la charge a bouge', () => {
@@ -174,7 +170,7 @@ describe('plateau — trois seances sans montee', () => {
     const logs = historiquePalier();
     logs[1].entries[2].rir = null;
     logs.push(journal({ date: '2026-09-13', series: [serie('squat-barre', 1, 100, 8, 1)] }));
-    expect(plateau(avec(logs), squat)).toEqual({ sessions: 3, weight: 100 });
+    expect(plateau(avec(logs), squat)).toStrictEqual({ sessions: 3, weight: 100 });
   });
 
   it('compte plus de trois seances quand le palier dure', () => {
@@ -186,18 +182,20 @@ describe('plateau — trois seances sans montee', () => {
   });
 });
 
-describe('deloadWeight', () => {
+describe(deloadWeight, () => {
   it('retire un cran, jamais sous zero', () => {
     expect(deloadWeight(100)).toBe(97.5);
     expect(deloadWeight(1)).toBe(0);
   });
 });
 
-it('ignore un abandon avec RIR dans les conseils et les paliers', () => {
-  const zero = journal({ date: '2026-09-19', series: [serie('squat-barre', 1, 999, 0, 4)] });
-  const logs = historiqueMontee();
-  expect(advise(avec([...logs, zero]), squat, 3)).toEqual(advise(avec(logs), squat, 3));
-  expect(advise(avec([zero]), squat, 1)).toBeNull();
-  const stalled = historiquePalier();
-  expect(plateau(avec([...stalled, zero]), squat)).toEqual(plateau(avec(stalled), squat));
+describe('les abandons', () => {
+  it('ignore un abandon avec RIR dans les conseils et les paliers', () => {
+    const zero = journal({ date: '2026-09-19', series: [serie('squat-barre', 1, 999, 0, 4)] });
+    const logs = historiqueMontee();
+    expect(advise(avec([...logs, zero]), squat, 3)).toStrictEqual(advise(avec(logs), squat, 3));
+    expect(advise(avec([zero]), squat, 1)).toBeNull();
+    const stalled = historiquePalier();
+    expect(plateau(avec([...stalled, zero]), squat)).toStrictEqual(plateau(avec(stalled), squat));
+  });
 });

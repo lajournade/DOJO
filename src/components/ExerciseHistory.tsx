@@ -5,7 +5,8 @@ import { decimal, formatDate, setValue } from '../format';
 import { historyOf, isTimed, recentLogs } from '../store/selectors';
 import { useStore } from '../store/state';
 import type { SetEntry } from '../types';
-import { ProgressChart, type Point } from './ProgressChart';
+import { ProgressChart } from './ProgressChart';
+import type { Point } from './ProgressChart';
 
 /** Une serie dans la liste d'un exercice : « 8×60kg (rir 2) », ou sa duree. */
 function describe(entry: SetEntry, timed: boolean): string {
@@ -22,8 +23,9 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
   const seen = useMemo(() => {
     const ids: string[] = [];
     for (const log of recentLogs(state)) {
-      for (const entry of log.entries)
+      for (const entry of log.entries) {
         if (!ids.includes(entry.exerciseId)) ids.push(entry.exerciseId);
+      }
     }
     return ids.map((id) => ({
       id,
@@ -36,19 +38,20 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
   }, [state]);
 
   const options = useMemo(() => {
-    if (!initialExerciseId || seen.some((exercise) => exercise.id === initialExerciseId))
+    if (!initialExerciseId || seen.some((exercise) => exercise.id === initialExerciseId)) {
       return seen;
+    }
     const current = state.exercises.find((exercise) => exercise.id === initialExerciseId);
     return [{ id: initialExerciseId, name: current?.name ?? initialExerciseId }, ...seen];
   }, [initialExerciseId, seen, state.exercises]);
 
-  const [selection, setSelected] = useState(initialExerciseId || seen[0]?.id || '');
+  const [selection, setSelection] = useState(initialExerciseId || seen[0]?.id || '');
   const selectedIndex = Math.max(
     0,
     options.findIndex((exercise) => exercise.id === selection),
   );
   const selected = options[selectedIndex]?.id ?? '';
-  if (selection !== selected) setSelected(selected);
+  if (selection !== selected) setSelection(selected);
 
   const timed = isTimed(state.exercises, selected);
   const rows = useMemo(() => (selected ? historyOf(state, selected) : []), [state, selected]);
@@ -70,7 +73,7 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
     [rows, timed],
   );
 
-  if (!options.length) {
+  if (options.length === 0) {
     return <p className="py-8 text-center text-p2 text-ash">Aucune série enregistrée.</p>;
   }
 
@@ -83,12 +86,12 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
         <ExerciseArrow
           direction="previous"
           disabled={selectedIndex === 0}
-          onClick={() => setSelected(options[selectedIndex - 1].id)}
+          onClick={() => setSelection(options[selectedIndex - 1].id)}
         />
         <select
           id="history-exercise"
           value={selected}
-          onChange={(event) => setSelected(event.target.value)}
+          onChange={(event) => setSelection(event.target.value)}
           className="bevel-in min-w-0 flex-1 appearance-none bg-ink-3 px-3 py-3 text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-impact"
         >
           {options.map((exercise) => (
@@ -100,7 +103,7 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
         <ExerciseArrow
           direction="next"
           disabled={selectedIndex === options.length - 1}
-          onClick={() => setSelected(options[selectedIndex + 1].id)}
+          onClick={() => setSelection(options[selectedIndex + 1].id)}
         />
       </div>
 

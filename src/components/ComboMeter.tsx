@@ -1,12 +1,6 @@
 /** Compteur de series enchainees, au format des jeux de combat : le nombre, puis « hits ». */
 import { motion } from 'motion/react';
-
-export function comboLabel(count: number): string | null {
-  if (count >= 8) return 'perfect';
-  if (count >= 5) return 'great';
-  if (count >= 2) return 'good';
-  return null;
-}
+import { comboLabel } from '../fx/combo';
 
 export function ComboMeter({ count }: { count: number }) {
   if (count < 2) return null;

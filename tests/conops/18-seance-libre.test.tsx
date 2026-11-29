@@ -2,193 +2,217 @@
 import { currentSession } from '../../shared/journal.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, joueur, journal, serie } from '../support/fabrique';
 
 let serveur: ServeurDeTest;
 let app: Appareil;
-afterEach(async () => {
-  await app?.demonter();
-  await serveur?.fermer();
-});
-
-async function boot(withGainage = false) {
-  const state = etat({
-    programs: [],
-    users: [joueur({ activeProgramId: null }), joueur({ id: 'u-2', name: 'Lisa', palette: 1 })],
-    logs: [
-      journal({
-        date: '2026-09-10',
-        series: [serie('dips', 1, 10, 8), serie('dips', 2, 20, 12, 3)],
-      }),
-    ],
+describe('ConOps 18 — la séance libre', () => {
+  afterEach(async () => {
+    await app?.demonter();
+    await serveur?.fermer();
   });
-  if (withGainage) state.exercises.push({ id: 'gainage', name: 'Gainage', tracking: 'duration' });
-  serveur = await demarrerServeur(state);
-  app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
-  await app.attendre('Séance libre');
-  await app.clic('Séance libre');
-}
-async function add(name: string, first = false, timed = false) {
-  if (!first) await app.clic('Ajouter un exercice');
-  const input = first ? 'input[list="exercices"]' : 'input[list="exercices-carte"]';
-  await app.saisir(input, name);
-  await app.touche(input, 'Enter');
-  if (timed) {
-    const increase = app.racine.querySelector('button[aria-label="augmenter"]')!;
-    await act(async () => {
-      increase.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      increase.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+  async function boot(withGainage = false) {
+    const state = etat({
+      programs: [],
+      users: [joueur({ activeProgramId: null }), joueur({ id: 'u-2', name: 'Lisa', palette: 1 })],
+      logs: [
+        journal({
+          date: '2026-09-10',
+          series: [serie('dips', 1, 10, 8), serie('dips', 2, 20, 12, 3)],
+        }),
+      ],
     });
+    if (withGainage) state.exercises.push({ id: 'gainage', name: 'Gainage', tracking: 'duration' });
+    serveur = await demarrerServeur(state);
+    app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
+    await app.attendre('Séance libre');
+    await app.clic('Séance libre');
   }
-  await app.attendre('valider la série');
-}
+  async function add(name: string, first = false, timed = false) {
+    if (!first) await app.clic('Ajouter un exercice');
+    const input = first ? 'input[list="exercices"]' : 'input[list="exercices-carte"]';
+    await app.saisir(input, name);
+    await app.touche(input, 'Enter');
+    if (timed) {
+      const increase = app.racine.querySelector('button[aria-label="augmenter"]')!;
+      await act(async () => {
+        increase.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        increase.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      });
+    }
+    await app.attendre('valider la série');
+  }
 
-describe('séance libre', () => {
-  it('reste ouverte, reprend les valeurs, revient sur les exercices et exporte le journal', async () => {
-    await boot();
-    await app.recharger();
-    await app.attendre('Ajoutez votre premier exercice');
-    await add('Dips', true);
-    expect(app.texte()).toContain('rir — facultatif');
-    expect(app.texte()).not.toContain('cible');
-    await app.clic('valider la série');
-    await app.attendre('série 2');
-    await app.clic('valider la série');
-    await add('Curl libre');
-    await app.clic('valider la série');
-    await app.clic('annuler la dernière');
-    await app.clic('valider la série');
-    await app.clic('carte →');
-    await app.clic('Dips');
-    await app.attendre('série 3');
-    await app.clic('valider la série');
-    await add('Dips'); // reprend, sans doublon
-    await app.attendre('série 4');
-    await app.attendreSynchro();
-    const live = currentSession(await serveur.lireJson(), 'u-1')!;
-    expect(live.plan.map((s) => s.sets)).toEqual([3, 1]);
-    expect(live.entries.map((s) => [s.weight, s.reps, s.rir])).toEqual([
-      [20, 12, null],
-      [20, 12, null],
-      [0, 8, null],
-      [20, 12, null],
-    ]);
-    await app.cliquer('[aria-label="changer de joueur"]');
-    await app.attendre('choisis ton combat');
-    await app.clic('Séance libre');
-    await add('Dips', true);
-    await app.clic('valider la série');
-    await app.attendreSynchro();
-    expect(currentSession(await serveur.lireJson(), 'u-2')!.entries[0]).toMatchObject({
-      weight: 0,
-      reps: 8,
+  describe('séance libre', () => {
+    it('reste ouverte, reprend les valeurs, revient sur les exercices et exporte le journal', async () => {
+      await boot();
+      await app.recharger();
+      await app.attendre('Ajoutez votre premier exercice');
+      await add('Dips', true);
+      expect(app.texte()).toContain('rir — facultatif');
+      expect(app.texte()).not.toContain('cible');
+      await app.clic('valider la série');
+      await app.attendre('série 2');
+      await app.clic('valider la série');
+      await add('Curl libre');
+      await app.clic('valider la série');
+      await app.clic('annuler la dernière');
+      await app.clic('valider la série');
+      await app.clic('carte →');
+      await app.clic('Dips');
+      await app.attendre('série 3');
+      await app.clic('valider la série');
+      await add('Dips'); // Reprend, sans doublon
+      await app.attendre('série 4');
+      await app.attendreSynchro();
+      const live = currentSession(await serveur.lireJson(), 'u-1')!;
+      expect(live.plan.map((s) => s.sets)).toStrictEqual([3, 1]);
+      expect(live.entries.map((s) => [s.weight, s.reps, s.rir])).toStrictEqual([
+        [20, 12, null],
+        [20, 12, null],
+        [0, 8, null],
+        [20, 12, null],
+      ]);
+      await app.cliquer('[aria-label="changer de joueur"]');
+      await app.attendre('choisis ton combat');
+      await app.clic('Séance libre');
+      await add('Dips', true);
+      await app.clic('valider la série');
+      await app.attendreSynchro();
+      expect(currentSession(await serveur.lireJson(), 'u-2')!.entries[0]).toMatchObject({
+        weight: 0,
+        reps: 8,
+      });
+      await app.clic('terminer');
+      await app.clic('continue');
+      await app.cliquer('[aria-label="changer de joueur"]');
+      await app.recharger();
+      await app.attendre('série 4');
+      await app.clic('terminer');
+      await app.attendre('you win');
+      expect(app.texte()).not.toContain('% de volume');
+      await app.attendreSynchro();
+      const json = await serveur.lireJson();
+      expect(json.logs.at(-1)).toMatchObject({
+        mode: 'free',
+        programCode: 'LIBRE',
+        sessionId: null,
+      });
+      expect(json.users[0].activeProgramId).toBeNull();
+      expect(json.programs).toStrictEqual([]);
+      expect(json.logs.filter((l) => !l.endedAt)).toStrictEqual([]);
+      expect(await (await fetch('/api/export.csv')).text()).toContain('LIBRE');
     });
-    await app.clic('terminer');
-    await app.clic('continue');
-    await app.cliquer('[aria-label="changer de joueur"]');
-    await app.recharger();
-    await app.attendre('série 4');
-    await app.clic('terminer');
-    await app.attendre('you win');
-    expect(app.texte()).not.toContain('% de volume');
-    await app.attendreSynchro();
-    const json = await serveur.lireJson();
-    expect(json.logs.at(-1)).toMatchObject({ mode: 'free', programCode: 'LIBRE', sessionId: null });
-    expect(json.users[0].activeProgramId).toBeNull();
-    expect(json.programs).toEqual([]);
-    expect(json.logs.filter((l) => !l.endedAt)).toEqual([]);
-    expect(await (await fetch('/api/export.csv')).text()).toContain('LIBRE');
-  });
 
-  it('ferme une séance vide sans afficher un ancien résultat', async () => {
-    await boot();
-    await app.clic('terminer');
-    await app.attendre('choisis ton combat');
-    await app.attendreSynchro();
-    expect((await serveur.lireJson()).logs).toHaveLength(1);
-    expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toEqual([]);
-  });
-
-  it('termine l’exercice libre quand un RIR est saisi et demande le suivant', async () => {
-    await boot();
-    await add('Dips', true);
-    await app.clicBouton('2'); // RIR 2
-    await app.clic('valider la série');
-    await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-    await add('Curl libre', true);
-    expect(app.texte()).toContain('Curl libre');
-    expect(app.texte()).toContain('valider la série');
-    await app.attendreSynchro();
-    const live = currentSession(await serveur.lireJson(), 'u-1')!;
-    expect(live.cursor).toEqual({ planIndex: 1, setIndex: 1 });
-    expect(live.entries[0]).toMatchObject({ exerciseName: 'Dips', rir: 2 });
-  });
-
-  it('enchaîne les séries d’un exercice chronométré en séance libre', async () => {
-    await boot(true);
-    const families = () => Array.from(app.racine.querySelectorAll('[data-family]'));
-    const core = () => app.racine.querySelector('[data-family="core"]');
-    expect(families()).toHaveLength(0);
-    await add('Gainage', true, true);
-    expect(families()).toHaveLength(1);
-    expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
-    await app.clic('valider la série');
-    await app.attendre('série 2');
-    expect(app.texte()).toContain('Gainage');
-    expect(app.texte()).toContain('valider la série');
-    await app.attendreSynchro();
-    const live = currentSession(await serveur.lireJson(), 'u-1')!;
-    expect(live.cursor).toEqual({ planIndex: 0, setIndex: 2 });
-    expect(live.entries[0]).toMatchObject({ exerciseName: 'Gainage', weight: null, rir: null });
-    expect(live.entries[0].seconds).toBeGreaterThan(0);
-    expect(core()?.querySelector('[data-status="done"]')).not.toBeNull();
-    await app.clic('annuler la dernière');
-    expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
-    await app.appuyer('augmenter');
-    await app.clic('valider la série');
-    await add('Squat barre');
-    expect(families().map((family) => family.getAttribute('data-family'))).toEqual([
-      'quads',
-      'core',
-    ]);
-    await app.clicBouton('2');
-    await app.clic('valider la série');
-    await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-    expect(families()).toHaveLength(2);
-    expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
-  });
-
-  it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {
-    await boot();
-    await app.clic('← accueil');
-    await app.clic('Séance libre');
-    await add('Dips', true);
-    await app.attendreSynchro();
-    const id = currentSession(await serveur.lireJson(), 'u-1')!.id;
-    await serveur.arreter();
-    await app.clic('valider la série');
-    await app.clic('valider la série');
-    await app.attendre('hors ligne 2');
-    const queue = localStorage.getItem('dojo.queue.v1')!;
-    await serveur.redemarrer();
-    await act(async () => {
-      window.dispatchEvent(new Event('online'));
+    it('ferme une séance vide sans afficher un ancien résultat', async () => {
+      await boot();
+      await app.clic('terminer');
+      await app.attendre('choisis ton combat');
+      await app.attendreSynchro();
+      expect((await serveur.lireJson()).logs).toHaveLength(1);
+      expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toStrictEqual([]);
     });
-    await app.attendreSynchro();
-    await fetch('/api/ops', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: queue,
+
+    it('termine l’exercice libre quand un RIR est saisi et demande le suivant', async () => {
+      await boot();
+      await add('Dips', true);
+      await app.clicBouton('2'); // RIR 2
+      await app.clic('valider la série');
+      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      await add('Curl libre', true);
+      expect(app.texte()).toContain('Curl libre');
+      expect(app.texte()).toContain('valider la série');
+      await app.attendreSynchro();
+      const live = currentSession(await serveur.lireJson(), 'u-1')!;
+      expect(live.cursor).toStrictEqual({ planIndex: 1, setIndex: 1 });
+      expect(live.entries[0]).toMatchObject({ exerciseName: 'Dips', rir: 2 });
     });
-    const json = await serveur.lireJson();
-    expect(currentSession(json, 'u-1')).toMatchObject({
-      id,
-      cursor: { planIndex: 0, setIndex: 3 },
+
+    it('revient à un exercice déjà joué, ou annule sa dernière série, entre deux exercices', async () => {
+      await boot();
+      await add('Dips', true);
+      await app.clicBouton('2');
+      await app.clic('valider la série');
+      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      // L'exercice joue reste dans la liste : un appui y ramene, a la serie suivante.
+      await app.clicBouton('Dips');
+      await app.attendre('série 2');
+      await app.clicBouton('2');
+      await app.clic('valider la série');
+      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      // Entre deux exercices, annuler retire la derniere serie et y ramene.
+      await app.clic('annuler la dernière');
+      await app.attendre('série 2');
+      await app.attendreSynchro();
+      expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
     });
-    expect(currentSession(json, 'u-1')!.entries).toHaveLength(2);
-    expect(currentSession(json, 'u-1')!.plan[0].sets).toBe(2);
-    expect(currentSession(json, 'u-2')).toBeUndefined();
+
+    it('enchaîne les séries d’un exercice chronométré en séance libre', async () => {
+      await boot(true);
+      const families = () => [...app.racine.querySelectorAll<HTMLElement>('[data-family]')];
+      const core = () => app.racine.querySelector('[data-family="core"]');
+      expect(families()).toHaveLength(0);
+      await add('Gainage', true, true);
+      expect(families()).toHaveLength(1);
+      expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
+      await app.clic('valider la série');
+      await app.attendre('série 2');
+      expect(app.texte()).toContain('Gainage');
+      expect(app.texte()).toContain('valider la série');
+      await app.attendreSynchro();
+      const live = currentSession(await serveur.lireJson(), 'u-1')!;
+      expect(live.cursor).toStrictEqual({ planIndex: 0, setIndex: 2 });
+      expect(live.entries[0]).toMatchObject({ exerciseName: 'Gainage', weight: null, rir: null });
+      expect(live.entries[0].seconds).toBeGreaterThan(0);
+      expect(core()?.querySelector('[data-status="done"]')).not.toBeNull();
+      await app.clic('annuler la dernière');
+      expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
+      await app.appuyer('augmenter');
+      await app.clic('valider la série');
+      await add('Squat barre');
+      expect(families().map((family) => family.dataset.family)).toStrictEqual(['quads', 'core']);
+      await app.clicBouton('2');
+      await app.clic('valider la série');
+      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      expect(families()).toHaveLength(2);
+      expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
+    });
+
+    it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {
+      await boot();
+      await app.clic('← accueil');
+      await app.clic('Séance libre');
+      await add('Dips', true);
+      await app.attendreSynchro();
+      const { id } = currentSession(await serveur.lireJson(), 'u-1')!;
+      await serveur.arreter();
+      await app.clic('valider la série');
+      await app.clic('valider la série');
+      await app.attendre('hors ligne 2');
+      const queue = localStorage.getItem('dojo.queue.v1')!;
+      await serveur.redemarrer();
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+      });
+      await app.attendreSynchro();
+      await fetch('/api/ops', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: queue,
+      });
+      const json = await serveur.lireJson();
+      expect(currentSession(json, 'u-1')).toMatchObject({
+        id,
+        cursor: { planIndex: 0, setIndex: 3 },
+      });
+      expect(currentSession(json, 'u-1')!.entries).toHaveLength(2);
+      expect(currentSession(json, 'u-1')!.plan[0].sets).toBe(2);
+      expect(currentSession(json, 'u-2')).toBeUndefined();
+    });
   });
 });

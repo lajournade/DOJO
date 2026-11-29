@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, historiqueCycle, joueur, programme, programmeForce } from '../support/fabrique';
 
 /**
@@ -42,7 +44,7 @@ describe('la transposition entre cycles', () => {
     expect(app.texte()).toContain('+7,5 kg');
     expect(app.texte()).toContain('62,5 à 107,5 kg');
     expect(app.texte()).toContain('5–6');
-    expect(app.texte()).toContain('première fois'); // le developpe n'a pas d'historique
+    expect(app.texte()).toContain('première fois'); // Le developpe n'a pas d'historique
   });
 
   it("l'arene annonce le nouveau cycle des la premiere serie, rampe comprise", async () => {

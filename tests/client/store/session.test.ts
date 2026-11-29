@@ -30,7 +30,7 @@ import {
 import type { LiveSession, PlanStep } from '../../../src/types';
 
 const s = vue(etat());
-const sessionA = s.programs[0].sessions[0];
+const [sessionA] = s.programs[0].sessions;
 
 /** Une seance en cours ou `n` series de chaque pas sont deja au journal, dans l'ordre du plan. */
 function jouee(plan: PlanStep[], faites: number[], cursor?: LiveSession['cursor']): LiveSession {
@@ -46,7 +46,7 @@ function jouee(plan: PlanStep[], faites: number[], cursor?: LiveSession['cursor'
 describe('buildPlan et totalSets', () => {
   it('fige le programme avec les noms du catalogue', () => {
     const plan = buildPlan(s, sessionA);
-    expect(plan.map((p) => p.exerciseName)).toEqual(['Squat barre', 'Développé couché']);
+    expect(plan.map((p) => p.exerciseName)).toStrictEqual(['Squat barre', 'Développé couché']);
     expect(totalSets(plan)).toBe(6);
   });
 });
@@ -59,7 +59,7 @@ describe('previewSession — le briefing', () => {
     // 6 series × 120 s : 12 min.
     expect(p.minutes).toBe(12);
     expect(p.estimated).toBe(true);
-    expect([p.ups, p.shifts, p.stuck]).toEqual([0, 0, 0]);
+    expect([p.ups, p.shifts, p.stuck]).toStrictEqual([0, 0, 0]);
   });
 
   it('compte les montees et lit la rampe, et prefere la duree mesuree', () => {
@@ -88,7 +88,7 @@ describe('previewSession — le briefing', () => {
   it('compte les paliers, seulement quand rien ne monte', () => {
     const p = previewSession(vue(etat({ logs: historiquePalier() })), sessionA);
     expect(p.stuck).toBe(2);
-    expect(p.steps[0].plateau).toEqual({ sessions: 3, weight: 100 });
+    expect(p.steps[0].plateau).toStrictEqual({ sessions: 3, weight: 100 });
     expect(p.steps[0].gain).toBe('');
   });
 
@@ -121,11 +121,11 @@ describe('supersetRange, doneSets, stepStatus', () => {
   ];
 
   it('borne le groupe aux voisins qui portent la meme lettre', () => {
-    expect(supersetRange(plan, 0)).toEqual([0, 0]);
-    expect(supersetRange(plan, 1)).toEqual([1, 2]);
-    expect(supersetRange(plan, 2)).toEqual([1, 2]);
-    expect(supersetRange(plan, 3)).toEqual([3, 3]);
-    expect(supersetRange(plan, 9)).toEqual([9, 9]);
+    expect(supersetRange(plan, 0)).toStrictEqual([0, 0]);
+    expect(supersetRange(plan, 1)).toStrictEqual([1, 2]);
+    expect(supersetRange(plan, 2)).toStrictEqual([1, 2]);
+    expect(supersetRange(plan, 3)).toStrictEqual([3, 3]);
+    expect(supersetRange(plan, 9)).toStrictEqual([9, 9]);
   });
 
   it('dit ou en est chaque pas', () => {
@@ -145,35 +145,35 @@ describe('groupCursor et resumeCursor', () => {
   ];
 
   it('entre a la premiere serie non jouee, en rondes dans un superset', () => {
-    expect(groupCursor(jouee(plan, [0, 0, 0]), 0)).toEqual({ planIndex: 0, setIndex: 1 });
-    expect(groupCursor(jouee(plan, [2, 0, 0]), 0)).toEqual({ planIndex: 0, setIndex: 3 });
+    expect(groupCursor(jouee(plan, [0, 0, 0]), 0)).toStrictEqual({ planIndex: 0, setIndex: 1 });
+    expect(groupCursor(jouee(plan, [2, 0, 0]), 0)).toStrictEqual({ planIndex: 0, setIndex: 3 });
     expect(groupCursor(jouee(plan, [3, 0, 0]), 0)).toBeNull();
-    expect(groupCursor(jouee(plan, [0, 1, 0]), 2)).toEqual({ planIndex: 2, setIndex: 1 });
-    expect(groupCursor(jouee(plan, [0, 1, 1]), 1)).toEqual({ planIndex: 1, setIndex: 2 });
+    expect(groupCursor(jouee(plan, [0, 1, 0]), 2)).toStrictEqual({ planIndex: 2, setIndex: 1 });
+    expect(groupCursor(jouee(plan, [0, 1, 1]), 1)).toStrictEqual({ planIndex: 1, setIndex: 2 });
     // La traction n'a que deux series : la troisieme ronde ne visite que les dips.
-    expect(groupCursor(jouee(plan, [0, 2, 2]), 1)).toEqual({ planIndex: 2, setIndex: 3 });
+    expect(groupCursor(jouee(plan, [0, 2, 2]), 1)).toStrictEqual({ planIndex: 2, setIndex: 3 });
   });
 
   it('reprend au premier groupe inacheve, ou sort du plan', () => {
-    expect(resumeCursor(jouee(plan, [3, 0, 0]), 0)).toEqual({ planIndex: 1, setIndex: 1 });
-    expect(resumeCursor(jouee(plan, [1, 2, 3]), 0)).toEqual({ planIndex: 0, setIndex: 2 });
-    expect(resumeCursor(jouee(plan, [3, 2, 3]), 0)).toEqual({ planIndex: 3, setIndex: 1 });
-    expect(resumeCursor(jouee(plan, [0, 0, 0]), 1)).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(resumeCursor(jouee(plan, [3, 0, 0]), 0)).toStrictEqual({ planIndex: 1, setIndex: 1 });
+    expect(resumeCursor(jouee(plan, [1, 2, 3]), 0)).toStrictEqual({ planIndex: 0, setIndex: 2 });
+    expect(resumeCursor(jouee(plan, [3, 2, 3]), 0)).toStrictEqual({ planIndex: 3, setIndex: 1 });
+    expect(resumeCursor(jouee(plan, [0, 0, 0]), 1)).toStrictEqual({ planIndex: 1, setIndex: 1 });
   });
 });
 
-describe('nextCursor', () => {
+describe(nextCursor, () => {
   it("avance de serie en serie puis passe a l'exercice suivant", () => {
     const plan = buildPlan(s, sessionA);
-    expect(nextCursor(jouee(plan, [0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({
+    expect(nextCursor(jouee(plan, [0, 0], { planIndex: 0, setIndex: 1 }))).toStrictEqual({
       planIndex: 0,
       setIndex: 2,
     });
-    expect(nextCursor(jouee(plan, [2, 0], { planIndex: 0, setIndex: 3 }))).toEqual({
+    expect(nextCursor(jouee(plan, [2, 0], { planIndex: 0, setIndex: 3 }))).toStrictEqual({
       planIndex: 1,
       setIndex: 1,
     });
-    expect(nextCursor(jouee(plan, [3, 2], { planIndex: 1, setIndex: 3 }))).toEqual({
+    expect(nextCursor(jouee(plan, [3, 2], { planIndex: 1, setIndex: 3 }))).toStrictEqual({
       planIndex: 2,
       setIndex: 1,
     });
@@ -182,7 +182,7 @@ describe('nextCursor', () => {
   it('revient sur le premier exercice non termine plutot que sur le suivant', () => {
     const plan = buildPlan(s, sessionA);
     // Le squat a ete saute (machine prise), le developpe se finit : retour au squat, serie 2.
-    expect(nextCursor(jouee(plan, [1, 2], { planIndex: 1, setIndex: 3 }))).toEqual({
+    expect(nextCursor(jouee(plan, [1, 2], { planIndex: 1, setIndex: 3 }))).toStrictEqual({
       planIndex: 0,
       setIndex: 2,
     });
@@ -194,19 +194,19 @@ describe('nextCursor', () => {
       etape(item('dips', { supersetGroup: 'A' })),
       etape(item('squat-barre')),
     ];
-    expect(nextCursor(jouee(plan, [0, 0, 0], { planIndex: 0, setIndex: 1 }))).toEqual({
+    expect(nextCursor(jouee(plan, [0, 0, 0], { planIndex: 0, setIndex: 1 }))).toStrictEqual({
       planIndex: 1,
       setIndex: 1,
     });
-    expect(nextCursor(jouee(plan, [1, 0, 0], { planIndex: 1, setIndex: 1 }))).toEqual({
+    expect(nextCursor(jouee(plan, [1, 0, 0], { planIndex: 1, setIndex: 1 }))).toStrictEqual({
       planIndex: 0,
       setIndex: 2,
     });
-    expect(nextCursor(jouee(plan, [2, 1, 0], { planIndex: 1, setIndex: 2 }))).toEqual({
+    expect(nextCursor(jouee(plan, [2, 1, 0], { planIndex: 1, setIndex: 2 }))).toStrictEqual({
       planIndex: 1,
       setIndex: 3,
     });
-    expect(nextCursor(jouee(plan, [2, 2, 0], { planIndex: 1, setIndex: 3 }))).toEqual({
+    expect(nextCursor(jouee(plan, [2, 2, 0], { planIndex: 1, setIndex: 3 }))).toStrictEqual({
       planIndex: 2,
       setIndex: 1,
     });
@@ -215,7 +215,7 @@ describe('nextCursor', () => {
   it('sort du plan derriere le dernier pas', () => {
     const plan = buildPlan(s, sessionA);
     const live = jouee(plan, [3, 3], { planIndex: 2, setIndex: 1 });
-    expect(nextCursor(live)).toEqual({ planIndex: 3, setIndex: 1 });
+    expect(nextCursor(live)).toStrictEqual({ planIndex: 3, setIndex: 1 });
     expect(isFinished(live)).toBe(true);
     expect(isFinished(jouee(plan, [0, 0]))).toBe(false);
   });
@@ -269,8 +269,8 @@ describe('mode libre', () => {
     const empty = { ...seanceEnCours({ plan: [] }), mode: 'free' as const };
     expect(isFinished(empty)).toBe(false);
     const live = { ...jouee([etape(item('dips', { sets: 1 }))], [1]), mode: 'free' as const };
-    expect(nextCursor(live)).toEqual({ planIndex: 0, setIndex: 2 });
-    expect(groupCursor(live, 0)).toEqual({ planIndex: 0, setIndex: 2 });
+    expect(nextCursor(live)).toStrictEqual({ planIndex: 0, setIndex: 2 });
+    expect(groupCursor(live, 0)).toStrictEqual({ planIndex: 0, setIndex: 2 });
     expect(stepStatus(live, 0)).toBe('started');
   });
 
@@ -283,40 +283,45 @@ describe('mode libre', () => {
   });
 });
 
-it('ne prend pas la séance reprise comme référence de progression', () => {
-  const plan = [etape(item('squat-barre', { sets: 3 }))];
-  const live = jouee(plan, [1], { planIndex: 0, setIndex: 2 });
-  live.resumedAt = '2026-09-18T12:00:00Z';
-  const reference = {
-    ...live,
-    endedAt: '2026-09-18T11:00:00Z',
-    entries: live.entries.map((e) => ({ ...e, weight: 200, rir: 4 })),
-  };
-  const state = vue(etat({ logs: [reference, live] }));
-  expect(suggestion(state, live).weight).toBe(50);
-  expect(suggestion(state, live).trend).toBe('hold');
+describe('la séance reprise', () => {
+  it('ne prend pas la séance reprise comme référence de progression', () => {
+    const plan = [etape(item('squat-barre', { sets: 3 }))];
+    const live = jouee(plan, [1], { planIndex: 0, setIndex: 2 });
+    live.resumedAt = '2026-09-18T12:00:00Z';
+    const reference = {
+      ...live,
+      endedAt: '2026-09-18T11:00:00Z',
+      entries: live.entries.map((e) => ({ ...e, weight: 200, rir: 4 })),
+    };
+    const state = vue(etat({ logs: [reference, live] }));
+    expect(suggestion(state, live).weight).toBe(50);
+    expect(suggestion(state, live).trend).toBe('hold');
+  });
 });
 
 describe('abandon à zéro répétition', () => {
   const plan = [etape(item('squat-barre')), etape(item('dips'))];
+
   it('saute les séries restantes et distingue les séries réalisées', () => {
     const live = jouee(plan, [1, 0], { planIndex: 0, setIndex: 2 });
-    expect(nextCursor(live, 0)).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(nextCursor(live, 0)).toStrictEqual({ planIndex: 1, setIndex: 1 });
     live.entries.push({ ...serie('squat-barre', 2, 100, 0), itemId: plan[0].id });
     expect(stepStatus(live, 0)).toBe('abandoned');
     expect(doneSets(live, 0)).toBe(1);
     expect(groupCursor(live, 0)).toBeNull();
-    expect(resumeCursor(live, 0)).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(resumeCursor(live, 0)).toStrictEqual({ planIndex: 1, setIndex: 1 });
   });
+
   it('poursuit le partenaire du superset sans revenir sur l’abandon', () => {
     const pair = plan.map((step) => ({ ...step, supersetGroup: 'A' }));
     const live = jouee(pair, [0, 0], { planIndex: 0, setIndex: 1 });
-    expect(nextCursor(live, 0)).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(nextCursor(live, 0)).toStrictEqual({ planIndex: 1, setIndex: 1 });
     live.entries.push({ ...serie('squat-barre', 1, 100, 0), itemId: pair[0].id });
     live.cursor = { planIndex: 1, setIndex: 1 };
-    expect(nextCursor(live, 8)).toEqual({ planIndex: 1, setIndex: 2 });
+    expect(nextCursor(live, 8)).toStrictEqual({ planIndex: 1, setIndex: 2 });
     expect(nextCursor(live, 0).planIndex).toBe(2);
   });
+
   it('isole les occurrences et reconnaît les anciens zéros sans itemId', () => {
     const repeated = [plan[0], { ...plan[0], id: 'autre' }];
     const live = jouee(repeated, [0, 0]);
@@ -326,11 +331,12 @@ describe('abandon à zéro répétition', () => {
     delete live.entries[0].itemId;
     expect(stepStatus(live, 1)).toBe('abandoned');
   });
+
   it('laisse la séance libre ouverte et termine une séance programmée', () => {
     const live = jouee([plan[0]], [0], { planIndex: 0, setIndex: 1 });
     expect(isFinished({ ...live, cursor: nextCursor(live, 0) })).toBe(true);
     live.mode = 'free';
-    expect(nextCursor(live, 0)).toEqual({ planIndex: 1, setIndex: 1 });
+    expect(nextCursor(live, 0)).toStrictEqual({ planIndex: 1, setIndex: 1 });
     expect(isFinished({ ...live, cursor: nextCursor(live, 0) })).toBe(false);
   });
 });

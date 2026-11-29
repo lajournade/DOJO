@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
 import { act, createElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as RouterModule from '../../src/router';
+import type { navigate, useRoute } from '../../src/router';
 
 /**
  * Le routeur maison : l'URL lue au chargement, `navigate` qui pousse ou remplace, et le
@@ -13,7 +14,9 @@ let racine: HTMLDivElement;
 let root: Root | null = null;
 
 /** Charge le routeur comme une page neuve, a cette adresse, et monte un ecran qui l'affiche. */
-async function ouvrir(chemin: string): Promise<typeof RouterModule> {
+async function ouvrir(
+  chemin: string,
+): Promise<{ navigate: typeof navigate; useRoute: typeof useRoute }> {
   window.history.replaceState({}, '', chemin);
   vi.resetModules();
   const router = await import('../../src/router');

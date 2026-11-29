@@ -52,8 +52,14 @@ function pastOnly(view: UserView): UserView {
 function referenceSet(entries: SetEntry[]): SetEntry | null {
   for (let i = entries.length - 1; i >= 0; i -= 1) {
     const entry = entries[i];
-    if (entry.reps !== 0 && entry.rir !== null && entry.rir !== undefined && entry.weight !== null)
+    if (
+      entry.reps !== 0 &&
+      entry.rir !== null &&
+      entry.rir !== undefined &&
+      entry.weight !== null
+    ) {
       return entry;
+    }
   }
   return null;
 }
@@ -84,7 +90,7 @@ const onGrid = (weight: number) => Math.max(0, Math.floor(weight / STEP_KG) * ST
  * fourchette, il n'y a rien a transposer et la double progression parle.
  */
 function transpose(step: PlanStep, ref: SetEntry, previousWeight: number): Advice | null {
-  const repMin = step.repMin;
+  const { repMin } = step;
   const repMax = step.repMax ?? repMin;
   if (repMin === null || repMax === null) return null;
   if (ref.reps === null || ref.weight === null || ref.weight <= 0) return null;
@@ -159,7 +165,7 @@ export function advise(view: UserView, step: PlanStep, setIndex: number): Advice
   const rirText =
     step.targetRirMin === null ? '' : `rir ${ref.rir} ≥ cible ${step.targetRirMin} · `;
 
-  const repMin = step.repMin;
+  const { repMin } = step;
   const repMax = step.repMax ?? repMin;
   if (repMin === null || repMax === null) return plain;
 
@@ -224,7 +230,7 @@ export function plateau(view: UserView, step: PlanStep): Plateau | null {
   if (refs.length < PLATEAU_SESSIONS) return null;
 
   // De la plus recente vers l'ancienne, tant que la charge est la meme.
-  const top = refs[0];
+  const [top] = refs;
   let sessions = 1;
   while (sessions < refs.length && refs[sessions].weight === top.weight) sessions += 1;
   if (sessions < PLATEAU_SESSIONS) return null;

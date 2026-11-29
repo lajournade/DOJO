@@ -71,13 +71,13 @@ describe('le journal', () => {
   });
 
   it('recentLogs trie par date puis par heure de depart, du plus recent au plus ancien', () => {
-    expect(recentLogs(s).map((l) => l.id)).toEqual(['b', 'recent', 'ancien']);
+    expect(recentLogs(s).map((l) => l.id)).toStrictEqual(['b', 'recent', 'ancien']);
   });
 
   it("historyOf ne garde que les seances ou l'exercice a ete joue", () => {
-    expect(historyOf(s, 'squat-barre').map((r) => r.log.id)).toEqual(['recent', 'ancien']);
+    expect(historyOf(s, 'squat-barre').map((r) => r.log.id)).toStrictEqual(['recent', 'ancien']);
     expect(historyOf(s, 'dips')[0].entries).toHaveLength(1);
-    expect(historyOf(s, 'inconnu')).toEqual([]);
+    expect(historyOf(s, 'inconnu')).toStrictEqual([]);
   });
 
   it('lastSet trouve la serie exacte, sinon la derniere renseignee, sinon rien', () => {
@@ -100,7 +100,7 @@ describe('le journal', () => {
   });
 });
 
-describe('typicalMinutes', () => {
+describe(typicalMinutes, () => {
   const chrono = (id: string, minutes: number) =>
     journal({
       id,
@@ -135,7 +135,7 @@ describe('les dates', () => {
   afterEach(() => vi.useRealTimers());
 
   it('formatDate en francais court', () => {
-    expect(formatDate('2026-09-18')).toMatch(/ven\.? 18 sept\.?/);
+    expect(formatDate('2026-09-18')).toMatch(/ven\.? 18 sept\.?/u);
   });
 
   it("sinceLabel situe la seance, d'aujourd'hui aux mois", () => {
@@ -150,16 +150,18 @@ describe('les dates', () => {
   });
 });
 
-it('exclut les abandons des performances sans perdre les séries positives anciennes', () => {
-  const entries = [
-    serie('squat-barre', 1, 60, 8),
-    serie('squat-barre', 2, 999, 0, 4),
-    serie('squat-barre', 3, 70, 8),
-  ];
-  const state = vue(etat({ logs: [journal({ date: '2026-09-18', series: entries })] }));
-  expect(doneEntries(entries)).toHaveLength(2);
-  expect(bestWeight(state, 'squat-barre')).toBe(70);
-  expect(lastSet(state, 'squat-barre', 2)?.weight).toBe(70);
-  expect(historyOf(state, 'squat-barre')[0].entries).toHaveLength(3);
-  expect(doneEntries([serie('dips', 1, 0, 8), serie('dips', 2, 0, null)])).toHaveLength(1);
+describe('les abandons', () => {
+  it('exclut les abandons des performances sans perdre les séries positives anciennes', () => {
+    const entries = [
+      serie('squat-barre', 1, 60, 8),
+      serie('squat-barre', 2, 999, 0, 4),
+      serie('squat-barre', 3, 70, 8),
+    ];
+    const state = vue(etat({ logs: [journal({ date: '2026-09-18', series: entries })] }));
+    expect(doneEntries(entries)).toHaveLength(2);
+    expect(bestWeight(state, 'squat-barre')).toBe(70);
+    expect(lastSet(state, 'squat-barre', 2)?.weight).toBe(70);
+    expect(historyOf(state, 'squat-barre')[0].entries).toHaveLength(3);
+    expect(doneEntries([serie('dips', 1, 0, 8), serie('dips', 2, 0, null)])).toHaveLength(1);
+  });
 });

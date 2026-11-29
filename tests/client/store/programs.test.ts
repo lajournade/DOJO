@@ -11,7 +11,7 @@ import {
 } from '../../../src/store/programs';
 import { catalogue, programme } from '../../support/fabrique';
 
-describe('slug', () => {
+describe(slug, () => {
   it('retire accents, casse et ponctuation, et borne la longueur', () => {
     expect(slug('Développé couché haltères 30°')).toBe('developpe-couche-halteres-30');
     expect(slug('  Squat  ')).toBe('squat');
@@ -20,7 +20,7 @@ describe('slug', () => {
   });
 });
 
-describe('findExercise', () => {
+describe(findExercise, () => {
   it('retrouve par identifiant ou par nom, sans egard a la casse ni aux accents', () => {
     const ex = catalogue();
     expect(findExercise(ex, 'squat-barre')?.name).toBe('Squat barre');
@@ -42,7 +42,7 @@ describe('les familles', () => {
         targetRirMin: GOALS[goal].rir,
         supersetGroup: null,
       });
-      expect(ligne.id).toMatch(/^it-/);
+      expect(ligne.id).toMatch(/^it-/u);
     }
     expect(GOALS.force).toMatchObject({ repMin: 3, repMax: 5, rir: 2 });
     expect(GOALS.endurance).toMatchObject({ repMin: 15, repMax: 20, rir: 3 });
@@ -58,7 +58,7 @@ describe('les familles', () => {
   });
 });
 
-describe('duplicateProgram', () => {
+describe(duplicateProgram, () => {
   it('regenere tous les identifiants et suffixe le nom', () => {
     const p = programme();
     const copie = duplicateProgram(p, 'P2');
@@ -71,7 +71,7 @@ describe('duplicateProgram', () => {
   });
 });
 
-describe('nextCode', () => {
+describe(nextCode, () => {
   it('prend le premier code libre', () => {
     expect(nextCode([])).toBe('P1');
     expect(nextCode([programme({ code: 'P1' }), programme({ code: 'P3' })])).toBe('P2');

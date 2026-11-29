@@ -22,8 +22,8 @@ interface Props {
 const fmt = (v: number, decimals: number) =>
   v
     .toFixed(decimals)
-    .replace(/(\.\d*?)0+$/, '$1')
-    .replace(/\.$/, '')
+    .replace(/(?<decimals>\.\d*?)0+$/u, '$<decimals>')
+    .replace(/\.$/u, '')
     .replace('.', ',') || '0';
 
 export function BigStepper({
@@ -109,7 +109,9 @@ export function BigStepper({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
-            onKeyDown={(e) => e.key === 'Enter' && commit()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+            }}
             className="numeric w-full min-w-0 bg-transparent text-center text-3xl text-impact outline-none"
           />
         ) : (

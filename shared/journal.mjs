@@ -23,9 +23,9 @@ export const compareLogs = (a, b) =>
  * @returns {LiveSession | undefined}
  */
 export function currentSession(state, userId) {
-  const open = state.logs
+  const [open] = state.logs
     .filter((log) => log.userId === userId && !log.endedAt)
-    .toSorted((a, b) => compareLogs(b, a))[0];
+    .toSorted((a, b) => compareLogs(b, a));
   // Un journal ouvert porte toujours son plan et son curseur : `session.start` et
   // `session.resume` les posent, et rien ne les retire.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- invariant du journal, ci-dessus

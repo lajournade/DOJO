@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -107,9 +108,9 @@ describe('node server/index.mjs', () => {
         },
       ]),
     });
-    expect(await res.json()).toEqual({ rev: 1, applied: 1 });
+    expect(await res.json()).toStrictEqual({ rev: 1, applied: 1 });
     const disque = JSON.parse(await readFile(fichier, 'utf8')) as AppState;
-    expect(disque.appliedOps).toEqual(['demarrage-1']);
+    expect(disque.appliedOps).toStrictEqual(['demarrage-1']);
   });
 
   it("s'arrete proprement sur SIGTERM, comme docker stop ou systemctl stop", async () => {

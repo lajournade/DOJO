@@ -1,9 +1,14 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, historiquePalier, journal, serie } from '../support/fabrique';
+
+/** Sans `PointerEvent` dans jsdom, la souris en tient lieu. */
+const Pointeur = window.PointerEvent ?? MouseEvent;
 
 /**
  * ConOps 13 — l'historique : le journal seance par seance, la suppression par
@@ -41,10 +46,10 @@ describe("l'historique et l'export", () => {
     const t = app.texte();
     expect(t).toContain('P1-B');
     expect(t).toContain('1 séries');
-    expect(t).not.toContain('200 kg'); // le journal de l'autre joueur n'apparait pas
+    expect(t).not.toContain('200 kg'); // Le journal de l'autre joueur n'apparait pas
     expect(t).toContain('Traction');
     expect(t).toContain('0 kg');
-    expect(t).toContain('—'); // la serie vide des dips
+    expect(t).toContain('—'); // La serie vide des dips
     expect(t).toContain('sér.valeur');
   });
 
@@ -60,7 +65,7 @@ describe("l'historique et l'export", () => {
     await app.appuyerLong('P1-B');
     await app.attendreAbsence('P1-B');
     await app.attendreSynchro();
-    expect((await serveur.lireJson()).logs.map((l) => l.programCode)).toEqual([
+    expect((await serveur.lireJson()).logs.map((l) => l.programCode)).toStrictEqual([
       'P1-A',
       'P1-A',
       'P1-A',
@@ -73,19 +78,15 @@ describe("l'historique et l'export", () => {
     await app.attendre('exercice');
     expect(app.texte()).toContain('charge maximale par séance · 3 séances');
     expect(app.texte()).toContain('8×100kg (rir 1)');
-    const cible = app.racine.querySelector(
+    const cible = app.racine.querySelector<SVGRectElement>(
       'svg[role="img"] rect[fill="transparent"]',
-    ) as SVGRectElement;
+    )!;
     await act(async () => {
-      cible.dispatchEvent(
-        new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }),
-      );
+      cible.dispatchEvent(new Pointeur('pointerdown', { bubbles: true }));
     });
-    expect(app.texte()).toMatch(/· 100 kg/);
+    expect(app.texte()).toMatch(/· 100 kg/u);
     await act(async () => {
-      cible.dispatchEvent(
-        new (window.PointerEvent ?? MouseEvent)('pointerdown', { bubbles: true }),
-      );
+      cible.dispatchEvent(new Pointeur('pointerdown', { bubbles: true }));
     });
     expect(app.texte()).toContain('· 3 séances');
 
@@ -107,10 +108,10 @@ describe("l'historique et l'export", () => {
 
   it("propose l'export en CSV du joueur, tel que le serveur le produit", async () => {
     await app.attendreSynchro();
-    const lien = app.racine.querySelector('a') as HTMLAnchorElement;
+    const lien = app.racine.querySelector('a')!;
     expect(lien.textContent).toBe('exporter en csv');
     expect(lien.getAttribute('href')).toBe('/api/export.csv?user=u-1');
-    const res = await fetch(lien.getAttribute('href') as string);
+    const res = await fetch(lien.getAttribute('href')!);
     const csv = await res.text();
     const lignes = csv.split('\r\n');
     expect(lignes[0]).toBe(

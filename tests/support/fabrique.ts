@@ -19,6 +19,15 @@ import type {
 import { currentSession } from '../../shared/journal.mjs';
 import { slug } from '../../src/store/programs';
 
+const NOMS: Record<string, string> = {
+  'squat-barre': 'Squat barre',
+  'developpe-couche': 'Développé couché',
+  traction: 'Traction',
+  'presse-a-cuisses': 'Presse à cuisses',
+  'rowing-barre': 'Rowing barre',
+  dips: 'Dips',
+};
+
 export const serie = (
   exerciseId: string,
   setIndex: number,
@@ -34,26 +43,18 @@ export const serie = (
   rir,
 });
 
-const NOMS: Record<string, string> = {
-  'squat-barre': 'Squat barre',
-  'developpe-couche': 'Développé couché',
-  traction: 'Traction',
-  'presse-a-cuisses': 'Presse à cuisses',
-  'rowing-barre': 'Rowing barre',
-  dips: 'Dips',
-};
-
 export const exercice = (nom: string): Exercise => ({ id: slug(nom), name: nom });
 
 /** Le catalogue de base : les six exercices de `NOMS`, dans cet ordre. */
-export const catalogue = (): Exercise[] => Object.values(NOMS).map(exercice);
+export const catalogue = (): Exercise[] => Object.values(NOMS).map((nom) => exercice(nom));
 
-let compteur = 0;
+/** Un compteur pour des identifiants d'item lisibles et uniques dans un meme test. */
+const compteur = { valeur: 0 };
 
 export function item(exerciseId: string, patch: Partial<ProgramItem> = {}): ProgramItem {
-  compteur += 1;
+  compteur.valeur += 1;
   return {
-    id: `it-${exerciseId}-${compteur}`,
+    id: `it-${exerciseId}-${compteur.valeur}`,
     exerciseId,
     sets: 3,
     repMin: 8,
@@ -143,7 +144,7 @@ export function vue(e: AppState, userId = 'u-1'): UserView {
     user,
     exercises: e.exercises,
     programs: e.programs,
-    logs: e.logs.filter((l) => l.userId === userId && !!l.endedAt),
+    logs: e.logs.filter((l) => l.userId === userId && Boolean(l.endedAt)),
     liveSession: currentSession(e, userId) ?? null,
   };
 }

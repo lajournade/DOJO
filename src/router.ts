@@ -17,23 +17,30 @@ const normalize = (path: string): Route => (isRoute(path) ? path : '/');
 
 let current: Route = normalize(window.location.pathname);
 
+/** Previent chaque ecran abonne que la route a change. */
+function notify() {
+  for (const listener of listeners) listener();
+}
+
 window.addEventListener('popstate', () => {
   current = normalize(window.location.pathname);
-  listeners.forEach((l) => l());
+  notify();
 });
 
 export function navigate(to: Route, options: { replace?: boolean } = {}) {
   if (to === current && !options.replace) return;
   current = to;
   window.history[options.replace ? 'replaceState' : 'pushState']({}, '', to);
-  listeners.forEach((l) => l());
+  notify();
 }
 
 export function useRoute(): Route {
   return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     () => current,
   );

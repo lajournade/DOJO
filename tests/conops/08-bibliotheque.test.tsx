@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { act } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { demarrerServeur, type ServeurDeTest } from '../support/serveur';
-import { demarrerAppareil, type Appareil } from '../support/appareil';
+import { demarrerServeur } from '../support/serveur';
+import type { ServeurDeTest } from '../support/serveur';
+import { demarrerAppareil } from '../support/appareil';
+import type { Appareil } from '../support/appareil';
 import { etat, joueur } from '../support/fabrique';
 
 /**
@@ -54,7 +56,7 @@ describe('la bibliotheque de programmes', () => {
     await app.attendre('nom de la séance');
     expect(app.champ('nom de la séance').value).toBe('Séance A');
     const noms = () =>
-      Array.from(app.racine.querySelectorAll<HTMLInputElement>('input[list="exercices"]')).map(
+      [...app.racine.querySelectorAll<HTMLInputElement>('input[list="exercices"]')].map(
         (n) => n.value,
       );
     expect(noms()).toHaveLength(1);
@@ -76,10 +78,10 @@ describe('la bibliotheque de programmes', () => {
 
     // Les dips remontent d'un cran ; le premier rang, lui, ne bouge pas.
     await app.clicNieme('↑', 2);
-    expect(noms()).toEqual(['Squat barre', 'Dips', 'Curl marteau']);
+    expect(noms()).toStrictEqual(['Squat barre', 'Dips', 'Curl marteau']);
     await app.clicNieme('↑', 0);
     await app.clicNieme('↓', 2);
-    expect(noms()).toEqual(['Squat barre', 'Dips', 'Curl marteau']);
+    expect(noms()).toStrictEqual(['Squat barre', 'Dips', 'Curl marteau']);
 
     await app.clic('enregistrer');
     await app.attendre('3 exercices');
@@ -87,8 +89,8 @@ describe('la bibliotheque de programmes', () => {
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('curl-marteau');
-    const items = json.programs[0].sessions[0].items;
-    expect(items.map((i) => i.exerciseId)).toEqual(['squat-barre', 'dips', 'curl-marteau']);
+    const [{ items }] = json.programs[0].sessions;
+    expect(items.map((i) => i.exerciseId)).toStrictEqual(['squat-barre', 'dips', 'curl-marteau']);
     expect(items[2]).toMatchObject({ sets: 4, repMin: 6, targetRirMax: 3, notes: 'coude fixe' });
   });
 
@@ -128,7 +130,7 @@ describe('la bibliotheque de programmes', () => {
     await app.attendreAbsence('(copie)');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.programs.map((p) => p.code)).toEqual(['PP']);
+    expect(json.programs.map((p) => p.code)).toStrictEqual(['PP']);
     expect(app.texte()).toContain('appui long sur un programme pour le supprimer');
   });
 
@@ -144,7 +146,7 @@ describe('la bibliotheque de programmes', () => {
     await app.attendreSynchro();
     expect(
       (await serveur.lireJson()).programs[0].sessions[0].items.map((i) => i.exerciseId),
-    ).toEqual(['squat-barre', 'dips']);
+    ).toStrictEqual(['squat-barre', 'dips']);
   });
 
   it("garde le brouillon d'une seance quand l'application revient au premier plan", async () => {
@@ -167,7 +169,9 @@ describe('la bibliotheque de programmes', () => {
       await act(async () => {
         // La reponse est arrivee ; l'application la lit puis la pose dans l'etat.
         await lectures.mock.results[appel].value;
-        await new Promise((ok) => setTimeout(ok, 100));
+        await new Promise((ok) => {
+          setTimeout(ok, 100);
+        });
       });
     };
     await revenir();
@@ -176,7 +180,7 @@ describe('la bibliotheque de programmes', () => {
 
     // Un autre appareil l'enregistre entre-temps : dernier arrive gagnant, l'editeur suit.
     const json = await serveur.lireJson();
-    const programme = json.programs[0];
+    const [programme] = json.programs;
     const ailleurs = {
       ...programme,
       sessions: programme.sessions.map((seance) => ({ ...seance, name: 'Renommée ailleurs' })),

@@ -3,6 +3,7 @@
  *  — Journal : les seances dans l'ordre, dépliables jusqu'au detail des series ;
  *  — Exercice : la progression d'un mouvement dans le temps.
  */
+import { confirmAction } from '../fx/confirm';
 import { HeaderButton } from '../components/Buttons';
 import { useMemo, useState } from 'react';
 import { abandonedCount } from '../../shared/entries.mjs';
@@ -58,7 +59,7 @@ function Journal({ logs }: { logs: SessionLog[] }) {
   const latest = latestTodayLog(logs, state.user.id, todayIso());
   const [open, setOpen] = useState<string | null>(logs[0]?.id ?? null);
 
-  if (!logs.length) {
+  if (logs.length === 0) {
     return <p className="py-8 text-center text-p2 text-ash">Aucune séance enregistrée.</p>;
   }
 
@@ -68,8 +69,8 @@ function Journal({ logs }: { logs: SessionLog[] }) {
         <LogCard
           key={log.id}
           log={log}
-          resumable={latest?.id === log.id && !!log.plan?.length}
-          busy={!!state.liveSession}
+          resumable={latest?.id === log.id && Boolean(log.plan?.length)}
+          busy={Boolean(state.liveSession)}
           expanded={open === log.id}
           onToggle={() => setOpen(open === log.id ? null : log.id)}
         />
@@ -100,7 +101,7 @@ function LogCard({
   onToggle: () => void;
 }) {
   const hold = useHold(() => {
-    if (confirm(`Supprimer la séance ${log.programCode} du ${formatDate(log.date)} ?`)) {
+    if (confirmAction(`Supprimer la séance ${log.programCode} du ${formatDate(log.date)} ?`)) {
       dispatch('log.remove', { logId: log.id });
     }
   });
@@ -111,7 +112,9 @@ function LogCard({
       <div className="relative overflow-hidden">
         <button
           type="button"
-          onClick={() => !hold.consumed() && onToggle()}
+          onClick={() => {
+            if (!hold.consumed()) onToggle();
+          }}
           {...hold.props}
           className="flex w-full touch-manipulation select-none items-center justify-between gap-3
                      p-3 text-left [-webkit-touch-callout:none]"
