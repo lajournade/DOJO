@@ -17,6 +17,7 @@ import { costume, fighter } from '../fx/sprites';
 import { previewSession, repRange, rirTarget, type StepPreview } from '../store/session';
 import { useStore } from '../store/state';
 import type { ProgramSession } from '../types';
+import { MainAction } from './Buttons';
 import { Sprite, useFrame } from './Sprite';
 
 interface Props {
@@ -122,17 +123,7 @@ export function PreFight({ session, onFight, onBack }: Props) {
         >
           ← retour
         </button>
-        <button
-          type="button"
-          onClick={onFight}
-          className="notch block w-full bg-line p-[3px] transition-transform duration-75
-                     active:translate-x-[3px] active:translate-y-[3px]"
-        >
-          <span className="notch relative flex h-[70px] w-full items-center justify-center overflow-hidden bg-blood">
-            <span className="speedlines absolute inset-0 opacity-40" />
-            <span className="fight-text fight-shadow relative text-p3 text-bone">fight</span>
-          </span>
-        </button>
+        <MainAction onClick={onFight}>fight</MainAction>
       </div>
     </motion.div>
   );

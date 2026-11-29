@@ -2,6 +2,7 @@
  * Les statistiques : la progression de chaque exercice sur une periode choisie,
  * par defaut les trente derniers jours.
  */
+import { HeaderButton } from '../components/Buttons';
 import { useMemo, useState } from 'react';
 import { decimal, isoDate, todayIso } from '../format';
 import { navigate } from '../router';
@@ -27,13 +28,7 @@ export function Statistics() {
   return (
     <div className="min-h-dvh bg-ink">
       <header className="pad-top pad-x pb-3">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
-        >
-          ← dojo
-        </button>
+        <HeaderButton onClick={() => navigate('/')}>← dojo</HeaderButton>
         <h1 className="fight-text fight-shadow text-p3 text-bone">statistiques</h1>
       </header>
 
@@ -121,7 +116,7 @@ function DateField({
 }) {
   return (
     <label className="min-w-0">
-      <span className="fight-text block text-p1 tracking-[0.15em] text-ash">{label}</span>
+      <span className="label-text block text-p2 text-ash">{label}</span>
       <input
         id={id}
         type="date"

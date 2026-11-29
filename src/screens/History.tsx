@@ -3,6 +3,7 @@
  *  — Journal : les seances dans l'ordre, dépliables jusqu'au detail des series ;
  *  — Exercice : la progression d'un mouvement dans le temps.
  */
+import { HeaderButton } from '../components/Buttons';
 import { useMemo, useState } from 'react';
 import { abandonedCount } from '../../shared/entries.mjs';
 import { latestTodayLog } from '../../shared/journal.mjs';
@@ -25,13 +26,7 @@ export function History() {
   return (
     <div className="min-h-dvh bg-ink">
       <header className="pad-top pad-x pb-3">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
-        >
-          ← dojo
-        </button>
+        <HeaderButton onClick={() => navigate('/')}>← dojo</HeaderButton>
         <h1 className="fight-text fight-shadow text-p3 text-bone">historique</h1>
 
         <div className="mt-3 flex gap-1.5">
@@ -152,7 +147,7 @@ function LogCard({
             onClick={() => {
               if (resumeSession(log.id)) navigate('/arena');
             }}
-            className="bevel-sm keycap fight-text w-full bg-blood py-3 text-p2 text-bone disabled:opacity-50"
+            className="bevel-sm keycap label-text w-full bg-blood py-3 text-p2 text-bone disabled:opacity-50"
           >
             Reprendre la séance
           </button>

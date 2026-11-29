@@ -2,6 +2,7 @@
  * L'ecran de seance : une serie, deux compteurs, un bouton.
  * Tout le reste (bandeau, chrono, combo, combattants) est du retour d'information.
  */
+import { HeaderButton, MainAction } from '../components/Buttons';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { BigStepper } from '../components/BigStepper';
@@ -47,6 +48,9 @@ import {
   undoLastSet,
 } from '../store/session';
 import { useStore } from '../store/state';
+
+/** La confirmation de sortie d'une reprise : elle clot, elle n'efface rien. */
+const CLOSE_RESUME = 'Clôturer la reprise en conservant toutes les séries enregistrées ?';
 
 /** Duree du flash et du bond a chaque serie validee. */
 const STRIKE_MS = 220;
@@ -283,7 +287,7 @@ export function Arena() {
       <div className="min-h-dvh bg-ink pad-top pad-x pad-bottom">
         <Small onClick={() => navigate('/history')}>← historique</Small>
         <FamilyProgress live={live} exercises={state.exercises} />
-        <h1 className="fight-text mt-4 text-p3 text-bone">Compléter la séance</h1>
+        <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
         <p className="my-3 text-p2 text-ash">
           {live.programCode} · {doneEntries(live.entries).length} séries réalisées
         </p>
@@ -316,7 +320,7 @@ export function Arena() {
           <Small onClick={end}>terminer</Small>
           <Small
             onClick={() => {
-              if (confirm('Clôturer la reprise en conservant toutes les séries enregistrées ?')) {
+              if (confirm(CLOSE_RESUME)) {
                 abortSession();
                 navigate('/history', { replace: true });
               }
@@ -394,13 +398,7 @@ export function Arena() {
       {showExerciseHistory && (
         <div className="fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-ink">
           <header className="pad-top pad-x flex items-center justify-between gap-2 border-b-2 border-line pb-2">
-            <button
-              type="button"
-              onClick={() => setShowExerciseHistory(false)}
-              className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
-            >
-              ← retour
-            </button>
+            <HeaderButton onClick={() => setShowExerciseHistory(false)}>← retour</HeaderButton>
             <span className="fight-text text-p1 text-impact">historique</span>
           </header>
           <main className="pad-x min-h-0 flex-1 overflow-y-auto overflow-x-clip pad-bottom pt-3">
@@ -430,24 +428,16 @@ export function Arena() {
       )}
 
       <header className="pad-top pad-x flex items-center justify-between gap-2">
-        <button
-          type="button"
+        <HeaderButton
           onClick={() => {
-            if (
-              confirm(
-                live.resumedAt
-                  ? 'Clôturer la reprise en conservant toutes les séries enregistrées ?'
-                  : 'Abandonner la séance en cours ?',
-              )
-            ) {
+            if (confirm(live.resumedAt ? CLOSE_RESUME : 'Abandonner la séance en cours ?')) {
               abortSession();
               navigate('/', { replace: true });
             }
           }}
-          className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
         >
           ← quitter
-        </button>
+        </HeaderButton>
         {/* Qui joue, quand on se relaie sur un meme telephone : le rang, comme sur une borne. */}
         {users.length > 1 && (
           <span className="flex min-w-0 items-baseline gap-1.5">
@@ -465,16 +455,14 @@ export function Arena() {
             </span>
           )}
           {/* La seance entiere, et le saut vers un autre exercice quand la machine est prise. */}
-          <button
-            type="button"
+          <HeaderButton
             onClick={() => {
               setAdding(false);
               setShowMap(true);
             }}
-            className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
           >
             carte →
-          </button>
+          </HeaderButton>
         </div>
       </header>
 
@@ -682,25 +670,16 @@ export function Arena() {
 
       {/* Le geste principal, a portee de pouce, au ras du bas d'ecran. */}
       <div className="pad-x pad-bottom z-30 border-t-2 border-line bg-ink pt-2.5">
-        <button
-          type="button"
-          onClick={validate}
-          className="notch block w-full bg-line p-[3px] transition-transform duration-75
-                     active:translate-x-[3px] active:translate-y-[3px]"
-        >
-          <span className="notch relative flex h-[70px] w-full items-center justify-center overflow-hidden bg-blood">
-            <span className="speedlines absolute inset-0 opacity-40" />
-            <span className="fight-text fight-shadow relative text-p3 text-bone">
-              {reps === 0
-                ? 'Abandonner l’exercice'
-                : free
-                  ? 'valider la série'
-                  : next.planIndex >= live.plan.length && !live.resumedAt
-                    ? 'finish him'
-                    : 'impact'}
-            </span>
-          </span>
-        </button>
+        {/* Une phrase, ou un accent, se lit mieux en Silkscreen que dans la police arcade. */}
+        <MainAction onClick={validate} plain={reps === 0 || free}>
+          {reps === 0
+            ? 'Abandonner l’exercice'
+            : free
+              ? 'valider la série'
+              : next.planIndex >= live.plan.length && !live.resumedAt
+                ? 'finish him'
+                : 'impact'}
+        </MainAction>
       </div>
     </div>
   );

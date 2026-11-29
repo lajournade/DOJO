@@ -5,6 +5,7 @@
  * du plan reste celui du programme, `nextCursor` ramene sur ce qui reste. La derniere
  * ligne ajoute un exercice en fin de plan, pour cette seance seulement.
  */
+import { HeaderButton } from './Buttons';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { doneSets, stepStatus } from '../store/session';
@@ -36,13 +37,7 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
       className="fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-ink"
     >
       <header className="pad-top pad-x flex items-center justify-between gap-2 border-b-2 border-line">
-        <button
-          type="button"
-          onClick={onClose}
-          className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
-        >
-          ← retour
-        </button>
+        <HeaderButton onClick={onClose}>← retour</HeaderButton>
         <span className="fight-text text-p1 text-impact">{live.programCode}</span>
       </header>
 

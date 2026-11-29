@@ -1,6 +1,7 @@
 /** Ecran de fin de seance : le poing leve, puis le bilan qui se compte ligne a ligne. */
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { MainAction } from '../components/Buttons';
 import { Sprite, useFrame } from '../components/Sprite';
 import { kg } from '../format';
 import { sfx } from '../fx/audio';
@@ -210,16 +211,9 @@ export function Results() {
         >
           voir l'historique
         </button>
-        <button
-          type="button"
-          onClick={() => navigate('/', { replace: true })}
-          className="notch block w-full bg-line p-[3px] transition-transform duration-75
-                     active:translate-x-[3px] active:translate-y-[3px]"
-        >
-          <span className="notch flex h-14 w-full items-center justify-center bg-blood">
-            <span className="fight-text fight-shadow text-p3 text-bone">continue</span>
-          </span>
-        </button>
+        <MainAction compact onClick={() => navigate('/', { replace: true })}>
+          continue
+        </MainAction>
       </div>
     </div>
   );

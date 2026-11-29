@@ -111,6 +111,8 @@ figé : modifier un programme ne réécrit pas l'historique. Relations logiques 
 - `src/store/session.ts` : cycle de vie de séance, briefing, remplacement/ajout ;
   `progression.ts` : double progression, détection `bloqué`, transposition Epley (le briefing et
   l'arène lisent le même `advise`) ; `selectors.ts`, `programs.ts`, `statistics.ts`.
+- `src/components/Buttons.tsx` : `HeaderButton` (retour, quitter, carte) et `MainAction` (le
+  grand bouton au pouce) — les réutiliser plutôt que recopier leurs classes.
 - `src/format.ts` : seul endroit qui formate nombres et dates (`kg`, `decimal`, `formatDate`,
   `todayIso`…). `src/globals.ts` : types ajoutés à React/DOM (variables CSS, `webkitAudioContext`).
 - `src/fx/` : audio, secousse, wake lock (repli vidéo), appui long ; `sprites.ts` décrit les

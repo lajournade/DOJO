@@ -8,6 +8,7 @@
  *
  * La bibliotheque est commune a tous les joueurs ; le programme en cours, non.
  */
+import { HeaderButton } from '../components/Buttons';
 import { Fragment, useState } from 'react';
 import { useHold } from '../fx/hold';
 import { navigate } from '../router';
@@ -656,13 +657,9 @@ function Frame({
   return (
     <div className="min-h-dvh bg-ink">
       <header className="pad-top pad-x pb-3">
-        <button
-          type="button"
-          onClick={() => (onBack ? onBack() : navigate('/'))}
-          className="tap-target fight-text text-p1 tracking-[0.2em] text-ash"
-        >
+        <HeaderButton onClick={() => (onBack ? onBack() : navigate('/'))}>
           ← {back ?? 'dojo'}
-        </button>
+        </HeaderButton>
         <h1 className="fight-shadow truncate text-p3 font-bold uppercase leading-8 text-bone">
           {title ?? 'programmes'}
         </h1>
