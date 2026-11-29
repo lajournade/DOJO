@@ -10,10 +10,10 @@ téléphone s'en souvient. Les données vivent sur le PC, dans un fichier JSON.
 
 ## Démarrer
 
-Après avoir cloné le dépôt, installez les dépendances :
+Après avoir cloné le dépôt, installez les dépendances (Node 24 ou plus, voir `.node-version`) :
 
 ```bash
-npm install
+npm install          # installe aussi le hook git de pré-commit (.githooks/)
 ```
 
 Deux usages séparés, **une commande pour chacun** :
@@ -45,7 +45,7 @@ npm run dev
 
 Un seul terminal : `scripts/dev.mjs` lance l'API (`node --watch`, qui redémarre à chaque
 modification de `server/` ou `shared/`) et Vite, préfixe leurs sorties `[api]` / `[web]`, arrête
-l'autre si l'un tombe, et arrête les deux sur Ctrl-C (l'API enregistre son état avant de sortir).
+l'autre si l'un tombe, et arrête les deux sur Ctrl-C (l'API termine l'écriture en cours avant de sortir).
 Sans dépendance, comme le serveur. `npm run dev:api` et `npm run dev:web` lancent chaque moitié
 séparément ; `npm start` lance l'API seule, sans surveillance.
 
@@ -59,6 +59,30 @@ adresse. Le tableau complet est dans le README de `../Vigie`, qui surveille les 
 
 `npm run serve` compile l'interface puis lance le serveur complet (API + `dist/`) sur le port 5180 :
 c'est la validation locale d'un déploiement, pas une étape d'itération.
+
+### Qualité : une seule porte
+
+```bash
+npm run check        # formatage, lint typé, types, tests + couverture : tout doit être vert
+```
+
+| Commande | Rôle |
+|---|---|
+| `npm run format` / `format:check` | Prettier (`.prettierrc.json`) ; données, sprites et Markdown exclus (`.prettierignore`) |
+| `npm run lint` / `lint:fix` | oxlint, règles typées comprises (`.oxlintrc.json`) |
+| `npm run typecheck` | `tsc -b` : `src/`, `tests/`, et aussi `server/`, `shared/`, `scripts/` (JSDoc, `checkJs`) |
+| `npm test` | Vitest et sa couverture, rouge sous les seuils de `vite.config.ts` |
+
+`npm run check` est exactement ce que lancent le hook de pré-commit (`.githooks/pre-commit`,
+branché par `npm install`) et la CI GitHub Actions (`.github/workflows/ci.yml`), qui compile en
+plus l'interface et construit les deux images Docker. Un commit qui ne passe pas la porte ne
+part pas.
+
+Le lint est oxlint et non ESLint : TypeScript 7 (le compilateur natif) n'a plus d'API JavaScript,
+et oxlint est le seul à en tirer des règles typées (`no-floating-promises`, `no-unsafe-*`,
+`switch-exhaustiveness-check`…), en plus des règles React Compiler, hooks, accessibilité
+(`jsx-a11y`), cycles d'imports et Vitest. Une exception se justifie sur place :
+`// oxlint-disable-next-line <règle> -- <raison>`.
 
 ## Selfhost avec Docker
 
@@ -93,14 +117,16 @@ l'application s'ouvre alors en plein écran, sans barre Safari.
 
 - `Dockerfile` : une recette multi-étapes. `build` compile l'interface (dépendances de dev,
   jamais livrée) ; `backend` ne contient que `server/`, `shared/` et le seed (pas de
-  `node_modules`, tourne en utilisateur `node`) ; `frontend` est Caddy avec `dist/`.
+  `node_modules`, tourne en utilisateur `node`) et porte sa configuration (`PORT`, `HOST`,
+  `DOJO_DATA`) et son healthcheck ; `frontend` est Caddy avec `dist/`.
 - `compose.yaml` : backend et frontend n'ont que `expose`, rien n'est publié sur l'hôte en dehors
   du proxy. Le proxy attend que le backend soit *healthy* (sonde `GET /api/health`).
 - `deploy/Caddyfile` (proxy) et `deploy/frontend.Caddyfile` (statique : assets immuables un an,
-  le reste revalidé, routes de l'application repliées sur `index.html`).
+  un asset absent en 404, le reste revalidé, routes de l'application repliées sur `index.html`
+  — la même politique que `server/app.mjs`).
 - `DOJO_SITE=:80` sert en http sur le réseau local ou le VPN. Avec un nom de domaine
   (`DOJO_SITE=dojo.example.fr`, ports 80/443 joignables), Caddy obtient et renouvelle le
-  certificat HTTPS tout seul : service worker et Wake Lock deviennent disponibles sur Safari.
+  certificat HTTPS tout seul : le Wake Lock natif devient disponible sur Safari.
 
 **Données** : le volume nommé `dojo_data` (monté sur `/data`) contient `sport.json` et ses
 sauvegardes quotidiennes `backups/` (14 conservées). `make down` le conserve ; seul
@@ -117,7 +143,7 @@ mémoire par-dessus le fichier importé.
 
 **Changer d'adresse sur le téléphone** : le profil choisi et la file d'opérations hors ligne
 vivent dans le `localStorage` de l'origine (`http://<ip>:<port>`). Avant de passer l'icône
-d'accueil à une nouvelle adresse, vérifiez que le compteur `⇅` est à zéro, ou publiez le proxy
+d'accueil à une nouvelle adresse, vérifiez que le badge `hors ligne N` (ou `sync`) a disparu, ou publiez le proxy
 sur l'ancien port (`DOJO_HTTP_PORT=5180`) pour garder la même origine.
 
 ## Selfhost sans Docker
@@ -140,10 +166,11 @@ Le service lit `.env` à la racine du dépôt. Les données restent dans `data/`
 Le serveur écoute sur toutes les interfaces : une fois le VPN monté, l'adresse du PC
 sur le réseau VPN suffit. Rien d'autre à configurer.
 
-En `http://`, Safari refuse le *service worker* et le *Wake Lock* (contexte non
-sécurisé) : l'application fonctionne pleinement — les données sont sur le serveur, et
-l'écran reste allumé grâce au repli vidéo. Pour un vrai HTTPS et le mode hors-ligne
-complet, `tailscale serve` suffit, sans changer une ligne de code.
+En `http://`, Safari refuse le *Wake Lock* (contexte non sécurisé) : l'application
+fonctionne pleinement — les données sont sur le serveur, l'écran reste allumé grâce au repli
+vidéo, et la file d'opérations encaisse les coupures. Pour un vrai HTTPS, `tailscale serve`
+suffit, sans changer une ligne de code. L'application n'a pas de *service worker* : son
+interface se charge depuis le serveur, seule la saisie survit hors ligne.
 
 ## Données
 
@@ -200,49 +227,71 @@ python3 scripts/extract-xlsx.py ~/Downloads/"Sport 2026.xlsx"
 ## Tests
 
 ```bash
-npm test             # vitest, avec la couverture : rouge sous 80 % (lignes, fonctions, branches, instructions)
-npm run test:watch   # en continu, sans couverture
+npm test                                           # tout, avec la couverture et ses seuils
+npm run test:watch                                 # en continu, sans couverture
+npx vitest run tests/conops/05-remplacer.test.tsx  # un fichier
+npx vitest run -t "nom du test"                    # un test
 ```
 
-Vitest hérite de `vite.config.ts`, sans fichier dédié. Les tests tournent sous Node ; ceux qui
-rendent l'interface le disent en tête de fichier (`/** @vitest-environment jsdom */`), et
-`tests/support/setup.ts` fournit à jsdom ce qui lui manque (`matchMedia` en animations réduites,
-`confirm`, la vidéo du repli d'écran allumé). Trois étages :
+Vitest hérite de `vite.config.ts`, sans fichier dédié. La couverture est rouge sous **95 %** des
+lignes, fonctions et instructions et **90 %** des branches ; ces seuils ne se baissent jamais, et
+rien n'est exclu pour les tenir. Sont hors mesure, et seulement eux : `src/fx/sprites.ts` (des
+pixels), `src/globals.ts` (des types), `src/main.tsx` et `server/index.mjs` (l'amorçage — ce
+dernier vérifié de bout en bout dans un processus fils, que v8 n'instrumente pas).
 
-- **la logique, sous Node** — `tests/shared/ops.test.ts` (les dix-sept opérations et l'idempotence),
-  `tests/client/store/*.test.ts` (montée en charge, sélecteurs, familles, curseur de séance, file et
-  synchronisation), `tests/server/*.test.ts` (persistance, migration, sauvegardes, routes et CSV) ;
-- **les composants à horloge, sous jsdom** — le compteur qui accélère, l'intro VS, le son et
-  l'écran allumé, avec des horloges factices ;
+Les tests tournent sous Node ; ceux qui rendent l'interface le disent en tête de fichier
+(`/** @vitest-environment jsdom */`), et `tests/support/setup.ts` fournit à jsdom ce qui lui manque
+(`matchMedia` en animations réduites, `confirm`, la vidéo du repli d'écran allumé). Quatre étages :
+
+- **la logique, sous Node** — `tests/shared/` (les dix-huit opérations, l'idempotence, le refus
+  d'une salve, le parcours du plan, la migration du journal), `tests/client/store/` (montée en
+  charge, sélecteurs, familles, curseur de séance, statistiques, file et synchronisation : 422,
+  course entre lecture et envoi, stockage plein), `tests/server/` (persistance transactionnelle,
+  migrations, sauvegardes, routes et CSV) ;
+- **le vrai processus serveur** — `tests/server/index.test.ts` lance `node server/index.mjs` comme
+  systemd ou Docker : port, fichier, sauvegarde du démarrage, écriture avant accusé, arrêt sur
+  SIGTERM, seed d'un volume neuf ;
+- **les écrans et composants, sous jsdom** — le compteur qui accélère, l'intro VS, le son et
+  l'écran allumé avec des horloges factices ; le routeur ; l'historique et le bilan (rangs, records) ;
 - **un scénario par cas d'usage de cette page, dans `tests/conops/`** — premier lancement, séance
   complète, reprise et abandon, machine prise, remplacer, ajouter un exercice, superset,
   bibliothèque, montée en charge, bloqué et décharge, transposition, réseau coupé, historique et
-  export, multi-joueurs, deux joueurs sur un téléphone. Chacun monte `<App/>` dans jsdom et parle au **vrai serveur**, lancé sur
-  un port libre avec un `sport.json` temporaire ; `tests/support/appareil.ts` fait les gestes du
-  pouce (`clic`, `saisir`, `appuyerLong`, `basculerAppareil`…) et `tests/support/serveur.ts` relit le
-  fichier pour vérifier ce qui a atterri. Les états de départ viennent de `tests/support/fabrique.ts`.
+  export, multi-joueurs, deux joueurs sur un téléphone, reprendre depuis l'historique, abandon d'un
+  exercice, séance libre, statistiques. Chacun monte `<App/>` dans jsdom et parle au **vrai
+  serveur**, lancé sur un port libre avec un `sport.json` temporaire ; `tests/support/appareil.ts`
+  fait les gestes du pouce (`clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
+  `basculerAppareil`…) et `tests/support/serveur.ts` relit le fichier pour vérifier ce qui a
+  atterri. Les états de départ viennent de `tests/support/fabrique.ts`.
 
 `tests/fixtures/` tient les deux états figés qui servent à la migration ; `data/` n'est jamais lu par
-un test. Trois fichiers sont hors couverture : `src/fx/sprites.ts` (des pixels), `src/main.tsx`
-et `server/index.mjs` (l'amorçage, qui écoute un port).
+un test. Un correctif arrive avec le test qui échouait sans lui.
 
 ## Structure
 
 ```
-server/     serveur HTTP sans dépendance : store.mjs (le fichier), app.mjs (l'API), index.mjs (le port)
-shared/     opérations appliquées à l'identique par le client et le serveur
+server/     serveur HTTP sans dépendance, en .mjs typé par JSDoc :
+              store.mjs (le fichier, les migrations, les mises à jour transactionnelles),
+              app.mjs (l'API et les fichiers statiques), index.mjs (le port, les signaux)
+shared/     ce que client et serveur exécutent à l'identique :
+              ops.mjs (les opérations), journal.mjs (ordre des séances, séance en cours,
+              migration), plan.mjs (supersets et curseur), entries.mjs (lecture d'une série),
+              exercise-families.mjs (familles de mouvements)
 public/     icône, manifeste, et les deux polices bitmap embarquées
 src/        application React
   screens/     Players (le choix du profil), Roster (sélection de la séance), Arena (la
-               séance), Results, History, Program (la bibliothèque et ses éditeurs)
+               séance), Results, History, Statistics, Program (la bibliothèque et ses éditeurs)
   components/  PreFight (le briefing d'avant-combat), FightIntro, barres de vie, compteurs,
                PowerUp et Plateau (ce qui monte, ce qui piétine)
-  store/       état, file d'envoi, synchronisation, sélecteurs, familles de programme
+  store/       état, file d'envoi, synchronisation, sélecteurs, séance, progression, statistiques
   fx/          audio, secousse d'écran, écran allumé, appui long, sprites du combattant
-scripts/    dev.mjs (npm run dev), import du classeur, état initial, transcription d'images en sprites
-deploy/     Caddyfile (proxy), frontend.Caddyfile (statique), sport.service (systemd sans Docker)
+  format.ts    nombres et dates à la française — le seul endroit qui formate
+  types.ts     le modèle, et le contrat de chaque opération (`OpPayloads`)
+scripts/    dev.mjs (npm run dev), install-hooks.mjs (npm install), import du classeur, état
+            initial, programmes rejouables, transcription d'images en sprites
+deploy/     Caddyfile (proxy), frontend.Caddyfile (statique), unités systemd
 Dockerfile, compose.yaml, Makefile, .env.example   selfhost et raccourcis
-tests/      tests client, serveur et partagés, scénarios métier, utilitaires et fixtures
+tests/      tests partagés, client, serveur, scénarios métier, utilitaires et fixtures
+.githooks/, .github/workflows/   la porte de qualité, au commit et en CI
 ```
 
 ### Joueurs et programmes
@@ -420,9 +469,18 @@ du bandeau.
 
 Valider une série met l'état local à jour immédiatement, puis dépose une opération
 dans une file persistée en `localStorage`. La file part vers `POST /api/ops` ; chaque
-opération porte un identifiant, et le serveur ignore celles qu'il a déjà appliquées.
-Si le VPN tombe en pleine séance, la saisie continue, un compteur `⇅ N` s'affiche, et
-tout remonte au retour du réseau.
+opération porte un identifiant, et le serveur ignore celles qu'il a déjà appliquées (il en
+retient les 5 000 dernières : des mois de séances). Si le VPN tombe en pleine séance, la saisie
+continue, un badge `hors ligne N` s'affiche, et tout remonte au retour du réseau.
+
+Le serveur applique chaque salve à une copie de l'état, l'écrit sur le disque, puis seulement la
+sert : sa réponse `200` vaut accusé d'écriture, et c'est alors seulement que le téléphone oublie
+la salve. Un disque qui refuse d'écrire répond `500` — rien n'est appliqué, le téléphone renverra.
+Une opération qu'un serveur ne sait pas appliquer (un téléphone resté sur une version plus
+récente après un retour arrière, par exemple) est refusée avec son identifiant (`422`) : rien de
+la salve n'est appliqué, le téléphone la met de côté dans `dojo.rejected.v1` au lieu de la
+renvoyer indéfiniment, renvoie le reste, puis relit l'état du serveur. Si `localStorage` refuse
+d'écrire (stockage plein), la file continue en mémoire le temps de la session.
 
 Chaque opération porte le joueur qui l'a émise et ne touche que son sous-arbre : deux séances
 menées en parallèle ne se marchent jamais dessus. La bibliothèque de programmes, elle, est

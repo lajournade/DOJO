@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['tests/support/setup.ts'],
       coverage: {
         provider: 'v8',
+        // Le detail ne montre que les fichiers incomplets, le resume suit ; html dans coverage/.
+        reporter: [['text', { skipFull: true }], 'text-summary', 'html'],
         include: ['src/**', 'shared/**', 'server/**'],
         // sprites.ts est un tableau de pixels, globals.ts des types seuls, main.tsx et
         // server/index.mjs de l'amorcage. Ce dernier est verifie de bout en bout par

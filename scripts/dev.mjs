@@ -6,7 +6,7 @@
  *
  * Zero dependance (pas de concurrently) : deux processus, sorties prefixees, et si
  * l'un tombe l'autre est arrete — un dev a moitie lance ment plus qu'il n'aide.
- * Ctrl-C arrete les deux ; l'API enregistre son etat sur SIGTERM avant de sortir.
+ * Ctrl-C arrete les deux ; l'API termine l'ecriture en cours sur SIGTERM avant de sortir.
  * Le `.env` de la racine est lu par l'API (server/index.mjs) et par Vite (vite.config.ts).
  */
 import { spawn } from 'node:child_process';
