@@ -48,6 +48,22 @@ make up | down | logs | ps | health | backup | import | check   # selfhost Docke
   les tests pertinents), puis indiquer les commandes exécutées et leurs résultats. Ne jamais
   baisser un seuil ni exclure du code de la couverture pour faire passer un test.
 
+## Méthode de travail
+
+- **Un rendu visuel attendu se vérifie à l'écran**, pas seulement par des attributs dans les
+  tests : couleur, position, état d'un contrôle… Lancer l'application et en prendre une capture
+  (skill `run`) avant de déclarer le travail fini, sur la taille iPhone 12 Pro.
+- **La documentation suit le code** : si un changement touche ce que décrit `README.md` ou un
+  fichier de `docs/` (règle métier, donnée, déploiement, décision tranchée), le mettre à jour dans
+  le même commit. Un choix arbitré en cours de route rejoint `docs/decisions.md`.
+- **Réutiliser plutôt que dupliquer** : avant d'écrire une fonction, un calcul ou un bout de JSX,
+  chercher s'il existe déjà ; s'il existe sous une forme presque adaptée, refactorer l'existant
+  pour le partager plutôt que d'en recopier une variante.
+- **Des noms proches signalent une logique commune** : plusieurs variables ou fonctions aux noms
+  voisins (`familyByExerciseId` / `familyOf`, `week` / `earlier`…) appellent une vérification —
+  c'est souvent la même donnée calculée deux fois, à factoriser, ou un même concept à nommer
+  d'une seule façon.
+
 ## Workflow git
 
 - Tout développement terminé doit être commit.
