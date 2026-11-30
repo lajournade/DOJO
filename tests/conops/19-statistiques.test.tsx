@@ -1,18 +1,11 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isoDate } from '../../src/format';
+import { daysAgoIso as ilYa } from '../../src/format';
 import { demarrerAppareil } from '../support/appareil';
 import type { Appareil } from '../support/appareil';
 import { etat, journal, serie } from '../support/fabrique';
 import { demarrerServeur } from '../support/serveur';
 import type { ServeurDeTest } from '../support/serveur';
-
-/** La date d'il y a `jours` jours, au format du journal. */
-const ilYa = (jours: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - jours);
-  return isoDate(d);
-};
 
 /**
  * ConOps 19 — les statistiques : sur les trente derniers jours par defaut, ce qui a

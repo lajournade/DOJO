@@ -7,7 +7,7 @@ import type { ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil } from '../support/appareil';
 import type { Appareil } from '../support/appareil';
 import { etat, joueur, journal, serie } from '../support/fabrique';
-import { isoDate, todayIso } from '../../src/format';
+import { daysAgoIso, todayIso } from '../../src/format';
 
 let serveur: ServeurDeTest;
 let app: Appareil;
@@ -194,8 +194,6 @@ describe('ConOps 18 — la séance libre', () => {
     });
 
     it('grise les familles déjà travaillées dans la semaine, en jaune celle en cours', async () => {
-      const ilYaHuitJours = new Date();
-      ilYaHuitJours.setDate(ilYaHuitJours.getDate() - 8);
       serveur = await demarrerServeur(
         etat({
           programs: [],
@@ -207,7 +205,7 @@ describe('ConOps 18 — la séance libre', () => {
               series: [serie('squat-barre', 1, 60, 8), serie('traction', 1, 0, 0)],
             }),
             // La semaine d'avant ne compte pas.
-            journal({ date: isoDate(ilYaHuitJours), series: [serie('traction', 1, 0, 6)] }),
+            journal({ date: daysAgoIso(8), series: [serie('traction', 1, 0, 6)] }),
           ],
         }),
       );
@@ -218,8 +216,8 @@ describe('ConOps 18 — la séance libre', () => {
       const quads = () => app.racine.querySelector<HTMLElement>('[data-family="quads"]')!;
       const check = () => quads().querySelector('.family-progress-check');
 
-      expect(app.racine.querySelectorAll('[data-week]')).toHaveLength(1);
-      expect(quads().dataset.week).toBe('true');
+      expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
+      expect(quads().dataset.weekDone).toBe('true');
       expect(quads().dataset.done).toBeUndefined();
       expect(check()).not.toBeNull();
       expect(quads().getAttribute('aria-label')).toContain('déjà travaillée cette semaine');
@@ -231,7 +229,7 @@ describe('ConOps 18 — la séance libre', () => {
       await app.clic('valider la série');
       await app.attendre('série 2');
       expect(quads().dataset.done).toBe('true');
-      expect(app.racine.querySelectorAll('[data-week]')).toHaveLength(1);
+      expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
     });
 
     it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {

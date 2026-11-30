@@ -14,7 +14,7 @@ import {
   typicalMinutes,
   weekFamilies,
 } from '../../../src/store/selectors';
-import { formatDate, sinceLabel, todayIso, weekStart } from '../../../src/format';
+import { daysAgoIso, formatDate, sinceLabel, todayIso, weekStart } from '../../../src/format';
 import type { Exercise } from '../../../src/types';
 import {
   etat,
@@ -158,6 +158,8 @@ describe('les dates', () => {
     expect(sinceLabel('2026-09-04')).toBe('il y a 2 sem.');
     expect(sinceLabel('2026-06-01')).toBe('il y a 3 mois');
     expect(todayIso()).toBe('2026-09-18');
+    expect(daysAgoIso(0)).toBe('2026-09-18');
+    expect(daysAgoIso(30)).toBe('2026-08-19');
   });
 
   it('weekStart ramene une date au lundi de sa semaine, a cheval sur deux mois', () => {

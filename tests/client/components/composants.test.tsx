@@ -10,7 +10,7 @@ import { HealthBar, RoundClock } from '../../../src/components/HealthBar';
 import { comboLabel } from '../../../src/fx/combo';
 import { useElapsed } from '../../../src/fx/elapsed';
 import { FamilyProgress } from '../../../src/components/FamilyProgress';
-import { etape, item, journal, seanceEnCours, serie } from '../../support/fabrique';
+import { etape, item, seanceEnCours, serie } from '../../support/fabrique';
 
 /**
  * Les composants a horloge, sous horloges factices : l'acceleration du compteur,
@@ -64,7 +64,7 @@ describe('les composants à horloge et la progression par famille', () => {
           { id: 'traction', name: 'Traction', family: 'vertical-pull' },
           { id: 'curl-libre', name: 'Curl libre' },
         ]}
-        logs={[]}
+        week={new Set()}
       />,
     );
 
@@ -91,7 +91,7 @@ describe('les composants à horloge et la progression par famille', () => {
       <FamilyProgress
         live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }}
         exercises={[]}
-        logs={[]}
+        week={new Set()}
       />,
     );
 
@@ -112,36 +112,30 @@ describe('les composants à horloge et la progression par famille', () => {
           { id: 'traction', name: 'Traction', family: 'vertical-pull' },
           { id: 'rowing-barre', name: 'Rowing barre', family: 'horizontal-pull' },
         ]}
-        logs={[
-          journal({
-            date: '2026-09-15',
-            series: [serie('squat-barre', 1, 60, 8), serie('rowing-barre', 1, 40, 10)],
-          }),
-          journal({ date: '2026-09-11', series: [serie('traction', 1, 0, 6)] }),
-        ]}
+        week={new Set(['quads', 'horizontal-pull'])}
       />,
     );
 
-    // Travaillee mardi, sans exercice aujourd'hui : la pastille grise, la tuile neutre.
+    // Travaillee plus tot, sans exercice aujourd'hui : la pastille grise, la tuile neutre.
     const rowing = racine.querySelector<HTMLElement>('[data-family="horizontal-pull"]');
-    expect(rowing?.dataset.week).toBe('true');
+    expect(rowing?.dataset.weekDone).toBe('true');
     expect(rowing?.dataset.done).toBeUndefined();
     expect(rowing?.querySelector('.family-progress-check')).not.toBeNull();
     expect(rowing?.getAttribute('aria-label')).toBe(
       'Horizontal Pull, 0 sur 0 exercices validés, déjà travaillée cette semaine',
     );
-    // Travaillee mardi et en cours : la pastille prend le jaune de la famille active.
+    // Travaillee plus tot et en cours : la pastille prend le jaune de la famille active.
     const quads = racine.querySelector('[data-family="quads"]');
     expect(quads?.getAttribute('aria-current')).toBe('true');
     expect(quads?.querySelector('.family-progress-check')).not.toBeNull();
     expect(quads?.getAttribute('aria-label')).toBe(
       'Quads, 0 sur 1 exercices validés, déjà travaillée cette semaine, famille active',
     );
-    // La semaine precedente ne compte pas.
+    // Ni cette semaine ni dans la seance : pas de pastille.
     const traction = racine.querySelector<HTMLElement>('[data-family="vertical-pull"]');
-    expect(traction?.dataset.week).toBeUndefined();
+    expect(traction?.dataset.weekDone).toBeUndefined();
     expect(traction?.querySelector('.family-progress-check')).toBeNull();
-    expect(racine.querySelectorAll('[data-week]')).toHaveLength(2);
+    expect(racine.querySelectorAll('[data-week-done]')).toHaveLength(2);
   });
 
   describe(BigStepper, () => {

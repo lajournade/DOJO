@@ -18,6 +18,10 @@ export const tonnage = (entries: SetEntry[]) =>
 /** Les series reellement jouees : ni abandons, ni lignes vides. */
 export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => isDone(entry));
 
+/** La famille de chaque exercice du catalogue, par identifiant (absente s'il n'en a pas). */
+export const familyIndex = (exercises: Exercise[]) =>
+  new Map(exercises.map(({ id, family }) => [id, family]));
+
 /**
  * Les familles deja travaillees par le joueur dans la semaine de la seance : au moins une
  * serie jouee d'un exercice de la famille, dans un journal du lundi jusqu'a la seance,
@@ -27,8 +31,8 @@ export function weekFamilies(
   logs: SessionLog[],
   exercises: Exercise[],
   live: SessionLog,
-): Set<ExerciseFamily> {
-  const familyOf = new Map(exercises.map(({ id, family }) => [id, family]));
+): ReadonlySet<ExerciseFamily> {
+  const familyOf = familyIndex(exercises);
   const monday = weekStart(live.date);
   return new Set(
     logs

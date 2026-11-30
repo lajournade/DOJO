@@ -1,7 +1,7 @@
 import { EXERCISE_FAMILIES } from '../../shared/exercise-families.mjs';
-import { weekFamilies } from '../store/selectors';
+import { familyIndex } from '../store/selectors';
 import { doneSets, stepStatus } from '../store/session';
-import type { Exercise, ExerciseFamily, LiveSession, SessionLog } from '../types';
+import type { Exercise, ExerciseFamily, LiveSession } from '../types';
 import './FamilyProgress.css';
 
 // Chaque masque est un pictogramme monochrome dessiné sur une grille de 14 × 10.
@@ -68,18 +68,17 @@ interface Segment {
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
-  /** Le journal du joueur : ce qu'il a deja travaille dans la semaine. */
-  logs: SessionLog[];
+  /** Les familles deja travaillees plus tot dans la semaine (`weekFamilies`). */
+  week: ReadonlySet<ExerciseFamily>;
 }
 
-export function FamilyProgress({ live, exercises, logs }: Props) {
+export function FamilyProgress({ live, exercises, week }: Props) {
   const free = live.mode === 'free';
-  const week = weekFamilies(logs, exercises, live);
-  const familyByExerciseId = new Map(exercises.map(({ id, family }) => [id, family]));
+  const familyOf = familyIndex(exercises);
   const segmentsByFamily = new Map<ExerciseFamily, Segment[]>();
 
   for (const [index, step] of live.plan.entries()) {
-    const family = familyByExerciseId.get(step.exerciseId);
+    const family = familyOf.get(step.exerciseId);
     if (!family || !Object.hasOwn(tiles, family)) continue;
     const segments = segmentsByFamily.get(family) ?? [];
     segments.push({
@@ -103,23 +102,30 @@ export function FamilyProgress({ live, exercises, logs }: Props) {
         const segments = segmentsByFamily.get(family) ?? [];
         const done = segments.filter((segment) => segment.done).length;
         const active = segments.some((segment) => segment.active);
-        const earlier = week.has(family);
-        const label = `${EXERCISE_FAMILIES[family].label}, ${done} sur ${segments.length} exercices validés${earlier ? ', déjà travaillée cette semaine' : ''}`;
+        const weekDone = week.has(family);
+        const label = [
+          EXERCISE_FAMILIES[family].label,
+          `${done} sur ${segments.length} exercices validés`,
+          weekDone && 'déjà travaillée cette semaine',
+          active && 'famille active',
+        ]
+          .filter((part) => typeof part === 'string')
+          .join(', ');
         return (
           <li
             key={family}
             data-family={family}
             data-done={done > 0 || undefined}
-            data-week={earlier || undefined}
+            data-week-done={weekDone || undefined}
             aria-current={active || undefined}
-            aria-label={active ? `${label}, famille active` : label}
+            aria-label={label}
             className="family-progress-tile"
           >
             <span aria-hidden="true" className="family-progress-icon">
               <span className="family-progress-glyph">
                 <span style={{ boxShadow: iconShadows[family] }} />
               </span>
-              {(done > 0 || earlier) && <span className="family-progress-check" />}
+              {(done > 0 || weekDone) && <span className="family-progress-check" />}
             </span>
             <span aria-hidden="true" className="family-progress-label label-text">
               {tiles[family].short}

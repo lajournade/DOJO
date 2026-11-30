@@ -4,7 +4,7 @@
  */
 import { HeaderButton } from '../components/Buttons';
 import { useMemo, useState } from 'react';
-import { decimal, isoDate, todayIso } from '../format';
+import { daysAgoIso, decimal, todayIso } from '../format';
 import { navigate } from '../router';
 import { exerciseProgress } from '../store/statistics';
 import { useStore } from '../store/state';
@@ -12,15 +12,9 @@ import type { Tracking } from '../types';
 
 const PERIOD_DAYS = 30;
 
-const initialStart = () => {
-  const date = new Date();
-  date.setDate(date.getDate() - PERIOD_DAYS);
-  return isoDate(date);
-};
-
 export function Statistics() {
   const { state } = useStore();
-  const [start, setStart] = useState(initialStart);
+  const [start, setStart] = useState(() => daysAgoIso(PERIOD_DAYS));
   const [end, setEnd] = useState(todayIso);
   const rows = useMemo(() => exerciseProgress(state, start, end), [state, start, end]);
   const invalid = start > end;

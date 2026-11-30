@@ -19,7 +19,8 @@ import { keepAwake, rearmOnVisible, releaseAwake } from '../fx/wakelock';
 import { navigate } from '../router';
 import { deloadWeight, plateau } from '../store/progression';
 import type { Advice, Plateau as Stall } from '../store/progression';
-import { bestWeight } from '../store/selectors';
+import type { ExerciseFamily } from '../types';
+import { bestWeight, weekFamilies } from '../store/selectors';
 import {
   appendStep,
   finishSession,
@@ -77,6 +78,12 @@ export function Arena() {
   const [draftName, setDraftName] = useState<string | null>(null);
   const { shake, props: shakeProps } = useShake();
   const breath = useFrame(2, 2.5);
+  // L'arene se redessine a chaque image : les familles de la semaine ne se recalculent
+  // qu'au changement du journal ou de la seance.
+  const week = useMemo(
+    () => (live ? weekFamilies(state.logs, state.exercises, live) : new Set<ExerciseFamily>()),
+    [state.logs, state.exercises, live],
+  );
   // Le chrono de la seance : depuis `startedAt`, donc il survit a un rechargement.
   const elapsed = useElapsed(live?.startedAt ?? null);
 
@@ -185,7 +192,7 @@ export function Arena() {
       <FreeIdle
         live={live}
         exercises={state.exercises}
-        logs={state.logs}
+        week={week}
         frame={breath}
         elapsed={elapsed}
         onEnd={end}
@@ -193,7 +200,7 @@ export function Arena() {
     );
   }
   if (!step && live.resumedAt) {
-    return <ResumeEnd live={live} exercises={state.exercises} logs={state.logs} onEnd={end} />;
+    return <ResumeEnd live={live} exercises={state.exercises} week={week} onEnd={end} />;
   }
   if (!step) return null;
 
@@ -296,7 +303,7 @@ export function Arena() {
         flash={flash}
         elapsed={elapsed}
       />
-      <FamilyProgress live={live} exercises={state.exercises} logs={state.logs} />
+      <FamilyProgress live={live} exercises={state.exercises} week={week} />
 
       {/* Seule cette zone defile : la barre d'action reste sous le pouce. */}
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-3">

@@ -39,6 +39,17 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   d'interface (animations, menus contextuels) ; une garde que le typage rend inutile se supprime
   plutôt que de se tester (`referenceSet` rend un `WorkSet`).
 
+## Interface de séance
+
+- **La barre des familles se souvient de la semaine.** Une famille travaillée plus tôt dans la
+  semaine porte la pastille validée en gris ; validée dans la séance, en vert ; en cours, en jaune,
+  qui l'emporte sur le vert. La semaine va du lundi à la séance, dans le journal du seul joueur,
+  séances antérieures uniquement et abandons exclus : la séance elle-même est déjà montrée par les
+  segments. (`5eea524`)
+- **L'arène calcule ces familles une fois** (`useMemo` sur le journal et la séance) et les passe à
+  `FamilyProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
+  React Compiler n'est pas branché sur Vite.
+
 ## Déploiement
 
 - **La prod est la pile Compose du dépôt** (projet `dojo`, proxy publié sur 5180), démarrée par
