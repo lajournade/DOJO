@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createServer, request } from 'node:http';
 import type { Server } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -343,6 +343,35 @@ describe('le serveur HTTP', () => {
         sonde.close(() => ok());
       });
       await rm(dossierVide, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('une panne inattendue du magasin', () => {
+  it("repond 500 avec le message, meme quand ce n'est pas une Error", async () => {
+    // Un magasin qui leve une simple chaine : la reponse doit rester du JSON lisible.
+    const enPanne = {
+      get: () => {
+        // oxlint-disable-next-line typescript/only-throw-error, eslint/no-throw-literal -- c'est le cas a tester
+        throw 'disque absent';
+      },
+    } as unknown as Parameters<typeof createApp>[0]['store'];
+    const handler = createApp({ store: enPanne, dist: '/nulle-part' });
+    const sonde = createServer((req, res) => void handler(req, res));
+    await new Promise<void>((ok) => {
+      sonde.listen(0, '127.0.0.1', ok);
+    });
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { port } = sonde.address() as AddressInfo;
+      const res = await fetch(`http://127.0.0.1:${port}/api/state`);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toStrictEqual({ error: 'disque absent' });
+    } finally {
+      erreur.mockRestore();
+      await new Promise<void>((ok) => {
+        sonde.close(() => ok());
+      });
     }
   });
 });

@@ -92,7 +92,7 @@ que les règles contradictoires entre elles ou contraires au projet, chacune com
 ## Selfhost avec Docker
 
 Guide complet d'installation, de mise à jour, de sauvegarde et de dépannage :
-[docs/deploiement.md](docs/deploiement.md).
+[docs/deploiement.md](docs/deploiement.md). Les choix tranchés, et pourquoi : [docs/decisions.md](docs/decisions.md).
 
 ```
 téléphone → proxy (Caddy) :80 / :443      seul conteneur qui publie des ports
@@ -239,7 +239,7 @@ npx vitest run -t "nom du test"                    # un test
 ```
 
 Vitest hérite de `vite.config.ts`, sans fichier dédié. La couverture est rouge sous **98 %** des
-lignes, des fonctions et des instructions et **93 %** des branches ; ces seuils ne se baissent jamais, et
+lignes, des fonctions et des instructions et **95 %** des branches ; ces seuils ne se baissent jamais, et
 rien n'est exclu pour les tenir. Sont hors mesure, et seulement eux : `src/fx/sprites.ts` (des
 pixels), `src/globals.ts` (des types), `src/main.tsx` et `server/index.mjs` (l'amorçage — ce
 dernier vérifié de bout en bout dans un processus fils, que v8 n'instrumente pas).

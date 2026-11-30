@@ -49,19 +49,14 @@ function pastOnly(view: UserView): UserView {
  * La serie lourde de la derniere seance : la derniere a porter un RIR.
  * C'est elle qui porte le verdict, pas l'echauffement qui la precede.
  */
-function referenceSet(entries: SetEntry[]): SetEntry | null {
-  for (let i = entries.length - 1; i >= 0; i -= 1) {
-    const entry = entries[i];
-    if (
-      entry.reps !== 0 &&
-      entry.rir !== null &&
-      entry.rir !== undefined &&
-      entry.weight !== null
-    ) {
-      return entry;
-    }
-  }
-  return null;
+/** Une serie de travail : jouee, chargee, et dont le RIR a ete note. */
+type WorkSet = SetEntry & { rir: number; weight: number };
+
+const isWorkSet = (entry: SetEntry): entry is WorkSet =>
+  entry.reps !== 0 && entry.rir !== null && entry.rir !== undefined && entry.weight !== null;
+
+function referenceSet(entries: SetEntry[]): WorkSet | null {
+  return entries.findLast((entry) => isWorkSet(entry)) ?? null;
 }
 
 /**
@@ -89,12 +84,11 @@ const onGrid = (weight: number) => Math.max(0, Math.floor(weight / STEP_KG) * ST
  * Renvoie `null` des qu'un element manque : sans RIR, sans fourchette, ou dans la
  * fourchette, il n'y a rien a transposer et la double progression parle.
  */
-function transpose(step: PlanStep, ref: SetEntry, previousWeight: number): Advice | null {
+function transpose(step: PlanStep, ref: WorkSet, previousWeight: number): Advice | null {
   const { repMin } = step;
   const repMax = step.repMax ?? repMin;
   if (repMin === null || repMax === null) return null;
-  if (ref.reps === null || ref.weight === null || ref.weight <= 0) return null;
-  if (ref.rir === null || ref.rir === undefined) return null;
+  if (ref.reps === null || ref.weight <= 0) return null;
 
   // Toujours dans la fourchette prescrite : rien n'a change de famille.
   if (ref.reps >= repMin && ref.reps <= repMax) return null;
@@ -159,7 +153,7 @@ export function advise(view: UserView, step: PlanStep, setIndex: number): Advice
 
   // Sous la cible de RIR, on maintient — et sans rien annoncer : le silence est
   // le cas courant, et une seance difficile n'a pas besoin d'etre commentee.
-  if (step.targetRirMin !== null && (ref.rir ?? 0) < step.targetRirMin) return plain;
+  if (step.targetRirMin !== null && ref.rir < step.targetRirMin) return plain;
 
   // Cible de RIR absente : la progression se joue alors aux seules repetitions.
   const rirText =
@@ -225,7 +219,7 @@ export interface Plateau {
 export function plateau(view: UserView, step: PlanStep): Plateau | null {
   const refs = historyOf(pastOnly(view), step.exerciseId)
     .map((row) => referenceSet(row.entries))
-    .filter((e): e is SetEntry & { weight: number } => e !== null && e.weight !== null);
+    .filter((e) => e !== null);
 
   if (refs.length < PLATEAU_SESSIONS) return null;
 

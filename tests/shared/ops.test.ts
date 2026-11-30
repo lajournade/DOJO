@@ -425,3 +425,43 @@ describe('reprise, séance ouverte et rejeu', () => {
     expect(currentSession(s, 'u-2')).toMatchObject({ id: 'b', entries: [] });
   });
 });
+
+describe('les operations devant un etat inattendu', () => {
+  it('ne redemarre pas une seance deja terminee sous le meme identifiant', () => {
+    const s = etat({ logs: [journal({ id: 'deja', date: '2026-09-01', series: [] })] });
+    applyOp(
+      s,
+      op('session.start', {
+        userId: 'u-1',
+        session: { ...seanceEnCours({ plan: [] }), id: 'deja' },
+      }),
+    );
+    expect(s.logs).toHaveLength(1);
+    expect(currentSession(s, 'u-1')).toBeUndefined();
+  });
+
+  it("en seance libre, une serie d'un exercice absent du plan ne recompte rien", () => {
+    const plan = [etape(item('dips'))];
+    const s = etat({ logs: [{ ...seanceEnCours({ plan }), mode: 'free' as const }] });
+    applyOp(
+      s,
+      op('set.log', {
+        userId: 'u-1',
+        entry: { ...serie('traction', 1, 0, 5), itemId: 'ailleurs' },
+      }),
+    );
+    expect(currentSession(s, 'u-1')!.plan[0].sets).toBe(plan[0].sets);
+    // Retirer une serie hors limites ne touche a rien.
+    applyOp(s, op('set.remove', { userId: 'u-1', index: 9 }));
+    expect(currentSession(s, 'u-1')!.entries).toHaveLength(1);
+  });
+
+  it("refuse une salve dont le handler leve autre chose qu'une erreur", () => {
+    const s = etat();
+    // Un contenu mal forme : le handler leve en lisant `program.id` sur `null`.
+    const casse = { opId: 'x', type: 'program.save', payload: { program: null } } as unknown as Op;
+    expect(() => applyBatch(s, [casse])).toThrow(
+      expect.objectContaining({ opId: 'x', name: 'RejectedOpError' }),
+    );
+  });
+});

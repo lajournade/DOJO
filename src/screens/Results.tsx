@@ -13,6 +13,16 @@ import { doneEntries, recentLogs, tonnage } from '../store/selectors';
 import { useStore } from '../store/state';
 import type { SessionLog, UserView } from '../types';
 
+/**
+ * Les rangs, selon l'ecart de volume avec la fois precedente : S au-dela de +6 %, A a partir
+ * de +1 %, B jusqu'a -4 % (une seance a peine plus legere), C en dessous.
+ */
+const RANKS = [
+  { from: 0.06, rank: 'S' },
+  { from: 0.01, rank: 'A' },
+  { from: -0.04, rank: 'B' },
+] as const;
+
 /** Rang de la seance, compare a la fois precedente sur la meme seance du programme. */
 function grade(state: UserView, log: SessionLog): { rank: string; delta: number | null } {
   if (log.mode === 'free') return { rank: 'A', delta: null };
@@ -24,10 +34,8 @@ function grade(state: UserView, log: SessionLog): { rank: string; delta: number 
   if (!before) return { rank: 'A', delta: null };
 
   const delta = (load - before) / before;
-  if (delta >= 0.06) return { rank: 'S', delta };
-  if (delta >= 0.01) return { rank: 'A', delta };
-  if (delta >= -0.04) return { rank: 'B', delta };
-  return { rank: 'C', delta };
+  const rank = RANKS.find((r) => delta >= r.from)?.rank ?? 'C';
+  return { rank, delta };
 }
 
 /** Series ayant battu la meilleure charge connue sur l'exercice avant cette seance. */

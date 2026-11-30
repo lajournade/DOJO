@@ -6,6 +6,7 @@ import {
   exerciseName,
   historyOf,
   knownSets,
+  lastPlayed,
   lastRun,
   lastSet,
   recentLogs,
@@ -163,5 +164,39 @@ describe('les abandons', () => {
     expect(lastSet(state, 'squat-barre', 2)?.weight).toBe(70);
     expect(historyOf(state, 'squat-barre')[0].entries).toHaveLength(3);
     expect(doneEntries([serie('dips', 1, 0, 8), serie('dips', 2, 0, null)])).toHaveLength(1);
+  });
+});
+
+describe('les lectures du journal, cas limites', () => {
+  const journalAbandon = [
+    journal({
+      id: 'a',
+      date: '2026-09-01',
+      series: [serie('dips', 1, 20, 8), serie('dips', 2, 20, 6)],
+    }),
+    journal({ id: 'b', date: '2026-09-08', series: [serie('dips', 1, 25, 0)] }),
+  ];
+
+  it("passe une seance ou l'exercice n'a ete qu'abandonne, et remonte a la precedente", () => {
+    const state = vue(etat({ logs: journalAbandon }));
+    expect(lastPlayed(state, 'dips')).toMatchObject({ setIndex: 2, weight: 20 });
+    expect(knownSets(state, 'dips')).toBe(2);
+    expect(lastPlayed(state, 'inconnu')).toBeUndefined();
+    expect(knownSets(state, 'inconnu')).toBeNull();
+  });
+
+  it('le record ignore les series sans charge, et les seances encore ouvertes', () => {
+    const terminee = journal({
+      date: '2026-09-01',
+      series: [serie('dips', 1, null, 8), serie('dips', 2, 15, 8)],
+    });
+    const ouverte = {
+      ...journal({ date: '2026-09-02', series: [serie('dips', 1, 99, 8)] }),
+      endedAt: null,
+    };
+    const state = vue(etat({ logs: [terminee] }));
+    expect(bestWeight(state, 'dips')).toBe(15);
+    // Meme glissee dans le journal lu, une seance ouverte ne fait pas de record.
+    expect(bestWeight({ ...state, logs: [terminee, ouverte] }, 'dips')).toBe(15);
   });
 });

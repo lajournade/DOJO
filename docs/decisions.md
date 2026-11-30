@@ -1,0 +1,53 @@
+# Décisions
+
+Ce qui a été tranché, et pourquoi — pour ne pas le rejouer. Le détail est dans les messages de
+commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
+
+## Données et synchronisation
+
+- **Un accusé `200` vaut écriture sur le disque.** Le serveur applique chaque salve à une copie,
+  l'écrit, puis la sert (`store.update`). Avant, un disque en échec répondait quand même `200` et
+  le téléphone oubliait des séries jamais écrites. (`a439c09`)
+- **Une opération refusée ne bloque pas la file.** Le serveur répond `422 { opId }` sans rien
+  appliquer de la salve ; le client met l'opération de côté (`dojo.rejected.v1`), envoie le reste
+  et relit l'état. C'est le cas d'un téléphone resté sur une version plus récente après un retour
+  arrière. (`a439c09`)
+- **5 000 identifiants d'opérations retenus** pour l'idempotence (400 auparavant) : des mois de
+  séances, pour qu'une file renvoyée après une longue coupure ne se rejoue pas. (`a439c09`)
+- **`session.reorder` garde son handler** alors que plus rien ne l'émet : une file d'avant peut
+  encore en porter une, et une opération inconnue serait refusée.
+- **Le filtre `pastOnly` de la progression reste**, bien que la vue d'un joueur ne contienne que
+  des séances terminées : défense en profondeur, documentée par un test.
+
+## Code et outillage
+
+- **oxlint, pas ESLint.** TypeScript 7 (le compilateur natif) n'a pas d'API JavaScript :
+  `typescript-eslint` ne peut pas s'y brancher, oxlint donne les règles typées. Toutes les
+  catégories sont actives ; chaque exception est justifiée dans `.oxlintrc.json`, et une
+  directive devenue inutile fait échouer le lint. (`a439c09`, `2dd57a0`, `f27361b`)
+- **`server/` et `shared/` restent en `.mjs`**, exécutés par Node sans compilation, typés en JSDoc
+  et vérifiés par `tsc` (`checkJs`). Les anciens `.d.ts` n'étaient lus par aucun import et
+  divergeaient du code : supprimés. (`a439c09`)
+- **Les grands écrans se découpent en dossier** (`screens/arena/`, `screens/program/`) plutôt que
+  de relever les seuils de complexité (20) ou de taille de fichier (400 lignes). (`2dd57a0`)
+- **Tailwind ne lit que `src/`.** Sans cette borne, le CSS dépendait des fichiers présents là où
+  l'on compile (tests, docs, CI) : le build n'était pas reproductible. (`3007be6`)
+- **La confirmation native** (`confirmAction`) protège chaque geste destructeur : accessible,
+  toujours au premier plan, impossible à valider par mégarde au pouce.
+- **Les seuils de couverture ne se baissent jamais** ; ils suivent ce qui est atteint (98 % des
+  lignes, fonctions et instructions, 95 % des branches). Les branches restantes sont des gardes
+  d'interface (animations, menus contextuels) ; une garde que le typage rend inutile se supprime
+  plutôt que de se tester (`referenceSet` rend un `WorkSet`).
+
+## Déploiement
+
+- **La prod est la pile Compose du dépôt** (projet `dojo`, proxy publié sur 5180), démarrée par
+  l'unité `deploy/sport-docker.service`. L'ancienne pile `dojo-prod` (SQLite) est arrêtée depuis le
+  2026-11-28 ; ses données ont été vérifiées identiques à la prod le 2026-11-30.
+- **L'environnement l'emporte sur `.env`** partout : serveur, Compose et Makefile. Le Makefile
+  l'écrasait et le réexportait à Compose. (`e532e12`)
+- **On répète avant de toucher la prod** : `deploy/repetition.yaml` lance une copie complète
+  (projet, images, volumes, ports à part). Déploiement, retour arrière et commandes systemd y ont
+  été répétés, puis l'aller-retour a été fait sur la prod. (`e532e12`, `bd3e4db`)
+- **Pas de service worker** : l'interface se charge depuis le serveur ; seule la saisie survit
+  hors ligne, par la file d'opérations.

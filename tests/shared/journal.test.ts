@@ -35,3 +35,23 @@ describe(migrateJournal, () => {
     expect(state).toStrictEqual(avant);
   });
 });
+
+describe('ordre et migration, cas limites', () => {
+  it('range une seance importee, sans heure, avant celles du meme jour qui en ont une', async () => {
+    const { compareLogs } = await import('../../shared/journal.mjs');
+    const importee = { date: '2026-09-01', startedAt: null };
+    const chronometree = { date: '2026-09-01', startedAt: '2026-09-01T08:00:00Z' };
+    expect(compareLogs(importee, chronometree)).toBeLessThan(0);
+    expect(compareLogs(importee, { ...importee })).toBe(0);
+  });
+
+  it('migre un `liveSessions` vide ou nul sans rien perdre', () => {
+    const state = {
+      ...etat({ logs: [journal({ date: '2026-09-01', series: [] })] }),
+      liveSessions: null,
+    };
+    expect(migrateJournal(state as unknown as Parameters<typeof migrateJournal>[0])).toBe(true);
+    expect(state).not.toHaveProperty('liveSessions');
+    expect(state.logs).toHaveLength(1);
+  });
+});

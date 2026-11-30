@@ -100,6 +100,10 @@ export function lastRun(s: UserView, sessionId: string): SessionLog | null {
  * du classeur n'en ont pas, et une seance oubliee ouverte une nuit entiere n'a rien a
  * dire d'une duree — les deux sont ecartees plutot que moyennees.
  */
+/** Une seance chronometree plus courte ou plus longue ne dit rien de sa duree habituelle. */
+const MIN_SESSION_MINUTES = 5;
+const MAX_SESSION_MINUTES = 240;
+
 export function typicalMinutes(s: UserView, sessionId: string): number | null {
   const durations = s.logs
     .flatMap(({ sessionId: id, startedAt, endedAt }) =>
@@ -107,7 +111,7 @@ export function typicalMinutes(s: UserView, sessionId: string): number | null {
         ? [(Date.parse(endedAt) - Date.parse(startedAt)) / 60_000]
         : [],
     )
-    .filter((m) => m >= 5 && m <= 240)
+    .filter((m) => m >= MIN_SESSION_MINUTES && m <= MAX_SESSION_MINUTES)
     .toSorted((a, b) => a - b);
   if (durations.length === 0) return null;
 

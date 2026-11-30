@@ -106,7 +106,8 @@
     "react/jsx-no-literals": "off",
     // Transformation JSX automatique (React 17+) : React n'a pas a etre importe.
     "react/react-in-jsx-scope": "off",
-    // Les hooks `useHold` et `useShake` rendent des jeux de props types, faits pour etre etales.
+    // Les hooks `useHold` et `useShake` rendent des jeux de props types, faits pour etre etales ;
+    // les sous-composants prives d'une carte (StepCard → Title, StepTags) recoivent ses props.
     "react/jsx-props-no-spreading": "off",
     // De petits composants de presentation prives (Tag, Row…) vivent avec leur ecran.
     "react/no-multi-comp": "off",
@@ -131,13 +132,17 @@
     "unicorn/prefer-global-this": "off",
     // Imports nommes depuis `node:path` & co plutot que l'objet par defaut.
     "unicorn/import-style": "off",
-    // Les nombres magiques restants sont des dimensions d'ecran et des durees d'animation ;
-    // les valeurs du metier sont des constantes nommees.
+    // Les nombres restants sont des dimensions d'ecran, des durees d'animation et des
+    // frequences sonores ; les valeurs du metier sont nommees (STEP_KG, PLATEAU_SESSIONS,
+    // RANKS, COMBO_TIERS, APPLIED_HISTORY, MIN/MAX_SESSION_MINUTES…).
     "eslint/no-magic-numbers": "off",
-    // Prettier compose chaines de ternaires et commentaires de fin de ligne a sa facon.
+    // Le ternaire est l'idiome du rendu conditionnel en JSX.
     "eslint/no-ternary": "off",
+    // Prettier met une chaine de ternaires en colonne, lisible, et retire les parentheses
+    // qu'exigerait unicorn ; la complexite reste bornee par `eslint/complexity`.
     "eslint/no-nested-ternary": "off",
     "unicorn/no-nested-ternary": "off",
+    // Un commentaire de fin de ligne qualifie la valeur qu'il suit (un exemple, une unite).
     "eslint/no-inline-comments": "off",
     // Prettier ecrit les litteraux hexadecimaux en minuscules.
     "unicorn/number-literal-case": "off",
@@ -152,7 +157,8 @@
     "promise/avoid-new": "off",
     // Les noms des fonctions de resolution sont en francais dans les tests (ok, ko).
     "promise/param-names": "off",
-    // Les rappels imbriques tiennent souvent dans une ligne lisible.
+    // `expect(…map(…))` dans les tests et `map` dans le JSX empilent des appels sans ajouter de
+    // logique ; la complexite reelle est bornee par `eslint/complexity` et `max-depth`.
     "unicorn/max-nested-calls": "off",
     // L'autofocus d'une cellule que l'on vient d'ouvrir d'un appui est le geste attendu au pouce.
     "jsx-a11y/no-autofocus": "off",
@@ -160,13 +166,21 @@
     // eux, sont memoises (`useExerciseNames`) : `jsx-no-new-array-as-prop` reste active.
     "react-perf/jsx-no-new-function-as-prop": "off",
     "react-perf/jsx-no-new-object-as-prop": "off",
-    // Des regles de projet restreint que rien ne justifie ici.
+    // Le type d'un mock se deduit de son implementation, ecrite a cote.
     "vitest/require-mock-type-parameters": "off",
+    // Toute assertion asynchrone est attendue (`await`), jamais dans un rappel : rien a compter.
     "vitest/prefer-expect-assertions": "off",
+    // Le delai par defaut de Vitest suffit a tous les tests ; s'il fallait le changer, ce
+    // serait dans vite.config.ts pour tous, pas test par test.
     "vitest/require-test-timeout": "off",
+    // Les fonctions de Vitest sont importees explicitement (globals desactives) : cette regle
+    // demande l'inverse.
     "vitest/no-importing-vitest-globals": "off",
+    // Les hooks montent le vrai serveur et l'appareil des scenarios : c'est voulu.
     "vitest/no-hooks": "off",
+    // Un scenario metier verifie plusieurs effets d'un meme geste (ecran, fichier, file).
     "vitest/max-expects": "off",
+    // `expect(await x)` lit la valeur comme l'utilisateur la recevrait.
     "vitest/prefer-expect-resolves": "off",
     // `toBe(true)` est plus strict que `toBeTruthy()` : on garde le plus strict.
     "vitest/prefer-to-be-truthy": "off",

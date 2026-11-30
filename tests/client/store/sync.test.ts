@@ -224,6 +224,34 @@ describe('flush et pull', () => {
     expect(getState().exercises.some((e) => e.id === 'dips')).toBe(true);
   });
 
+  it("traite un 422 dont l'identifiant n'est pas une chaine comme un echec a reessayer", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ opId: 42 }) })),
+    );
+    const { flush, queue } = await charger();
+    queue.enqueue(op('a'));
+    expect(await flush()).toBe(false);
+    expect(queue.rejected()).toStrictEqual([]);
+  });
+
+  it('pull signale une erreur inattendue pendant le rejeu au lieu de l’avaler', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(etat())),
+    );
+    const { pull, queue, getSnapshot } = await charger();
+    // Une operation mal formee dont le handler leve hors de l'application elle-meme.
+    queue.enqueue({ opId: 'x', type: 'log.remove', payload: { logId: 'l' } });
+    const ops = await import('../../../shared/ops.mjs');
+    const espion = vi.spyOn(ops, 'applyBatch').mockImplementation(() => {
+      throw new TypeError('panne');
+    });
+    expect(await pull()).toBe(false);
+    expect(getSnapshot().status).toBe('offline');
+    espion.mockRestore();
+  });
+
   it('pull ecarte une operation locale qui ne s’applique plus, sans perdre la vue', async () => {
     vi.stubGlobal(
       'fetch',

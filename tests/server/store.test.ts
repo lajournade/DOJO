@@ -234,5 +234,16 @@ describe('le fichier d’état', () => {
       expect(await createStore({ file: fichier, log: () => {} }).load()).toStrictEqual(state);
       expect(JSON.parse(await readFile(archive, 'utf8'))).toStrictEqual(ancien);
     });
+
+    it("n'ecrase pas l'archive d'avant le journal unifie si elle existe deja", async () => {
+      const { etat } = await import('../support/fabrique');
+      const ancien = { ...etat(), liveSessions: {} };
+      await writeFile(fichier, JSON.stringify(ancien));
+      await mkdir(join(dossier, 'backups'), { recursive: true });
+      const archive = join(dossier, 'backups', 'sport-before-unified-journal.json');
+      await writeFile(archive, '{"premiere":"archive"}');
+      await createStore({ file: fichier, log: () => {} }).load();
+      expect(JSON.parse(await readFile(archive, 'utf8'))).toStrictEqual({ premiere: 'archive' });
+    });
   });
 });

@@ -61,3 +61,33 @@ describe(exerciseProgress, () => {
     expect(exerciseProgress(state, '2026-09-01', '2026-09-30')[0].name).toBe('Exercice disparu');
   });
 });
+
+describe('exerciseProgress, ordre et valeurs absentes', () => {
+  it('departage deux seances du meme jour sans heure par leur identifiant', () => {
+    const state = vue(
+      etat({
+        logs: [
+          journal({ id: 'b', date: '2026-09-01', series: [serie('dips', 1, 30, 8)] }),
+          journal({ id: 'a', date: '2026-09-01', series: [serie('dips', 1, 20, 8)] }),
+        ],
+      }),
+    );
+    expect(exerciseProgress(state, '2026-09-01', '2026-09-01')).toMatchObject([
+      { first: 20, last: 30, delta: 10 },
+    ]);
+  });
+
+  it("une premiere seance sans charge ne permet pas de dire l'ecart", () => {
+    const state = vue(
+      etat({
+        logs: [
+          journal({ id: 'a', date: '2026-09-01', series: [serie('dips', 1, null, 8)] }),
+          journal({ id: 'b', date: '2026-09-02', series: [serie('dips', 1, 20, 8)] }),
+        ],
+      }),
+    );
+    expect(exerciseProgress(state, '2026-09-01', '2026-09-30')).toMatchObject([
+      { first: null, last: 20, delta: null, sessions: 2 },
+    ]);
+  });
+});

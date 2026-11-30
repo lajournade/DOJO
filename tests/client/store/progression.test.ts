@@ -199,3 +199,47 @@ describe('les abandons', () => {
     expect(plateau(avec([...stalled, zero]), squat)).toStrictEqual(plateau(avec(stalled), squat));
   });
 });
+
+describe('les cas limites de la montee en charge', () => {
+  it('ne propose rien pour un exercice chronometre', () => {
+    const gainage = { ...etape(item('squat-barre')), tracking: 'duration' as const };
+    expect(advise(avec(historiqueMontee()), gainage, 1)).toBeNull();
+  });
+
+  it('sans repetitions ni fourchette connues, reconduit la charge sur huit repetitions', () => {
+    const sansFourchette = etape(item('squat-barre', { repMin: null, repMax: null }));
+    const logs = [journal({ date: '2026-09-01', series: [serie('squat-barre', 1, 60, null)] })];
+    expect(advise(avec(logs), sansFourchette, 1)).toMatchObject({
+      weight: 60,
+      reps: 8,
+      trend: 'hold',
+    });
+  });
+
+  it('transpose sans cible de RIR comme si la reserve visee etait nulle', () => {
+    const force = etape(item('squat-barre', { repMin: 3, repMax: 5, targetRirMin: null }));
+    const a = advise(avec(historiqueCycle()), force, 3)!;
+    expect(a.trend).toBe('shift');
+    // 100 kg × 8 a RIR 2 : 1RM estime 133,3 kg ; a 3 repetitions sans reserve, 121,2 kg,
+    // arrondi au cran du compteur en dessous.
+    expect(a.weight).toBe(120);
+  });
+
+  it('ne transpose pas vers une charge nulle : la double progression reprend la main', () => {
+    const logs = [journal({ date: '2026-09-01', series: [serie('squat-barre', 1, 1, 8, 2)] })];
+    const force = etape(item('squat-barre', { repMin: 3, repMax: 5 }));
+    // 1 kg × 8 transpose a 3–5 repetitions tomberait a 0 : pas de transposition. Huit
+    // repetitions depassent le haut de la fourchette : la charge monte d'un cran.
+    expect(advise(avec(logs), force, 1)).toMatchObject({ trend: 'up', weight: 3.5, reps: 3 });
+  });
+
+  it('un palier sans repetitions notees reste un palier', () => {
+    const logs = ['2026-09-01', '2026-09-05', '2026-09-09'].map((date) =>
+      journal({ id: date, date, series: [serie('squat-barre', 1, 100, null, 1)] }),
+    );
+    expect(plateau(avec(logs), etape(item('squat-barre')))).toStrictEqual({
+      sessions: 3,
+      weight: 100,
+    });
+  });
+});

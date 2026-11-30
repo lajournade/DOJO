@@ -7,7 +7,8 @@ sur iPhone 12 Pro. React 19 + TypeScript 7 servi par Vite (pas Next.js), API HTT
 dépendance**, persistance dans un fichier JSON. Le code, les commentaires, les tests et le README
 sont en français. Lire `README.md` avant toute modification du comportement métier, des données,
 du déploiement ou de l'habillage : il documente précisément les règles (progression, reprise,
-superset, séance libre, synchronisation, migrations). `docs/deploiement.md` couvre la production.
+superset, séance libre, synchronisation, migrations). `docs/deploiement.md` couvre la production,
+`docs/decisions.md` ce qui a été tranché et pourquoi : le lire avant de revenir sur un choix.
 
 ## Commandes
 
@@ -21,7 +22,7 @@ npm start            # l'API seule, sans surveillance (server/index.mjs)
 npm run lint         # oxlint, règles typées (.oxlintrc.json) ; lint:fix corrige ce qui peut l'être
 npm run typecheck    # tsc -b : src, tests, et server/shared/scripts en JSDoc (checkJs)
 npm run format       # prettier --write . ; format:check pour vérifier
-npm test             # vitest run --coverage ; échoue sous 98 % lignes/fonctions/instructions, 93 % branches
+npm test             # vitest run --coverage ; échoue sous 98 % lignes/fonctions/instructions, 95 % branches
 npm run test:watch   # vitest sans couverture
 npx vitest run tests/conops/05-remplacer.test.tsx   # un seul fichier
 npx vitest run -t "nom du test"                     # un seul test
