@@ -85,6 +85,18 @@ describe('les composants à horloge et la progression par famille', () => {
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(6);
   });
 
+  it('affiche toutes les familles en séance libre, même sans exercice', async () => {
+    await rendre(
+      <FamilyProgress live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }} exercises={[]} />,
+    );
+
+    expect(racine.querySelectorAll('[data-family]')).toHaveLength(8);
+    expect(racine.querySelectorAll('[data-status]')).toHaveLength(0);
+    expect(racine.querySelector('[data-family="core"]')?.getAttribute('aria-label')).toBe(
+      'Core, 0 sur 0 exercices validés',
+    );
+  });
+
   describe(BigStepper, () => {
     it("avance d'un pas a l'appui, puis accelere, puis par quatre", async () => {
       const onChange = vi.fn();

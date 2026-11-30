@@ -81,8 +81,8 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
     segmentsByFamily.set(family, segments);
   }
 
-  if (free && segmentsByFamily.size === 0) return null;
-
+  // Toutes les familles restent affichees, seance programmee ou libre, meme vides : la
+  // barre montre aussi ce qui n'a pas encore ete travaille.
   return (
     // `role="list"` n'est pas redondant ici : Safari retire la semantique de liste a un
     // `<ul>` sans puces (`list-style-type: none`), et VoiceOver ne l'annoncerait plus.
@@ -90,7 +90,6 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
     <ul role="list" aria-label="Progression par famille" className="family-progress">
       {familyOrder.map((family) => {
         const segments = segmentsByFamily.get(family) ?? [];
-        if (free && segments.length === 0) return null;
         const done = segments.filter((segment) => segment.done).length;
         const active = segments.some((segment) => segment.active);
         const label = `${EXERCISE_FAMILIES[family].label}, ${done} sur ${segments.length} exercices validés`;

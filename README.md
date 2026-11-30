@@ -366,7 +366,9 @@ Depuis l’accueil, **Séance libre** démarre le chrono sans programme. Ajoutez
 avec le catalogue ou un nouveau nom, puis validez les séries une par une. La première
 saisie reprend la dernière série connue du joueur (sinon 0 kg et 8 répétitions), puis
 chaque série reprend les valeurs de la précédente. Aucune progression automatique ni
-nombre de séries prévu ; le RIR est facultatif à chaque validation.
+nombre de séries prévu ; le RIR est facultatif à chaque validation. Comme en séance
+programmée, la barre des familles d’exercices affiche toujours les huit familles, même
+celles qui n’ont encore aucun exercice.
 
 **Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.

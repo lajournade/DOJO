@@ -159,10 +159,14 @@ describe('ConOps 18 — la séance libre', () => {
     it('enchaîne les séries d’un exercice chronométré en séance libre', async () => {
       await boot(true);
       const families = () => [...app.racine.querySelectorAll<HTMLElement>('[data-family]')];
+      const worked = () => families().filter((family) => family.querySelector('[data-status]'));
       const core = () => app.racine.querySelector('[data-family="core"]');
-      expect(families()).toHaveLength(0);
+      // Toutes les familles sont affichees des le depart, meme sans exercice.
+      expect(families()).toHaveLength(8);
+      expect(worked()).toHaveLength(0);
       await add('Gainage', true, true);
-      expect(families()).toHaveLength(1);
+      expect(families()).toHaveLength(8);
+      expect(worked()).toHaveLength(1);
       expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
       await app.clic('valider la série');
       await app.attendre('série 2');
@@ -179,11 +183,12 @@ describe('ConOps 18 — la séance libre', () => {
       await app.appuyer('augmenter');
       await app.clic('valider la série');
       await add('Squat barre');
-      expect(families().map((family) => family.dataset.family)).toStrictEqual(['quads', 'core']);
+      expect(worked().map((family) => family.dataset.family)).toStrictEqual(['quads', 'core']);
       await app.clicBouton('2');
       await app.clic('valider la série');
       await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-      expect(families()).toHaveLength(2);
+      expect(families()).toHaveLength(8);
+      expect(worked()).toHaveLength(2);
       expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
     });
 
