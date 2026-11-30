@@ -15,6 +15,8 @@
   --family-tone: var(--color-ash);
   --family-edge: var(--color-lit);
   --family-fill: var(--color-ink-2);
+  /* La pastille validee : grise pour une famille travaillee plus tot dans la semaine. */
+  --family-check: var(--color-ash);
   display: grid;
   grid-template-rows: 32px 12px 5px;
   gap: 3px;
@@ -26,12 +28,14 @@
   --family-tone: var(--color-jade);
   --family-edge: var(--color-jade);
   --family-fill: color-mix(in srgb, var(--color-jade) 15%, var(--color-dim));
+  --family-check: var(--color-jade);
 }
 
 .family-progress-tile[aria-current] {
   --family-tone: var(--color-impact);
   --family-edge: var(--color-impact);
   --family-fill: color-mix(in srgb, var(--color-impact) 14%, var(--color-dim));
+  --family-check: var(--color-impact);
 }
 
 .family-progress-icon {
@@ -73,7 +77,7 @@
   height: 13px;
   place-items: center;
   border-radius: 50%;
-  background: var(--color-jade);
+  background: var(--family-check);
   color: var(--color-dim);
 }
 

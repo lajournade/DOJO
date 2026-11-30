@@ -11,16 +11,17 @@ import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
 import { useExerciseNames } from '../../store/useExerciseNames';
-import type { Exercise, LiveSession } from '../../types';
+import type { Exercise, LiveSession, SessionLog } from '../../types';
 import { CLOSE_RESUME } from './messages';
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
+  logs: SessionLog[];
   onEnd: () => void;
 }
 
-export function ResumeEnd({ live, exercises, onEnd }: Props) {
+export function ResumeEnd({ live, exercises, logs, onEnd }: Props) {
   // La saisie de l'exercice a ajouter : `null` tant que la ligne reste un bouton.
   const [draft, setDraft] = useState<string | null>(null);
   const names = useExerciseNames(exercises);
@@ -29,7 +30,7 @@ export function ResumeEnd({ live, exercises, onEnd }: Props) {
       <KeyButton size="sm" onClick={() => navigate('/history')}>
         ← historique
       </KeyButton>
-      <FamilyProgress live={live} exercises={exercises} />
+      <FamilyProgress live={live} exercises={exercises} logs={logs} />
       <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
       <p className="my-3 text-p2 text-ash">
         {live.programCode} · {doneEntries(live.entries).length} séries réalisées

@@ -1,7 +1,8 @@
 /** Lectures derivees de l'etat : suggestions de charge, records, agregats d'historique. */
 import { isDone } from '../../shared/entries.mjs';
 import { compareLogs } from '../../shared/journal.mjs';
-import type { Exercise, SessionLog, SetEntry, UserView } from '../types';
+import { weekStart } from '../format';
+import type { Exercise, ExerciseFamily, SessionLog, SetEntry, UserView } from '../types';
 
 /** Le programme en cours du joueur : la bibliotheque est commune, le choix ne l'est pas. */
 export const activeProgram = (s: UserView) =>
@@ -16,6 +17,28 @@ export const tonnage = (entries: SetEntry[]) =>
 
 /** Les series reellement jouees : ni abandons, ni lignes vides. */
 export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => isDone(entry));
+
+/**
+ * Les familles deja travaillees par le joueur dans la semaine de la seance : au moins une
+ * serie jouee d'un exercice de la famille, dans un journal du lundi jusqu'a la seance,
+ * avant elle. La seance elle-meme n'y entre pas : la barre des familles la montre deja.
+ */
+export function weekFamilies(
+  logs: SessionLog[],
+  exercises: Exercise[],
+  live: SessionLog,
+): Set<ExerciseFamily> {
+  const familyOf = new Map(exercises.map(({ id, family }) => [id, family]));
+  const monday = weekStart(live.date);
+  return new Set(
+    logs
+      .filter(
+        (log) => log.userId === live.userId && log.date >= monday && compareLogs(log, live) < 0,
+      )
+      .flatMap((log) => doneEntries(log.entries))
+      .flatMap((entry) => familyOf.get(entry.exerciseId) ?? []),
+  );
+}
 
 /** L'exercice se mesure en secondes (gainage…) plutot qu'en repetitions. */
 export const isTimed = (exercises: Exercise[], exerciseId: string) =>

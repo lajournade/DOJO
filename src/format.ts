@@ -18,6 +18,15 @@ export const isoDate = (date: Date) =>
 /** Aujourd'hui, en date locale : c'est elle qui date une seance, pas l'heure UTC. */
 export const todayIso = () => isoDate(new Date());
 
+/** Le lundi de la semaine d'une date du journal : `2026-09-18` (vendredi) → `2026-09-14`. */
+export function weekStart(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  // `getDay` compte depuis le dimanche (0) : la semaine francaise commence le lundi.
+  date.setDate(d - ((date.getDay() + 6) % 7));
+  return isoDate(date);
+}
+
 /** `2026-09-18` → `ven. 18 sept.` */
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);

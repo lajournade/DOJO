@@ -7,6 +7,7 @@ import type { ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil } from '../support/appareil';
 import type { Appareil } from '../support/appareil';
 import { etat, joueur, journal, serie } from '../support/fabrique';
+import { isoDate, todayIso } from '../../src/format';
 
 let serveur: ServeurDeTest;
 let app: Appareil;
@@ -190,6 +191,47 @@ describe('ConOps 18 — la séance libre', () => {
       expect(families()).toHaveLength(8);
       expect(worked()).toHaveLength(2);
       expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
+    });
+
+    it('grise les familles déjà travaillées dans la semaine, en jaune celle en cours', async () => {
+      const ilYaHuitJours = new Date();
+      ilYaHuitJours.setDate(ilYaHuitJours.getDate() - 8);
+      serveur = await demarrerServeur(
+        etat({
+          programs: [],
+          users: [joueur({ activeProgramId: null })],
+          logs: [
+            // Plus tot aujourd'hui : le squat compte, la traction abandonnee non.
+            journal({
+              date: todayIso(),
+              series: [serie('squat-barre', 1, 60, 8), serie('traction', 1, 0, 0)],
+            }),
+            // La semaine d'avant ne compte pas.
+            journal({ date: isoDate(ilYaHuitJours), series: [serie('traction', 1, 0, 6)] }),
+          ],
+        }),
+      );
+      app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
+      await app.attendre('Séance libre');
+      await app.clic('Séance libre');
+      await app.attendre('Ajoutez votre premier exercice');
+      const quads = () => app.racine.querySelector<HTMLElement>('[data-family="quads"]')!;
+      const check = () => quads().querySelector('.family-progress-check');
+
+      expect(app.racine.querySelectorAll('[data-week]')).toHaveLength(1);
+      expect(quads().dataset.week).toBe('true');
+      expect(quads().dataset.done).toBeUndefined();
+      expect(check()).not.toBeNull();
+      expect(quads().getAttribute('aria-label')).toContain('déjà travaillée cette semaine');
+
+      // Le squat en cours : la famille passe au jaune, la pastille reste.
+      await add('Squat barre', true);
+      expect(quads().getAttribute('aria-current')).toBe('true');
+      expect(check()).not.toBeNull();
+      await app.clic('valider la série');
+      await app.attendre('série 2');
+      expect(quads().dataset.done).toBe('true');
+      expect(app.racine.querySelectorAll('[data-week]')).toHaveLength(1);
     });
 
     it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {

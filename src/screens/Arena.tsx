@@ -185,6 +185,7 @@ export function Arena() {
       <FreeIdle
         live={live}
         exercises={state.exercises}
+        logs={state.logs}
         frame={breath}
         elapsed={elapsed}
         onEnd={end}
@@ -192,7 +193,7 @@ export function Arena() {
     );
   }
   if (!step && live.resumedAt) {
-    return <ResumeEnd live={live} exercises={state.exercises} onEnd={end} />;
+    return <ResumeEnd live={live} exercises={state.exercises} logs={state.logs} onEnd={end} />;
   }
   if (!step) return null;
 
@@ -295,7 +296,7 @@ export function Arena() {
         flash={flash}
         elapsed={elapsed}
       />
-      <FamilyProgress live={live} exercises={state.exercises} />
+      <FamilyProgress live={live} exercises={state.exercises} logs={state.logs} />
 
       {/* Seule cette zone defile : la barre d'action reste sous le pouce. */}
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-3">

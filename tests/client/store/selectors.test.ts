@@ -12,9 +12,19 @@ import {
   recentLogs,
   tonnage,
   typicalMinutes,
+  weekFamilies,
 } from '../../../src/store/selectors';
-import { formatDate, sinceLabel, todayIso } from '../../../src/format';
-import { etat, joueur, journal, programme, serie, vue } from '../../support/fabrique';
+import { formatDate, sinceLabel, todayIso, weekStart } from '../../../src/format';
+import type { Exercise } from '../../../src/types';
+import {
+  etat,
+  joueur,
+  journal,
+  programme,
+  seanceEnCours,
+  serie,
+  vue,
+} from '../../support/fabrique';
 
 const logs = [
   journal({
@@ -148,6 +158,64 @@ describe('les dates', () => {
     expect(sinceLabel('2026-09-04')).toBe('il y a 2 sem.');
     expect(sinceLabel('2026-06-01')).toBe('il y a 3 mois');
     expect(todayIso()).toBe('2026-09-18');
+  });
+
+  it('weekStart ramene une date au lundi de sa semaine, a cheval sur deux mois', () => {
+    expect(weekStart('2026-09-14')).toBe('2026-09-14');
+    expect(weekStart('2026-09-18')).toBe('2026-09-14');
+    expect(weekStart('2026-09-20')).toBe('2026-09-14');
+    expect(weekStart('2026-10-01')).toBe('2026-09-28');
+  });
+});
+
+describe(weekFamilies, () => {
+  const exercises: Exercise[] = [
+    { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
+    { id: 'traction', name: 'Traction', family: 'vertical-pull' },
+    { id: 'developpe-couche', name: 'Développé couché', family: 'horizontal-push' },
+    { id: 'rowing-barre', name: 'Rowing barre', family: 'horizontal-pull' },
+    { id: 'dips', name: 'Dips', family: 'vertical-push' },
+    { id: 'gainage', name: 'Gainage', family: 'core' },
+    { id: 'curl-libre', name: 'Curl libre' },
+  ];
+  // La seance en cours : vendredi 18 septembre, a 8 h.
+  const live = seanceEnCours({ plan: [] });
+
+  it('ne retient que les series jouees du joueur, du lundi jusqu’a la seance', () => {
+    const semaine = [
+      // Le dimanche d'avant : semaine precedente.
+      journal({ date: '2026-09-13', series: [serie('squat-barre', 1, 60, 8)] }),
+      // Lundi : dans la semaine.
+      journal({ date: '2026-09-14', series: [serie('traction', 1, 0, 6)] }),
+      // Un abandon ne compte pas comme une famille travaillee.
+      journal({ date: '2026-09-16', series: [serie('dips', 1, 20, 0)] }),
+      // Le meme jour, plus tot : compte ; plus tard : pas encore « deja fait ».
+      journal({
+        id: 'matin',
+        date: '2026-09-18',
+        startedAt: '2026-09-18T06:00:00.000Z',
+        series: [serie('developpe-couche', 1, 50, 8), serie('curl-libre', 1, 10, 12)],
+      }),
+      journal({
+        id: 'soir',
+        date: '2026-09-18',
+        startedAt: '2026-09-18T18:00:00.000Z',
+        series: [serie('rowing-barre', 1, 50, 8)],
+      }),
+      journal({ date: '2026-09-19', series: [serie('squat-barre', 1, 60, 8)] }),
+      // Un autre joueur ne marque rien chez celui-ci.
+      journal({ date: '2026-09-15', user: 'u-2', series: [serie('gainage', 1, null, 45)] }),
+    ];
+
+    expect([...weekFamilies(semaine, exercises, live)]).toStrictEqual([
+      'vertical-pull',
+      'horizontal-push',
+    ]);
+  });
+
+  it('ignore la seance elle-meme, deja montree par la barre', () => {
+    const self = { ...live, entries: [serie('squat-barre', 1, 60, 8)], endedAt: '2026-09-18' };
+    expect(weekFamilies([self], exercises, live).size).toBe(0);
   });
 });
 

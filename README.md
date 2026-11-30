@@ -370,6 +370,11 @@ nombre de séries prévu ; le RIR est facultatif à chaque validation. Comme en 
 programmée, la barre des familles d’exercices affiche toujours les huit familles, même
 celles qui n’ont encore aucun exercice.
 
+Dans toutes les séances, la pastille validée d’une famille dit où elle en est : **verte**
+si un exercice de la famille a été validé dans la séance, **grise** si le joueur l’a déjà
+travaillée plus tôt dans la semaine (du lundi jusqu’à cette séance, abandons exclus), et
+**jaune** quand un exercice de la famille est en cours.
+
 **Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.
 Seul **terminer** clôt la séance : elle rejoint l’historique et le CSV sous `LIBRE`,
