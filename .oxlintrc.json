@@ -156,11 +156,10 @@
     "unicorn/max-nested-calls": "off",
     // L'autofocus d'une cellule que l'on vient d'ouvrir d'un appui est le geste attendu au pouce.
     "jsx-a11y/no-autofocus": "off",
-    // Une fonction en ligne dans le JSX est l'usage de React 19 (compilateur React).
+    // Un gestionnaire ou un style en ligne dans le JSX est l'usage de React 19 ; les tableaux,
+    // eux, sont memoises (`useExerciseNames`) : `jsx-no-new-array-as-prop` reste active.
     "react-perf/jsx-no-new-function-as-prop": "off",
     "react-perf/jsx-no-new-object-as-prop": "off",
-    "react-perf/jsx-no-new-array-as-prop": "off",
-    "react-perf/jsx-no-jsx-as-prop": "off",
     // Des regles de projet restreint que rien ne justifie ici.
     "vitest/require-mock-type-parameters": "off",
     "vitest/prefer-expect-assertions": "off",
@@ -231,7 +230,8 @@
         "eslint/max-params": "off",
         "eslint/max-lines": "off",
         "unicorn/consistent-function-scoping": "off",
-        "unicorn/no-await-expression-member": "off"
+        "unicorn/no-await-expression-member": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off"
       }
     }
   ]

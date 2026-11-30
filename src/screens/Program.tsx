@@ -11,6 +11,7 @@
 import { activeProgram, exerciseName } from '../store/selectors';
 import { blankProgram, duplicateProgram, findExercise, nextCode } from '../store/programs';
 import { dispatch, useStore } from '../store/state';
+import { useExerciseNames } from '../store/useExerciseNames';
 import { useState } from 'react';
 import type { Program as ProgramType, ProgramSession } from '../types';
 import { Frame } from './program/fields';
@@ -32,6 +33,7 @@ export function Program() {
   const { state } = useStore();
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const catalogNames = useExerciseNames(state.exercises);
 
   const program = state.programs.find((p) => p.id === programId) ?? null;
   const session = program?.sessions.find((s) => s.id === sessionId) ?? null;
@@ -54,7 +56,7 @@ export function Program() {
           key={JSON.stringify(session)}
           session={session}
           goal={program.goal}
-          names={state.exercises.map((e) => e.name)}
+          names={catalogNames}
           resolveName={(id) => exerciseName(state, id)}
           resolveTracking={(id) => state.exercises.find((e) => e.id === id)?.tracking ?? 'reps'}
           resolveTrackingName={(name) => findExercise(state.exercises, name)?.tracking ?? 'reps'}

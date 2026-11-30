@@ -7,6 +7,7 @@ import { RoundClock } from '../../components/HealthBar';
 import { QuickSwitch } from '../../components/QuickSwitch';
 import { navigate } from '../../router';
 import { appendStep, jumpTo, stepStatus, undoLastSet } from '../../store/session';
+import { useExerciseNames } from '../../store/useExerciseNames';
 import type { Exercise, LiveSession } from '../../types';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 
 export function FreeIdle({ live, exercises, frame, elapsed, onEnd }: Props) {
   const [name, setName] = useState('');
+  const names = useExerciseNames(exercises);
   return (
     <div className="pad-top pad-x min-h-dvh bg-ink">
       <header className="flex items-center justify-between gap-2 py-3">
@@ -53,7 +55,7 @@ export function FreeIdle({ live, exercises, frame, elapsed, onEnd }: Props) {
       )}
       <ExerciseInput
         value={name}
-        names={exercises.map((e) => e.name)}
+        names={names}
         onChange={setName}
         onCancel={() => setName('')}
         onSubmit={() => appendStep(live, name)}

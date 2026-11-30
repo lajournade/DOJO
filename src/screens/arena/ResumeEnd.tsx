@@ -10,6 +10,7 @@ import { confirmAction } from '../../fx/confirm';
 import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
+import { useExerciseNames } from '../../store/useExerciseNames';
 import type { Exercise, LiveSession } from '../../types';
 import { CLOSE_RESUME } from './messages';
 
@@ -22,6 +23,7 @@ interface Props {
 export function ResumeEnd({ live, exercises, onEnd }: Props) {
   // La saisie de l'exercice a ajouter : `null` tant que la ligne reste un bouton.
   const [draft, setDraft] = useState<string | null>(null);
+  const names = useExerciseNames(exercises);
   return (
     <div className="min-h-dvh bg-ink pad-top pad-x pad-bottom">
       <KeyButton size="sm" onClick={() => navigate('/history')}>
@@ -53,7 +55,7 @@ export function ResumeEnd({ live, exercises, onEnd }: Props) {
         ) : (
           <ExerciseInput
             value={draft}
-            names={exercises.map((e) => e.name)}
+            names={names}
             onChange={setDraft}
             onCancel={() => setDraft(null)}
             onSubmit={() => {

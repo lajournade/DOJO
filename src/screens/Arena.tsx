@@ -33,6 +33,7 @@ import {
   undoLastSet,
 } from '../store/session';
 import { useStore } from '../store/state';
+import { useExerciseNames } from '../store/useExerciseNames';
 import { ArenaHeader } from './arena/ArenaHeader';
 import { CombatBanner } from './arena/CombatBanner';
 import { Counters } from './arena/Counters';
@@ -52,6 +53,7 @@ export function Arena() {
   const live = state.liveSession;
   const free = live?.mode === 'free';
 
+  const names = useExerciseNames(state.exercises);
   const { step, stepKey, cursorKey } = cursorOf(live);
   const { initial, announcedRef, deloadsRef, restoredKeyRef } = useScratch(userId, live, cursorKey);
 
@@ -196,7 +198,6 @@ export function Arena() {
 
   const figures = combatFigures(live, step, { reps, weight }, advice);
   const askRir = free || live.cursor.setIndex >= step.sets;
-  const names = state.exercises.map((e) => e.name);
 
   /** La serie est jouee : le coup porte, puis elle part au journal. */
   const validate = () => {
