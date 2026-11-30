@@ -239,7 +239,7 @@ npx vitest run -t "nom du test"                    # un test
 ```
 
 Vitest hérite de `vite.config.ts`, sans fichier dédié. La couverture est rouge sous **98 %** des
-lignes et des fonctions, **97 %** des instructions et **92 %** des branches ; ces seuils ne se baissent jamais, et
+lignes, des fonctions et des instructions et **93 %** des branches ; ces seuils ne se baissent jamais, et
 rien n'est exclu pour les tenir. Sont hors mesure, et seulement eux : `src/fx/sprites.ts` (des
 pixels), `src/globals.ts` (des types), `src/main.tsx` et `server/index.mjs` (l'amorçage — ce
 dernier vérifié de bout en bout dans un processus fils, que v8 n'instrumente pas).
@@ -262,7 +262,7 @@ Les tests tournent sous Node ; ceux qui rendent l'interface le disent en tête d
   complète, reprise et abandon, machine prise, remplacer, ajouter un exercice, superset,
   bibliothèque, montée en charge, bloqué et décharge, transposition, réseau coupé, historique et
   export, multi-joueurs, deux joueurs sur un téléphone, reprendre depuis l'historique, abandon d'un
-  exercice, séance libre, statistiques. Chacun monte `<App/>` dans jsdom et parle au **vrai
+  exercice, séance libre, statistiques, changer d'avis devant une confirmation. Chacun monte `<App/>` dans jsdom et parle au **vrai
   serveur**, lancé sur un port libre avec un `sport.json` temporaire ; `tests/support/appareil.ts`
   fait les gestes du pouce (`clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…) et `tests/support/serveur.ts` relit le fichier pour vérifier ce qui a

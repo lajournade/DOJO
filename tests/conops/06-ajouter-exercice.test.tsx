@@ -81,6 +81,17 @@ describe('ajouter un exercice depuis la carte', () => {
     });
   });
 
+  it("ouvre l'historique d'un exercice jamais pratique sans rien inventer", async () => {
+    await app.clic('historique ↗');
+    await app.attendre('Pas encore assez de séances');
+    // L'exercice en cours est propose en tete, meme absent du journal.
+    expect(app.racine.querySelector<HTMLSelectElement>('#history-exercise')?.value).toBe(
+      'souleve-de-terre',
+    );
+    await app.clic('← retour');
+    await app.attendre('exo 4/4');
+  });
+
   it('ferme la cellule sans rien ajouter sur un nom vide', async () => {
     await app.clic('carte →');
     await app.attendre('restants');

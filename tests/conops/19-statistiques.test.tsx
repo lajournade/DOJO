@@ -32,11 +32,16 @@ describe('les statistiques', () => {
         { id: 'developpe-couche', name: 'Développé couché' },
         { id: 'traction', name: 'Traction' },
         { id: 'gainage', name: 'Gainage', tracking: 'duration' },
+        { id: 'dips', name: 'Dips' },
       ],
       logs: [
         // Hors des trente jours : n'apparait qu'en elargissant la periode.
         seance(40, [serie('squat-barre', 1, 60, 8)]),
-        seance(20, [serie('squat-barre', 1, 80, 8), serie('traction', 1, 20, 6)]),
+        seance(20, [
+          serie('squat-barre', 1, 80, 8),
+          serie('traction', 1, 20, 6),
+          serie('dips', 1, 10, 8),
+        ]),
         seance(10, [
           serie('squat-barre', 1, 90, 8),
           { ...serie('gainage', 1, null, null), seconds: 30 },
@@ -44,7 +49,8 @@ describe('les statistiques', () => {
         seance(5, [
           serie('squat-barre', 1, 100, 8),
           serie('developpe-couche', 1, 50, 10),
-          { ...serie('gainage', 1, null, null), seconds: 45 },
+          { ...serie('gainage', 1, null, null), seconds: 90 },
+          serie('dips', 1, 10, 9),
           serie('traction', 1, 10, 6),
           // Un abandon ne compte pas comme une valeur.
           serie('developpe-couche', 2, 70, 0),
@@ -72,14 +78,18 @@ describe('les statistiques', () => {
     expect(t).toContain('+20 kg');
     expect(t).toContain('· 3 séances');
     // Le gainage se mesure en secondes, et la charge du developpe abandonne est ignoree.
-    expect(t).toContain('30 → 45 s');
-    expect(t).toContain('+15 s');
+    // Au-dela d'une minute, la duree se lit en minutes et secondes.
+    expect(t).toContain('30 → 1:30 s');
+    expect(t).toContain('+1:00 s');
+    // A charge egale, rien ne bouge : c'est dit, pas tu.
+    expect(t).toContain('10 → 10 kg');
+    expect(t).toContain('pas de progression');
     expect(t).toContain('20 → 10 kg');
     expect(t).toContain('−10 kg');
     expect(t).toContain('50 → 50 kg');
     expect(t).toContain('pas assez de données');
 
-    const ordre = ['Squat barre', 'Gainage', 'Traction', 'Développé couché'].map((nom) =>
+    const ordre = ['Gainage', 'Squat barre', 'Traction', 'Développé couché', 'Dips'].map((nom) =>
       t.indexOf(nom),
     );
     expect(ordre).toStrictEqual(ordre.toSorted((a, b) => a - b));

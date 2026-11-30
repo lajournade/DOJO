@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
         // tests/server/index.test.ts, dans un processus fils que v8 n'instrumente pas.
         exclude: ['src/fx/sprites.ts', 'src/globals.ts', 'src/main.tsx', 'server/index.mjs'],
         // Des seuils qui ne se baissent jamais : un nouveau cas metier arrive avec son test.
-        thresholds: { lines: 98, functions: 98, branches: 92, statements: 97 },
+        thresholds: { lines: 98, functions: 98, branches: 93, statements: 98 },
       },
     },
   };

@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+/* Les classes ne se cherchent que dans `src/` : sans cette borne, Tailwind parcourt tout le
+   depot (tests, docs, CI…), et le CSS dependrait des fichiers presents la ou l'on compile. */
+@import 'tailwindcss' source('..');
 
 /* ---------------------------------------------------------------- polices */
 /* Deux polices bitmap embarquees (sous-ensemble latin, ~28 Ko) : rien a aller

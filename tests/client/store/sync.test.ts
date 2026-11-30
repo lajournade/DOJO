@@ -82,7 +82,7 @@ describe('flush et pull', () => {
   });
 
   it('recule de 2 s a 30 s tant que le serveur ne repond pas, puis repart', async () => {
-    const fetch = vi.fn(async () => reponse({}, false));
+    const fetch = vi.fn(async (_url: string) => reponse({}, false));
     vi.stubGlobal('fetch', fetch);
     const { flush, queue, getSnapshot } = await charger();
     queue.enqueue(op('a'));
@@ -322,6 +322,21 @@ describe('le demon', () => {
     window.dispatchEvent(new Event('online'));
     await vi.runAllTimersAsync();
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("au reveil, ne relit pas l'etat tant que la file n'est pas partie", async () => {
+    // Le serveur refuse l'envoi : relire son etat maintenant afficherait une vue sans la file.
+    const fetch = vi.fn(async (_url: string) => reponse({}, false));
+    vi.stubGlobal('fetch', fetch);
+    const { startSyncDaemon, queue } = await charger();
+    stop = startSyncDaemon();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    queue.enqueue(op('a'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch.mock.calls.map((c) => c[0])).toStrictEqual(['/api/ops']);
+    expect(queue.size).toBe(1);
+    stop?.();
   });
 
   it("depose la file en balise quand la page se cache, s'il y a de quoi", async () => {
