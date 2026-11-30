@@ -56,7 +56,7 @@ export function migrateJournal(state) {
   // Une date seule conserve la précision de l'import sans inventer une heure.
   for (const log of state.logs) {
     // `||=` et non `??=` : une chaine vide ne vaut pas mieux qu'une fin absente.
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- voir ci-dessus
     log.endedAt ||= log.date;
   }
   for (const session of live) {

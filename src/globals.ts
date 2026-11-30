@@ -9,7 +9,7 @@ export type CssVariable = `--${string}`;
 declare module 'react' {
   interface CSSProperties {
     // Une fusion d'interface n'accepte pas de `Record` : la signature d'index est requise.
-    // oxlint-disable-next-line typescript/consistent-indexed-object-style
+    // oxlint-disable-next-line typescript/consistent-indexed-object-style -- voir ci-dessus
     [variable: CssVariable]: string | number | undefined;
   }
 }

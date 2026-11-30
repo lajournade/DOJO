@@ -20,9 +20,9 @@ if (typeof window !== 'undefined') {
       addEventListener() {},
       removeEventListener() {},
       // Les anciennes API, que des bibliotheques appellent encore sur Safari < 14.
-      // oxlint-disable-next-line typescript/no-deprecated
+      // oxlint-disable-next-line typescript/no-deprecated -- voir ci-dessus
       addListener() {},
-      // oxlint-disable-next-line typescript/no-deprecated
+      // oxlint-disable-next-line typescript/no-deprecated -- voir ci-dessus
       removeListener() {},
       dispatchEvent: () => false,
     }) as MediaQueryList;

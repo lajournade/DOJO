@@ -86,7 +86,7 @@ export function FamilyProgress({ live, exercises }: { live: LiveSession; exercis
   return (
     // `role="list"` n'est pas redondant ici : Safari retire la semantique de liste a un
     // `<ul>` sans puces (`list-style-type: none`), et VoiceOver ne l'annoncerait plus.
-    // oxlint-disable-next-line jsx-a11y/no-redundant-roles
+    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- voir ci-dessus
     <ul role="list" aria-label="Progression par famille" className="family-progress">
       {familyOrder.map((family) => {
         const segments = segmentsByFamily.get(family) ?? [];

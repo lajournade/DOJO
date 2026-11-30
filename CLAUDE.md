@@ -155,7 +155,8 @@ Vitest hérite de `vite.config.ts`. Environnement Node par défaut ; les tests d
   règles contradictoires entre elles, contraires au modèle ou incompatibles avec Prettier —
   chacune avec sa raison en commentaire dans le fichier. Les tests n'assouplissent que ce qui
   leur est propre (mocks `async`, assertions sur du JSON, gestes séquentiels). Ne pas désactiver
-  une règle sans écrire sa raison au même endroit.
+  une règle sans écrire sa raison au même endroit. `npm run lint` échoue aussi sur une
+  directive `oxlint-disable` devenue inutile (`--report-unused-disable-directives-severity`).
 - `oxlint --fix` se relit : certains correctifs automatiques changent le sens (fusionner deux
   appels à une méthode `push` maison, changer un mock constructeur en flèche, mettre une
   majuscule à un identifiant dans un commentaire). Le typage et les tests l'attrapent.
