@@ -170,6 +170,18 @@ Répété le 2026-11-30 sur une copie de la prod : nouvelle version, retour à `
 `main`, puis les commandes de l'unité systemd (`stop`, puis `up -d --no-build --wait`). Les
 données sont restées identiques à chaque étape.
 
+Le même aller-retour a ensuite été fait sur la prod elle-même (2026-11-30, `make backup`,
+`git checkout c7ebc5e && make up`, puis `git checkout main && make up`) : état identique avant et
+après, et fichiers servis identiques octet pour octet à un build de `HEAD`. Pour le vérifier
+soi-même après un déploiement :
+
+```bash
+npx vite build --outDir /tmp/dist-head && docker cp dojo-frontend-1:/srv /tmp/srv-prod
+diff -r /tmp/dist-head /tmp/srv-prod && echo "frontend servi = HEAD"
+```
+
+Le build est reproductible : Tailwind ne cherche ses classes que dans `src/`.
+
 ## 4. Sauvegardes
 
 ### Ce qui se fait tout seul
