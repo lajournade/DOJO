@@ -223,6 +223,28 @@ describe('le serveur HTTP', () => {
       expect(csv).toContain('u-x;P1-A;02/01/2026;Dips;1;5;;0;');
     });
 
+    it('exporte la duree des exercices chronometres, y compris celle des anciennes series', () => {
+      const csv = toCsv(
+        {
+          users: [joueur()],
+          exercises: [{ id: 'gainage', name: 'Gainage', tracking: 'duration' }],
+          logs: [
+            journal({
+              date: '2026-01-02',
+              series: [
+                // Les anciennes series chronometrees rangeaient la duree dans `reps`.
+                { ...serie('gainage', 1, null, 45), exerciseName: 'Gainage' },
+                { ...serie('gainage', 2, null, null), exerciseName: 'Gainage', seconds: 60 },
+              ],
+            }),
+          ],
+        },
+        null,
+      );
+      expect(csv).toContain('Ludo;P1-A;02/01/2026;Gainage;1;45;45;;');
+      expect(csv).toContain('Ludo;P1-A;02/01/2026;Gainage;2;;60;;');
+    });
+
     it("repond 404 aux routes inconnues de l'API et 405 aux methodes hors GET/HEAD", async () => {
       const inconnue = await fetch(`${base}/api/rien`);
       expect(inconnue.status).toBe(404);

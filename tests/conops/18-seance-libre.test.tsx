@@ -139,6 +139,10 @@ describe('ConOps 18 — la séance libre', () => {
       await app.clicBouton('2');
       await app.clic('valider la série');
       await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      // Une saisie commencee puis annulee laisse la cellule vide.
+      await app.saisir('input[list="exercices"]', 'Tractions');
+      await app.cliquer('[aria-label="annuler"]');
+      expect(app.racine.querySelector<HTMLInputElement>('input[list="exercices"]')?.value).toBe('');
       // L'exercice joue reste dans la liste : un appui y ramene, a la serie suivante.
       await app.clicBouton('Dips');
       await app.attendre('série 2');

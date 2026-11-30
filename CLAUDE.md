@@ -21,7 +21,7 @@ npm start            # l'API seule, sans surveillance (server/index.mjs)
 npm run lint         # oxlint, règles typées (.oxlintrc.json) ; lint:fix corrige ce qui peut l'être
 npm run typecheck    # tsc -b : src, tests, et server/shared/scripts en JSDoc (checkJs)
 npm run format       # prettier --write . ; format:check pour vérifier
-npm test             # vitest run --coverage ; échoue sous 95 % lignes/fonctions/instructions, 90 % branches
+npm test             # vitest run --coverage ; échoue sous 98 % lignes/fonctions, 97 % instructions, 92 % branches
 npm run test:watch   # vitest sans couverture
 npx vitest run tests/conops/05-remplacer.test.tsx   # un seul fichier
 npx vitest run -t "nom du test"                     # un seul test

@@ -1,0 +1,8 @@
+# Repetition d'un deploiement ou d'un retour arriere, a cote de la prod sans la toucher :
+# autres images, et, avec `-p dojo-rep`, d'autres conteneurs et d'autres volumes. Mode
+# d'emploi : docs/deploiement.md, « Repeter avant de toucher la prod ».
+services:
+  backend:
+    image: dojo-rep-backend
+  frontend:
+    image: dojo-rep-frontend

@@ -21,7 +21,7 @@ Deux usages séparés, **une commande pour chacun** :
 | Usage | Commande | Ce qui tourne |
 |---|---|---|
 | Développement | `npm run dev` (ou `make dev`) | API Node (5180, redémarre à chaque modification) + Vite (5174, rechargement à chaud) |
-| Selfhost | `make up` (= `docker compose up -d --build`) | proxy Caddy (seul port publié) → backend Node + frontend statique |
+| Selfhost | `make up` (= `docker compose up -d --build --wait`) | proxy Caddy (seul port publié) → backend Node + frontend statique |
 
 `make` sans argument liste les raccourcis (`up`, `down`, `logs`, `ps`, `health`, `backup`, `import`).
 
@@ -32,8 +32,9 @@ cp .env.example .env   # facultatif : chaque valeur a un défaut
 ```
 
 `.env` n'est jamais commité (`.gitignore`, `.dockerignore`) ; `.env.example` documente chaque
-variable. Il est lu par l'API (`server/index.mjs`, sans écraser une variable déjà posée), par
-Vite (la cible du proxy `/api` suit `PORT`), et par Compose et le Makefile (domaine, ports publiés).
+variable. Il est lu par l'API (`server/index.mjs`), par Vite (la cible du proxy `/api` suit
+`PORT`), et par Compose et le Makefile (domaine, ports publiés). Partout, une variable déjà posée
+dans l'environnement l'emporte sur `.env` : `DOJO_HTTP_PORT=18190 make up` publie bien sur 18190.
 Le conteneur backend, lui, a sa configuration figée dans `compose.yaml` : les chemins de l'hôte
 n'y entrent pas. DOJO n'a aujourd'hui aucun secret ; s'il en avait un, il irait dans `.env`.
 
@@ -237,8 +238,8 @@ npx vitest run tests/conops/05-remplacer.test.tsx  # un fichier
 npx vitest run -t "nom du test"                    # un test
 ```
 
-Vitest hérite de `vite.config.ts`, sans fichier dédié. La couverture est rouge sous **95 %** des
-lignes, fonctions et instructions et **90 %** des branches ; ces seuils ne se baissent jamais, et
+Vitest hérite de `vite.config.ts`, sans fichier dédié. La couverture est rouge sous **98 %** des
+lignes et des fonctions, **97 %** des instructions et **92 %** des branches ; ces seuils ne se baissent jamais, et
 rien n'est exclu pour les tenir. Sont hors mesure, et seulement eux : `src/fx/sprites.ts` (des
 pixels), `src/globals.ts` (des types), `src/main.tsx` et `server/index.mjs` (l'amorçage — ce
 dernier vérifié de bout en bout dans un processus fils, que v8 n'instrumente pas).

@@ -196,4 +196,45 @@ describe('la bibliotheque de programmes', () => {
     expect(app.champ('nom de la séance').value).toBe('Renommée ailleurs');
     lectures.mockRestore();
   });
+
+  it('passe un exercice en duree, regle les fourchettes, et revient sans enregistrer', async () => {
+    // L'editeur de la seance est encore ouvert : le premier exercice se mesure en secondes.
+    await app.choisir('select', 'duration');
+    expect(app.texte()).toContain('durée (secondes)');
+    // Ses fourchettes de repetitions disparaissent : les premieres restantes sont celles du second.
+    await app.saisirChamp('rep max', '15', 0);
+    await app.saisirChamp('rir min', '1', 0);
+    await app.clic('enregistrer');
+    await app.attendre('2 exercices');
+    await app.attendreSynchro();
+    const json = await serveur.lireJson();
+    const [{ items }] = json.programs[0].sessions;
+    expect(json.exercises.find((e) => e.id === items[0].exerciseId)?.tracking).toBe('duration');
+    expect(items[1]).toMatchObject({ repMax: 15, targetRirMin: 1 });
+
+    // Rouvrir la seance et repartir sans enregistrer : rien ne change.
+    await app.clicContenant('Renommée ailleurs');
+    await app.attendre('nom de la séance');
+    await app.saisirChamp('nom de la séance', 'Jamais enregistrée');
+    await app.clicContenant('← ');
+    await app.attendre('2 exercices');
+    expect(app.texte()).not.toContain('Jamais enregistrée');
+  });
+
+  it('choisit un autre programme depuis la bibliotheque', async () => {
+    await app.clic('← programmes');
+    await app.attendre('créer un programme');
+    await app.clic('+ force');
+    await app.attendre('nom du programme');
+    await app.clic('← programmes');
+    await app.attendre('choisir ce programme');
+    await app.clic('choisir ce programme');
+    await app.attendreSynchro();
+    const json = await serveur.lireJson();
+    const force = json.programs.find((p) => p.goal === 'force');
+    expect(force).toBeDefined();
+    expect(json.users[0].activeProgramId).toBe(force?.id);
+    // La carte choisie porte maintenant « en cours » ; l'autre propose a son tour d'etre choisie.
+    expect(app.texte().split('en cours')).toHaveLength(2);
+  });
 });

@@ -5,9 +5,11 @@
 .DEFAULT_GOAL := help
 .PHONY: help install dev check lint test up down logs ps health backup import
 
-# Le même .env que Compose (KEY=valeur simples) : ports et domaine.
--include .env
-DOJO_HTTP_PORT ?= 80
+# Le port publie, pour `make health` : celui de l'environnement ou de la ligne de commande
+# d'abord, puis celui de .env, puis 80 — la meme priorite que Compose et le serveur. Le .env
+# n'est pas inclus tel quel : il ecraserait l'environnement et serait reexporte a Compose.
+ENV_FILE := $(wildcard .env)
+DOJO_HTTP_PORT ?= $(or $(if $(ENV_FILE),$(shell sed -n 's/^DOJO_HTTP_PORT=//p' $(ENV_FILE))),80)
 COMPOSE ?= docker compose
 STAMP := $(shell date +%Y-%m-%d-%H%M%S)
 
@@ -29,8 +31,8 @@ lint: ## oxlint (regles typees)
 test: ## tests + couverture (seuils dans vite.config.ts)
 	npm test
 
-up: ## selfhost : docker compose up -d --build
-	$(COMPOSE) up -d --build
+up: ## selfhost : build, lancement, et attente que tout soit pret
+	$(COMPOSE) up -d --build --wait
 
 down: ## selfhost : arrêt (le volume de données est conservé)
 	$(COMPOSE) down
@@ -42,7 +44,7 @@ ps: ## selfhost : état des conteneurs et des healthchecks
 	$(COMPOSE) ps
 
 health: ## selfhost : sonde /api/health à travers le proxy
-	@curl -fsS http://localhost:$(DOJO_HTTP_PORT)/api/health && echo
+	@curl -fsS --retry 10 --retry-connrefused --retry-all-errors --retry-delay 1 http://localhost:$(DOJO_HTTP_PORT)/api/health && echo
 
 backup: ## selfhost : copie datée de sport.json et des sauvegardes vers ./backups/
 	@mkdir -p backups/$(STAMP)

@@ -131,3 +131,33 @@ describe('une seance complete', () => {
     expect(localStorage.getItem('dojo.queue.v1')).toBe('[]');
   });
 });
+
+describe("le conseil d'execution", () => {
+  let serveur: ServeurDeTest;
+  let app: Appareil;
+
+  beforeAll(async () => {
+    const depart = etat();
+    depart.programs[0].sessions[0].items[0].notes = 'dos droit, talons au sol';
+    serveur = await demarrerServeur(depart);
+    app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
+  });
+
+  afterAll(async () => {
+    await app.demonter();
+    await serveur.fermer();
+  });
+
+  it("s'affiche a la demande pendant la serie, puis se masque", async () => {
+    await app.attendre('choisis ton combat');
+    await app.clic('A');
+    await app.clic('fight');
+    await app.clicContenant('fight!');
+    await app.attendre('impact');
+    expect(app.texte()).not.toContain('dos droit');
+    await app.clic('conseil');
+    await app.attendre('dos droit, talons au sol');
+    await app.clic('masquer');
+    await app.attendreAbsence('dos droit, talons au sol');
+  });
+});

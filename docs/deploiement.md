@@ -55,7 +55,7 @@ cp .env.example .env
 #   DOJO_HTTP_PORT=5180    l'adresse que le téléphone connaît déjà (http://<ip>:5180)
 #   DOJO_SITE=:80          http sur le réseau local ou le VPN (voir « Accès » plus bas)
 
-make up        # build des images et lancement ; compter une à deux minutes la première fois
+make up        # build, lancement, et attente que tout soit prêt ; une à deux minutes la première fois
 make ps        # backend doit être « healthy »
 make health    # {"status":"ok","rev":…}
 ```
@@ -149,6 +149,26 @@ Les migrations ne vont que dans un sens. Si la version récente a migré les don
 version peut ne pas les relire : restaurez alors la sauvegarde faite avant la mise à jour
 (`make import FILE=backups/<date>/sport.json`). Revenez ensuite sur la branche :
 `git checkout main`.
+
+### Répéter avant de toucher la prod
+
+Une mise à jour ou un retour arrière se répète d'abord sur une copie des données, dans une pile
+à part : projet `dojo-rep` (ses propres conteneurs et volumes), images `dojo-rep-*` (les images
+de la prod ne bougent pas) et ports libres. Rien n'y touche `dojo_data` ni le port de la prod.
+
+```bash
+export DOJO_HTTP_PORT=18190 DOJO_HTTPS_PORT=18443      # l'environnement l'emporte sur .env
+C="docker compose -p dojo-rep -f compose.yaml -f deploy/repetition.yaml"
+make up COMPOSE="$C"                                    # la version à essayer
+$C cp backups/<date-heure>/sport.json backend:/data/sport.json && $C restart backend
+make health COMPOSE="$C"                                # puis comparer /api/state à la prod
+# Retour arrière : la même chose depuis un `git worktree add <dossier> <commit>`.
+$C down -v && docker rmi dojo-rep-backend dojo-rep-frontend   # démontage (volumes dojo-rep_* seulement)
+```
+
+Répété le 2026-11-30 sur une copie de la prod : nouvelle version, retour à `c7ebc5e`, retour à
+`main`, puis les commandes de l'unité systemd (`stop`, puis `up -d --no-build --wait`). Les
+données sont restées identiques à chaque étape.
 
 ## 4. Sauvegardes
 

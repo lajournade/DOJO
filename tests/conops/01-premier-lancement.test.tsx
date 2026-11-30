@@ -87,6 +87,21 @@ describe('premier lancement et choix du joueur', () => {
     await app.attendre('select player');
   });
 
+  it('donne a chaque joueur son theme, retenu par le serveur', async () => {
+    // Lisa, puis Ludo : la seconde touche « rose » est celle de Ludo.
+    await app.clicNieme('rose', 1);
+    await app.attendreSynchro();
+    expect((await serveur.lireJson()).users.find((u) => u.name === 'Ludo')?.theme).toBe('pink');
+    await app.clic('Ludo');
+    await app.attendre('choisis ton combat');
+    expect(app.racine.querySelector<HTMLElement>('[data-theme]')?.dataset.theme).toBe('pink');
+    await app.clic('changer');
+    await app.attendre('select player');
+    await app.clicNieme('bleu', 1);
+    await app.attendreSynchro();
+    expect((await serveur.lireJson()).users.find((u) => u.name === 'Ludo')?.theme).toBe('blue');
+  });
+
   it("supprime un joueur par appui long, et l'appareil redemande un profil", async () => {
     await app.appuyerLong('Ludo');
     await app.attendre(() => !app.texte().includes('Ludo'));

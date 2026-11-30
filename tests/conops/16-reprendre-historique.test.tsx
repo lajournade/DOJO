@@ -130,6 +130,14 @@ describe('revenir sur la dernière série d’une reprise, puis la clôturer', (
     expect(app.texte()).toContain('1 séries réalisées');
   });
 
+  it('ouvre puis annule la saisie d’un exercice à ajouter', async () => {
+    await app.clic('+ exercice');
+    await app.saisir('input[list="exercices"]', 'Dips');
+    await app.cliquer('[aria-label="annuler"]');
+    await app.attendre('+ exercice');
+    expect(app.racine.querySelector('input[list="exercices"]')).toBeNull();
+  });
+
   it('revient au journal sans rien clôturer', async () => {
     await app.clic('← historique');
     await app.attendre('par exercice');
