@@ -9,6 +9,8 @@ sont en français. Lire `README.md` avant toute modification du comportement mé
 du déploiement ou de l'habillage : il documente précisément les règles (progression, reprise,
 superset, séance libre, synchronisation, migrations). `docs/deploiement.md` couvre la production,
 `docs/decisions.md` ce qui a été tranché et pourquoi : le lire avant de revenir sur un choix.
+`docs/manuel-utilisateur.md` (captures dans `docs/manuel/`) décrit l'usage, cas d'usage `conops`
+à l'appui : un changement visible par l'utilisateur le met à jour.
 
 ## Commandes
 

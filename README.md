@@ -8,6 +8,9 @@ frais au départ, kimono déchiré passée la moitié, poing levé à la fin.
 Plusieurs joueurs, sans compte ni mot de passe : on choisit son profil à l'ouverture et le
 téléphone s'en souvient. Les données vivent sur le PC, dans un fichier JSON.
 
+Pour s'en servir : le [manuel utilisateur](docs/manuel-utilisateur.md), illustré écran par écran
+(captures dans `docs/manuel/`).
+
 ## Démarrer
 
 Après avoir cloné le dépôt, installez les dépendances (Node 24 ou plus, voir `.node-version`) :
