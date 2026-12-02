@@ -49,6 +49,10 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 - **L'arène calcule ces familles une fois** (`useMemo` sur le journal et la séance) et les passe à
   `FamilyProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
   React Compiler n'est pas branché sur Vite.
+- **La courbe d'un exercice part toujours de 0.** Partir du minimum faisait d'un passage de 25 à
+  30 kg un saut sur toute la hauteur du graphique. Le haut de l'axe garde une marge pour
+  l'étiquette du dernier point, et le repère du milieu s'arrondit à son ordre de grandeur
+  (0 / 20 / 40 pour 30 kg, 0 / 70 / 140 pour 100 kg).
 
 ## Déploiement
 

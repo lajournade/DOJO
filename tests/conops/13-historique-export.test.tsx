@@ -10,6 +10,10 @@ import { etat, historiquePalier, journal, serie } from '../support/fabrique';
 /** Sans `PointerEvent` dans jsdom, la souris en tient lieu. */
 const Pointeur = window.PointerEvent ?? MouseEvent;
 
+/** Les reperes de l'axe vertical, de bas en haut (la colonne a gauche du trace). */
+const axe = (racine: HTMLElement) =>
+  [...racine.querySelectorAll('svg[role="img"] text[x="26"]')].map((t) => t.textContent);
+
 /**
  * ConOps 13 — l'historique : le journal seance par seance, la suppression par
  * appui long, la lecture par exercice avec sa courbe, et l'export CSV au format
@@ -78,6 +82,8 @@ describe("l'historique et l'export", () => {
     await app.attendre('exercice');
     expect(app.texte()).toContain('charge maximale par séance · 3 séances');
     expect(app.texte()).toContain('8×100kg (rir 1)');
+    // Un palier a 100 kg ne s'ecrase pas en haut d'un axe qui partirait de 99 : il part de 0.
+    expect(axe(app.racine)).toStrictEqual(['0', '70', '140']);
     const cible = app.racine.querySelector<SVGRectElement>(
       'svg[role="img"] rect[fill="transparent"]',
     )!;
@@ -93,6 +99,7 @@ describe("l'historique et l'export", () => {
     await app.choisir('#history-exercise', 'developpe-couche');
     await app.attendre('10×50kg');
     expect(app.texte()).toContain('· 3 séances');
+    expect(axe(app.racine)).toStrictEqual(['0', '40', '80']);
   });
 
   it("n'a pas de courbe avec une seule seance", async () => {

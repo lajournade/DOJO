@@ -45,11 +45,14 @@ export function ProgressChart({
 
   const values = points.map((p) => p.value);
   const max = Math.max(...values);
-  const min = Math.min(...values);
-  // Une echelle un peu plus large que les donnees : la ligne ne colle jamais aux bords.
-  const top = max + Math.max(1, (max - min) * 0.25);
-  const bottom = Math.max(0, min - Math.max(1, (max - min) * 0.25));
-  const span = top - bottom || 1;
+  // L'axe part toujours de 0 : partir du minimum ferait d'un passage de 25 a 30 kg
+  // un saut vertigineux. Le haut garde une marge pour l'etiquette du dernier point ;
+  // le repere du milieu est arrondi a son ordre de grandeur (5, 20, 70…) pour se lire d'un coup d'oeil.
+  const half = Math.max(1, (max * 1.25) / 2);
+  const magnitude = 10 ** Math.floor(Math.log10(half));
+  const bottom = 0;
+  const top = Math.ceil(half / magnitude) * magnitude * 2;
+  const span = top - bottom;
 
   const x = (i: number) =>
     Math.round(PAD.left + (i * (W - PAD.left - PAD.right)) / (points.length - 1));
