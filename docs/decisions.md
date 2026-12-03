@@ -69,6 +69,12 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   8 px. Ce qui déborde encore à 8 px finit en points de suspension. La hauteur de ligne reste
   celle de 24 px, pour que rien ne bouge en dessous d'un exercice à l'autre, et l'ombre suit la
   taille (`fight-shadow-fit`, 1/8 d'em) : fixe à 3 px, elle doublait chaque lettre à 8 px.
+- **La fourchette de répétitions se lit dans l'intitulé du compteur.** Elle apparaissait deux
+  fois : en étiquette `8–12 reps` sous le titre, et en `cible 8–12` au coin du compteur.
+  L'étiquette disparaît, l'indication `cible` aussi (et avec elle la prop `hint` de
+  `BigStepper`) : le compteur s'intitule `répétitions (8–12)`, là où le pouce règle la valeur.
+  En séance libre, sur un exercice chronométré ou sans fourchette, il reste `répétitions` ou
+  `durée`.
 
 ## Déploiement
 

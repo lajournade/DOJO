@@ -187,11 +187,9 @@ describe('les composants à horloge et la progression par famille', () => {
           min: 0,
           max: 3,
           decimals: 0,
-          hint: 'cible 8',
           onChange,
         }),
       );
-      expect(racine.textContent).toContain('cible 8');
       await act(async () => bouton('diminuer').dispatchEvent(pointer('pointerdown')));
       expect(onChange).toHaveBeenLastCalledWith(0);
       await act(async () => bouton('diminuer').dispatchEvent(pointer('pointerleave')));

@@ -36,7 +36,7 @@ export function Counters(props: Props) {
         />
       )}
       <BigStepper
-        label={timed ? 'durée' : 'répétitions'}
+        label={repsLabel(step, free, timed)}
         unit={timed ? 'sec' : 'reps'}
         value={reps}
         step={timed ? 5 : 1}
@@ -44,7 +44,6 @@ export function Counters(props: Props) {
         max={timed ? 3600 : 100}
         decimals={0}
         tone="impact"
-        hint={free || timed ? undefined : `cible ${repRange(step)}`}
         onChange={props.onReps}
       />
       {!timed && askRir && (
@@ -52,4 +51,11 @@ export function Counters(props: Props) {
       )}
     </section>
   );
+}
+
+/** L'intitule du compteur de repetitions porte la fourchette prescrite : `répétitions (8–12)`. */
+function repsLabel(step: PlanStep, free: boolean, timed: boolean): string {
+  if (timed) return 'durée';
+  if (free || step.repMin === null) return 'répétitions';
+  return `répétitions (${repRange(step)})`;
 }

@@ -11,7 +11,6 @@ import { fitLineRef } from '../../fx/fit';
 import { kg } from '../../format';
 import { STEP_KG, deloadWeight, gainLabel } from '../../store/progression';
 import type { Plateau as Stall } from '../../store/progression';
-import { repRange } from '../../store/session';
 import type { LiveSession, PlanStep } from '../../types';
 import type { CombatFigures } from './figures';
 import { Tag } from './Tag';
@@ -77,15 +76,13 @@ export function StepCard(props: Props) {
   );
 }
 
-/** La rangee d'etiquettes : superset, fourchette, record, montee ou palier. */
-function StepTags({ live, step, figures, record, stall, banner, deloaded, ...props }: Props) {
-  const free = live.mode === 'free';
-  const { bump, timed, target, upcoming } = figures;
+/** La rangee d'etiquettes : superset, RIR, record, montee ou palier. */
+function StepTags({ step, figures, record, stall, banner, deloaded, ...props }: Props) {
+  const { bump, target, upcoming } = figures;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
-      {!free && !timed && <Tag>{repRange(step)} reps</Tag>}
       {target && <Tag>rir {target}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}
       {/* Puis une simple trace sur les series suivantes. */}

@@ -69,7 +69,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('✓');
     await app.attendre('exo 4/4');
     expect(app.texte()).toContain('Soulevé de terre');
-    expect(app.texte()).toContain('3–5 reps'); // La famille force
+    expect(app.texte()).toContain('répétitions (3–5)'); // La famille force
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('souleve-de-terre');

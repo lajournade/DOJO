@@ -12,7 +12,6 @@ interface Props {
   min?: number;
   max?: number;
   decimals?: number;
-  hint?: string;
   tone?: 'blood' | 'impact';
   onChange: (value: number) => void;
 }
@@ -34,7 +33,6 @@ export function BigStepper({
   min = -999,
   max = 9999,
   decimals = 1,
-  hint,
   tone = 'blood',
   onChange,
 }: Props) {
@@ -93,10 +91,7 @@ export function BigStepper({
 
   return (
     <div className="bevel-sm bg-ink-2 px-2 py-2">
-      <div className="flex items-baseline justify-between">
-        <span className="label-text text-p2 text-ash">{label}</span>
-        {hint && <span className="numeric text-p1 text-ash">{hint}</span>}
-      </div>
+      <span className="label-text text-p2 text-ash">{label}</span>
 
       <div className="mt-1 flex items-center justify-between gap-2">
         <StepButton sign="−" onHold={() => hold(-1)} onRelease={stopRepeat} />

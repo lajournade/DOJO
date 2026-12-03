@@ -118,8 +118,8 @@ De haut en bas :
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
 | Familles | les huit familles de mouvements (poussée horizontale et verticale, tirage horizontal et vertical, quadriceps, chaîne postérieure, bras, gainage). En jaune celle qui est en cours, coche **verte** une famille validée dans cette séance, coche **grise** une famille déjà travaillée plus tôt dans la semaine |
-| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis la fourchette de reps, le RIR visé, votre record et la touche `conseil` |
-| Compteurs | **charge** (pas de 2,5 kg) et **répétitions** |
+| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis le RIR visé, votre record et la touche `conseil` |
+| Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Bouton principal | **IMPACT** : valide la série |
 
 ### Valider une série

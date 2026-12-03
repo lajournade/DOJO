@@ -56,7 +56,10 @@ describe('une seance complete', () => {
 
     expect(app.texte()).toContain('Squat barre');
     expect(app.texte()).toContain('série 1 sur 3');
-    expect(app.texte()).toContain('8–12 reps');
+    // La fourchette prescrite tient dans l'intitule du compteur, sans etiquette a part.
+    expect(app.texte()).toContain('répétitions (8–12)');
+    expect(app.texte()).not.toContain('8–12 reps');
+    expect(app.texte()).not.toContain('cible 8–12');
     expect(app.texte()).toContain('record 100 kg');
     expect(app.texte()).toContain('60'); // La charge de la premiere serie, l'echauffement
     // Le chrono de la seance tourne des l'entree dans l'arene.
