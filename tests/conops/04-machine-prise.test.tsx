@@ -46,17 +46,17 @@ describe('machine prise : la carte de la seance', () => {
     expect(app.texte()).toContain('0/2 séries');
     await app.clic('Traction');
     await app.attendre('exo 3/3');
-    expect(app.texte()).toContain('série 1/2');
+    expect(app.texte()).toContain('série 1 sur 2');
   });
 
   it('revient sur le premier exercice non termine une fois celui-ci fini', async () => {
     await app.clicBouton('impact');
-    await app.attendre('série 2/2');
+    await app.attendre('série 2 sur 2');
     await app.clicBouton('2');
     await app.clicBouton('impact');
     await app.attendre('exo 1/3');
     expect(app.texte()).toContain('Squat barre');
-    expect(app.texte()).toContain('série 1/2');
+    expect(app.texte()).toContain('série 1 sur 2');
 
     await app.clic('carte →');
     await app.attendre('2 restants / 3');
@@ -72,7 +72,7 @@ describe('machine prise : la carte de la seance', () => {
 
   it("marque « entame » ce qu'on laisse en route, et y ramene", async () => {
     await app.clicBouton('impact'); // Squat 1/2
-    await app.attendre('série 2/2');
+    await app.attendre('série 2 sur 2');
     await app.clic('carte →');
     await app.attendre('restants');
     await app.clic('Développé couché');
@@ -84,7 +84,7 @@ describe('machine prise : la carte de la seance', () => {
     // Un exercice entame reprend a la serie ou on l'avait laisse.
     await app.clic('Squat barre');
     await app.attendre('exo 1/3');
-    expect(app.texte()).toContain('série 2/2');
+    expect(app.texte()).toContain('série 2 sur 2');
     await app.clic('carte →');
     await app.attendre('restants');
     await app.clic('Développé couché');
@@ -93,7 +93,7 @@ describe('machine prise : la carte de la seance', () => {
 
   it('« terminer » clot la seance avec ce qui a ete joue', async () => {
     await app.clicBouton('impact'); // Developpe 1/2
-    await app.attendre('série 2/2');
+    await app.attendre('série 2 sur 2');
     await app.clic('terminer');
     await app.attendre('you win');
     await app.clic('continue');

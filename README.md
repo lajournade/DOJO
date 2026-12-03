@@ -404,6 +404,13 @@ dans `sprites.ts`) : le héros au rang 0, **Lisa** au rang 1 — chignons, robe 
 ceinture ou robe, cheveux — par permutation de palette (`costume`), comme les costumes
 alternatifs des jeux de combat ; le sang, lui, reste rouge.
 
+Une série est un **round**, dans la suite du « round 1 » de l'intro. Sous le nom de
+l'exercice, `ROUND 2` est suivi des voyants de victoire des jeux de combat, un par série
+prévue : jaune pour une série passée, blanc et battant pour celle en cours, creux pour la
+suite (`RoundMeter`) ; en séance libre, rien n'est prévu, le round s'affiche seul. Dans le
+bandeau, le segment de la barre « exercice » qui tombera au prochain coup bat aussi. Le
+lecteur d'écran, lui, entend « série 2 sur 3 ».
+
 Les dessins ne sont pas faits à la main pixel par pixel : ils viennent d'images générées
 (un personnage sur fond vert uni, style pixel art, gros aplats, contour noir) passées par
 `scripts/pixelize.py`, qui cadre le sujet, le réduit à la grille et remplace chaque pixel

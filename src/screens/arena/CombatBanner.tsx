@@ -41,6 +41,7 @@ export function CombatBanner({ live, step, figures, breath, striking, flash, ela
               done={live.cursor.setIndex - 1}
               side="left"
               flash={flash}
+              marked
             />
             <HealthBar
               name={live.programCode}

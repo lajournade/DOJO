@@ -47,7 +47,7 @@ describe('la montee en charge', () => {
     expect(app.texte()).not.toContain('power up');
     await app.clicBouton('impact');
     await app.clicBouton('impact');
-    await app.attendre('série 3/3');
+    await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('power up');
     expect(app.texte()).toContain('rir 2 ≥ cible 2 · 12 reps atteintes');
     expect(app.texte()).toContain('102,5');
@@ -69,7 +69,7 @@ describe('la montee en charge', () => {
     expect(app.texte()).toContain('+1 rep');
     expect(app.texte()).toContain('encore une rep avant la charge');
     await app.clicBouton('impact');
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
     expect(app.texte()).not.toContain('power up');
     expect(app.texte()).toContain('montée +1 rep');
     await app.clic('terminer');

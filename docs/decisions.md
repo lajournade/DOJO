@@ -53,6 +53,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   30 kg un saut sur toute la hauteur du graphique. Le haut de l'axe garde une marge pour
   l'étiquette du dernier point, et le repère du milieu s'arrondit à son ordre de grandeur
   (0 / 20 / 40 pour 30 kg, 0 / 70 / 140 pour 100 kg).
+- **La série en cours est un round, montré par des voyants.** L'étiquette rouge `série 1/3` se
+  perdait dans la rangée d'étiquettes, y changeait de place (deuxième ligne sous un superset),
+  prenait le rouge réservé à l'action et à l'alerte, et répétait la barre « exercice » sous un
+  autre chiffre (`série 1/3` contre `0/3`). Elle cède la place à `ROUND 2` et à ses voyants, à
+  une place fixe au bout de la ligne de l'historique ; le segment de la barre qui tombera au
+  prochain coup bat. Le voyant en cours est blanc, pas seulement battant : sans mouvement
+  (réglage système), il se distingue encore des séries passées. La ligne du titre réserve la
+  hauteur du combo, pour que rien ne descende quand il apparaît.
 
 ## Déploiement
 

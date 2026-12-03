@@ -12,10 +12,14 @@ interface Props {
   /** Cote d'ancrage : la barre se vide vers l'exterieur de l'ecran. */
   side: 'left' | 'right';
   flash: number;
+  /** Fait battre le segment qui tombera au prochain coup : la serie en cours. */
+  marked?: boolean;
 }
 
-export function HealthBar({ name, total, done, side, flash }: Props) {
+export function HealthBar({ name, total, done, side, flash, marked = false }: Props) {
   const remaining = Math.max(0, total - done);
+  // Le dernier segment plein, du cote ou la barre se vide.
+  const next = !marked || remaining === 0 ? -1 : side === 'left' ? remaining - 1 : done;
   const ratio = total ? remaining / total : 0;
   const critical = ratio <= 0.25 && remaining > 0;
 
@@ -41,7 +45,10 @@ export function HealthBar({ name, total, done, side, flash }: Props) {
         {/* Separateurs de series : compter sans lire les chiffres. */}
         <div className="absolute inset-0 flex">
           {Array.from({ length: total }, (_, i) => (
-            <div key={i} className="flex-1 border-r-2 border-line/60 last:border-r-0" />
+            <div
+              key={i}
+              className={`flex-1 border-r-2 border-line/60 last:border-r-0 ${i === next ? 'pulsing bg-bone/45' : ''}`}
+            />
           ))}
         </div>
 

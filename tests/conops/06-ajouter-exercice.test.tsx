@@ -31,7 +31,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clicContenant('fight!');
     await app.attendre('impact');
     await app.clicBouton('impact'); // Le squat est entame
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
   });
 
   afterAll(async () => {
@@ -47,7 +47,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.touche('input[list="exercices-carte"]', 'Enter');
     await app.attendre('exo 3/3');
     expect(app.texte()).toContain('Dips');
-    expect(app.texte()).toContain('série 1/2');
+    expect(app.texte()).toContain('série 1 sur 2');
     expect(app.texte()).toContain('10'); // La charge de la derniere fois
     await app.attendreSynchro();
     const json = await serveur.lireJson();
@@ -104,13 +104,13 @@ describe('ajouter un exercice depuis la carte', () => {
 
   it('le rab entre au journal comme le reste, puis le combat revient sur ce qui restait', async () => {
     await app.clicBouton('impact');
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
     await app.clicBouton('impact');
     await app.clicBouton('impact');
     // Le souleve de terre fini : retour au squat, laisse a sa deuxieme serie.
     await app.attendre('exo 1/4');
     expect(app.texte()).toContain('Squat barre');
-    expect(app.texte()).toContain('série 2/3');
+    expect(app.texte()).toContain('série 2 sur 3');
     await app.clic('terminer');
     await app.attendre('you win');
     await app.attendreSynchro();

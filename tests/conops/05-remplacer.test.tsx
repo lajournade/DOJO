@@ -60,7 +60,7 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.attendre('Curl biceps');
     expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
     expect(app.racine.querySelectorAll('[data-family="quads"] [data-status]')).toHaveLength(0);
-    expect(app.texte()).toContain('série 1/3');
+    expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('2,5');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
@@ -82,7 +82,7 @@ describe('remplacer un exercice en cours de seance', () => {
     expect(
       app.racine.querySelector('[data-family="quads"][aria-current] [data-status="active"]'),
     ).not.toBeNull();
-    expect(app.texte()).toContain('série 1/4');
+    expect(app.texte()).toContain('série 1 sur 4');
     expect(app.texte()).toContain('120');
     expect(app.texte()).toContain('record 120 kg');
     await app.attendreSynchro();
@@ -98,9 +98,9 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.clic('remplacer');
     await app.saisir('input[list="exercices"]', 'Presse à cuisses');
     await app.clic('✓');
-    expect(app.texte()).toContain('série 1/4');
+    expect(app.texte()).toContain('série 1 sur 4');
     await app.clicBouton('impact');
-    await app.attendre('série 2/4');
+    await app.attendre('série 2 sur 4');
     await app.attendreSynchro();
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries[0]).toMatchObject({
       exerciseId: 'presse-a-cuisses',

@@ -108,7 +108,7 @@ On y lit :
 
 <p>
   <img src="manuel/05-intro.png" width="260" alt="L'intro du combat : le combattant face à la séance A, Round 1, FIGHT!">
-  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, familles d'exercices, série 1/3, compteurs de charge et de répétitions, bouton IMPACT">
+  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, familles d'exercices, round 1 et ses trois voyants, compteurs de charge et de répétitions, bouton IMPACT">
 </p>
 
 De haut en bas :
@@ -118,7 +118,7 @@ De haut en bas :
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
 | Familles | les huit familles de mouvements (poussée horizontale et verticale, tirage horizontal et vertical, quadriceps, chaîne postérieure, bras, gainage). En jaune celle qui est en cours, coche **verte** une famille validée dans cette séance, coche **grise** une famille déjà travaillée plus tôt dans la semaine |
-| Carte d'exercice | le nom, `série 1/3`, la fourchette de reps, le RIR visé, votre record, et les touches `historique ↗` et `conseil` |
+| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis la fourchette de reps, le RIR visé, votre record et la touche `conseil` |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions** |
 | Bouton principal | **IMPACT** : valide la série |
 
@@ -128,6 +128,10 @@ De haut en bas :
    toucher le chiffre permet de le taper directement.
 2. Touchez **IMPACT**. La série est enregistrée, les barres de vie descendent, et l'arène passe à
    la série suivante avec les mêmes valeurs.
+
+Chaque série est un **round** : `ROUND 2` est suivi d'un voyant par série prévue — jaune pour
+une série passée, blanc et battant pour celle en cours, creux pour celles qui restent. Dans la
+barre de vie de l'exercice, le segment qui tombera au prochain coup bat lui aussi.
 
 Les séries enchaînées font monter un **combo** (`good hits`, `great hits`…), pour le plaisir.
 
@@ -266,7 +270,7 @@ séance compte les exercices abandonnés à part. `annuler la dernière` revient
 séries (traction, dips, traction, dips…) au lieu de les jouer bloc par bloc.
 
 <p>
-  <img src="manuel/17-superset.png" width="260" alt="L'arène sur la traction : étiquettes superset A et puis Dips">
+  <img src="manuel/17-superset.png" width="260" alt="L'arène sur la traction : round 1 et ses voyants, étiquettes superset A et puis Dips">
   <img src="manuel/27-editeur-seance.png" width="260" alt="L'éditeur de la séance B : la barre jaune superset A relie traction et dips">
 </p>
 

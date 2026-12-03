@@ -1,12 +1,14 @@
 /**
- * L'exercice en cours : son titre (ou la cellule du remplacant), le combo, la rangee
- * d'etiquettes, le conseil d'execution, et l'annonce du jour — montee ou palier.
+ * L'exercice en cours : son titre (ou la cellule du remplacant), le combo, le round et ses
+ * voyants, la rangee d'etiquettes, le conseil d'execution, et l'annonce du jour — montee
+ * ou palier.
  */
 import { motion } from 'motion/react';
 import { ComboMeter } from '../../components/ComboMeter';
 import { ExerciseInput } from '../../components/ExerciseInput';
 import { Plateau } from '../../components/Plateau';
 import { PowerUp } from '../../components/PowerUp';
+import { RoundMeter } from '../../components/RoundMeter';
 import { kg } from '../../format';
 import { STEP_KG, deloadWeight, gainLabel } from '../../store/progression';
 import type { Plateau as Stall } from '../../store/progression';
@@ -46,10 +48,28 @@ export function StepCard(props: Props) {
       transition={{ duration: 0.25 }}
       className="pad-x mt-3"
     >
-      {/* Le titre a gauche, le compteur de combo a droite quand il y en a un. */}
-      <div className="flex items-start justify-between gap-2">
+      {/* Le titre a gauche, le compteur de combo a droite quand il y en a un. La hauteur
+          reservee au combo evite que tout descende quand il apparait. */}
+      <div className="flex min-h-11 items-start justify-between gap-2">
         <Title {...props} />
         <ComboMeter count={props.combo} />
+      </div>
+
+      {/* Le round a une place fixe, au bout de la ligne de l'historique. */}
+      <div className="mt-2 flex items-center justify-end gap-2">
+        {props.draftName === null && (
+          <button
+            type="button"
+            onClick={props.onHistory}
+            className="bevel-sm keycap mr-auto bg-ink-3 px-2 py-1.5 text-p1 text-impact"
+          >
+            historique ↗
+          </button>
+        )}
+        <RoundMeter
+          round={props.live.cursor.setIndex}
+          total={props.live.mode === 'free' ? null : step.sets}
+        />
       </div>
 
       <StepTags {...props} />
@@ -63,7 +83,7 @@ export function StepCard(props: Props) {
   );
 }
 
-/** La rangee d'etiquettes : superset, serie, fourchette, record, montee ou palier. */
+/** La rangee d'etiquettes : superset, fourchette, record, montee ou palier. */
 function StepTags({ live, step, figures, record, stall, banner, deloaded, ...props }: Props) {
   const free = live.mode === 'free';
   const { bump, timed, target, upcoming } = figures;
@@ -71,10 +91,6 @@ function StepTags({ live, step, figures, record, stall, banner, deloaded, ...pro
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
-      <Tag tone="blood">
-        série {live.cursor.setIndex}
-        {!free && `/${step.sets}`}
-      </Tag>
       {!free && !timed && <Tag>{repRange(step)} reps</Tag>}
       {target && <Tag>rir {target}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}
@@ -127,22 +143,13 @@ function Announce({ figures, stall, banner, deloaded, onDeload }: Props) {
   );
 }
 
-/** Le nom de l'exercice et son historique, ou la cellule qui le remplace. */
-function Title({ step, names, draftName, onDraftName, onReplace, onHistory }: Props) {
+/** Le nom de l'exercice, ou la cellule qui le remplace. */
+function Title({ step, names, draftName, onDraftName, onReplace }: Props) {
   if (draftName === null) {
     return (
-      <div className="min-w-0">
-        <h1 className="fight-shadow text-p3 font-bold uppercase leading-8 text-bone">
-          {step.exerciseName}
-        </h1>
-        <button
-          type="button"
-          onClick={onHistory}
-          className="bevel-sm keycap mt-2 bg-ink-3 px-2 py-1.5 text-p1 text-impact"
-        >
-          historique ↗
-        </button>
-      </div>
+      <h1 className="fight-shadow min-w-0 text-p3 font-bold uppercase leading-8 text-bone">
+        {step.exerciseName}
+      </h1>
     );
   }
   return (

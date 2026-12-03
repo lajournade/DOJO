@@ -68,7 +68,7 @@ describe('le superset', () => {
 
     await app.clicBouton('impact');
     await app.attendre('exo 2/2');
-    expect(app.texte()).toContain('série 1/3');
+    expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('puis Squat barre');
     expect(
       app.racine.querySelector('[data-family="horizontal-push"][aria-current]'),
@@ -79,12 +79,12 @@ describe('le superset', () => {
 
     await app.clicBouton('impact');
     await app.attendre('exo 1/2'); // La ronde suivante repart du premier de la paire
-    expect(app.texte()).toContain('série 2/3');
+    expect(app.texte()).toContain('série 2 sur 3');
   });
 
   it('« + serie » ajoute une serie a toute la paire, « annuler la derniere » revient sur le partenaire', async () => {
     await app.clic('+ série');
-    await app.attendre('série 2/4');
+    await app.attendre('série 2 sur 4');
     await app.attendreSynchro();
     expect(currentSession(await serveur.lireJson(), 'u-1')!.plan.map((s) => s.sets)).toStrictEqual([
       4, 4,
@@ -92,7 +92,7 @@ describe('le superset', () => {
 
     await app.clic('annuler la dernière');
     await app.attendre('exo 2/2');
-    expect(app.texte()).toContain('série 1/4');
+    expect(app.texte()).toContain('série 1 sur 4');
     await app.attendreSynchro();
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
   });

@@ -39,7 +39,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     expect(app.texte()).toContain('Ludo');
     await app.clicBouton('impact');
     await app.clicBouton('impact');
-    await app.attendre('série 3/3');
+    await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('good hits'); // Le combo
     await app.appuyer('augmenter'); // La charge, sans valider : 0 → 2,5 kg
     expect(app.texte()).toContain('2,5');
@@ -62,7 +62,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     expect(app.texte()).toContain('Traction');
     expect(app.texte()).not.toContain('good hits'); // Le combo de Ludo n'est pas le sien
     await app.clicBouton('impact');
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
   });
 
   it("retour a Ludo : son arene, telle qu'il l'a laissee", async () => {
@@ -72,17 +72,17 @@ describe('deux joueurs se relaient sur un telephone', () => {
     const t = app.texte();
     expect(t).toContain('1P');
     expect(t).toContain('Squat barre');
-    expect(t).toContain('série 3/3');
+    expect(t).toContain('série 3 sur 3');
     expect(t).toContain('2,5'); // La charge reglee avant le relais, pas la proposition
     expect(t).toContain('good hits'); // Le combo aussi
   });
 
   it("l'aller-retour tient : Marie a sa serie 2, Ludo sa serie 3", async () => {
     await portrait();
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
     expect(app.texte()).toContain('Traction');
     await portrait();
-    await app.attendre('série 3/3');
+    await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('Squat barre');
   });
 
@@ -96,7 +96,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     // Depuis le Roster, le portrait mene droit dans l'arene de Marie.
     await portrait();
     await app.attendre('impact');
-    expect(app.texte()).toContain('série 2/3');
+    expect(app.texte()).toContain('série 2 sur 3');
     await app.clic('terminer');
     await app.attendre('you win');
     await app.attendreSynchro();

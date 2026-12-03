@@ -2,11 +2,10 @@ import type { ReactNode } from 'react';
 
 const SKINS = {
   neutral: 'bg-ink-3 text-ash',
-  blood: 'bg-blood text-bone',
   impact: 'bg-impact text-line',
   jade: 'bg-jade text-line',
-  // `warn` clignote et prend le rouge vif : a cote du `blood` mat de « serie 1/4 »,
-  // c'est le battement qui le distingue, pas la teinte seule.
+  // `warn` clignote et prend le rouge vif : seule etiquette rouge de la rangee, elle
+  // partage la teinte du bouton d'action, c'est le battement qui la signale.
   warn: 'pulsing bg-blood-hot text-bone',
 } as const;
 

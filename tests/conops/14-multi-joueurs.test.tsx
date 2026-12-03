@@ -58,7 +58,7 @@ describe('deux joueurs, deux appareils', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    expect(app.texte()).toContain('série 1/3'); // Pas la serie 2 de Ludo
+    expect(app.texte()).toContain('série 1 sur 3'); // Pas la serie 2 de Ludo
     await app.clicBouton('impact');
     await app.clicBouton('impact');
     await app.attendreSynchro();
@@ -76,7 +76,7 @@ describe('deux joueurs, deux appareils', () => {
     expect(app.texte()).toContain('1 série en cours');
     await app.clic('continue ?');
     await app.attendre('impact');
-    expect(app.texte()).toContain('série 2/3');
+    expect(app.texte()).toContain('série 2 sur 3');
     await app.clic('terminer');
     await app.attendre('you win');
     await app.attendreSynchro();

@@ -40,7 +40,7 @@ describe('reprendre et abandonner une seance', () => {
     await app.clic('continue ?');
     await app.attendre('impact');
     expect(app.texte()).toContain('Squat barre');
-    expect(app.texte()).toContain('série 3/3');
+    expect(app.texte()).toContain('série 3 sur 3');
     expect(app.texte()).toContain('rir — dernière série');
     expect(app.texte()).toContain('80'); // Ce qui vient d'etre porte aujourd'hui
   });
@@ -48,7 +48,7 @@ describe('reprendre et abandonner une seance', () => {
   it('survit a un rechargement de la page en pleine seance', async () => {
     await app.recharger();
     await app.attendre('impact');
-    expect(app.texte()).toContain('série 3/3');
+    expect(app.texte()).toContain('série 3 sur 3');
   });
 
   it("abandonne la seance apres confirmation : rien n'entre au journal", async () => {

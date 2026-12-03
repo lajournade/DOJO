@@ -55,7 +55,7 @@ describe('une seance complete', () => {
     await app.attendre('impact');
 
     expect(app.texte()).toContain('Squat barre');
-    expect(app.texte()).toContain('série 1/3');
+    expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('8–12 reps');
     expect(app.texte()).toContain('record 100 kg');
     expect(app.texte()).toContain('60'); // La charge de la premiere serie, l'echauffement
@@ -70,13 +70,13 @@ describe('une seance complete', () => {
     expect(app.texte()).toContain('8×60kg  ·  8×80kg  ·  12×100kg (rir 2)');
     await app.clic('← retour');
     await app.attendreAbsence('Pas encore assez de séances');
-    expect(app.texte()).toContain('série 1/3');
+    expect(app.texte()).toContain('série 1 sur 3');
 
     await app.clicBouton('impact');
-    await app.attendre('série 2/3');
+    await app.attendre('série 2 sur 3');
 
     await app.clicBouton('impact');
-    await app.attendre('série 3/3');
+    await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('rir — dernière série');
     expect(app.texte()).toContain('102,5'); // La montee proposee sur la serie de travail
     await app.clicBouton('2');
@@ -85,7 +85,7 @@ describe('une seance complete', () => {
 
     await app.attendre('Développé couché');
     expect(app.texte()).toContain('exo 2/2');
-    expect(app.texte()).toContain('série 1/3');
+    expect(app.texte()).toContain('série 1 sur 3');
     await app.clicBouton('impact');
     await app.clicBouton('impact');
     await app.attendre('finish him');
