@@ -312,7 +312,6 @@ export function Arena() {
           step={step}
           figures={figures}
           names={names}
-          combo={combo}
           record={record}
           stall={stall}
           banner={banner}

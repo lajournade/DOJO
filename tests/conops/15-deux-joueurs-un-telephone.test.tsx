@@ -40,7 +40,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     await app.clicBouton('impact');
     await app.clicBouton('impact');
     await app.attendre('série 3 sur 3');
-    expect(app.texte()).toContain('good hits'); // Le combo
+    expect(app.texte()).toContain('good'); // Le combo, annonce par le coup
     await app.appuyer('augmenter'); // La charge, sans valider : 0 → 2,5 kg
     expect(app.texte()).toContain('2,5');
   });
@@ -60,9 +60,9 @@ describe('deux joueurs se relaient sur un telephone', () => {
     await app.attendre('impact');
     expect(app.texte()).toContain('2P');
     expect(app.texte()).toContain('Traction');
-    expect(app.texte()).not.toContain('good hits'); // Le combo de Ludo n'est pas le sien
     await app.clicBouton('impact');
     await app.attendre('série 2 sur 3');
+    expect(app.texte()).not.toContain('good'); // Le combo de Ludo n'est pas le sien : 1 coup
   });
 
   it("retour a Ludo : son arene, telle qu'il l'a laissee", async () => {
@@ -74,7 +74,6 @@ describe('deux joueurs se relaient sur un telephone', () => {
     expect(t).toContain('Squat barre');
     expect(t).toContain('série 3 sur 3');
     expect(t).toContain('2,5'); // La charge reglee avant le relais, pas la proposition
-    expect(t).toContain('good hits'); // Le combo aussi
   });
 
   it("l'aller-retour tient : Marie a sa serie 2, Ludo sa serie 3", async () => {
@@ -87,6 +86,13 @@ describe('deux joueurs se relaient sur un telephone', () => {
   });
 
   it('chacun termine la sienne : deux journaux, aucune seance en cours', async () => {
+    // Le combo de Ludo a survecu aux relais : le troisieme coup (un record a 2,5 kg) puis
+    // deux au developpe font cinq d'affilee, un « great ». Perdu, il n'en compterait que trois.
+    await app.clicBouton('impact');
+    await app.attendre('Développé couché');
+    await app.clicBouton('impact');
+    await app.clicBouton('impact');
+    expect(app.texte()).toContain('great');
     await app.clic('terminer');
     await app.attendre('you win');
     await app.clic('continue');

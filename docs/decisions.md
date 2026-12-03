@@ -59,8 +59,16 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   autre chiffre (`série 1/3` contre `0/3`). Elle cède la place à `ROUND 2` et à ses voyants, à
   une place fixe au bout de la ligne de l'historique ; le segment de la barre qui tombera au
   prochain coup bat. Le voyant en cours est blanc, pas seulement battant : sans mouvement
-  (réglage système), il se distingue encore des séries passées. La ligne du titre réserve la
-  hauteur du combo, pour que rien ne descende quand il apparaît.
+  (réglage système), il se distingue encore des séries passées.
+- **Le titre de l'exercice tient sur une ligne, seul.** Le compteur `good hits` à sa droite lui
+  volait de la largeur et le renvoyait à la ligne sur les noms longs (« Extension triceps corde
+  nuque poulie haute »). Il disparaît de la carte : le combo reste annoncé par le libellé qui
+  s'envole à chaque coup (`good`, `great`, `perfect`) et par le son. Le titre prend la plus
+  grande taille de l'échelle (24, 16 puis 8 px) où il tient, mesurée à l'écran
+  (`src/fx/fit.ts`), sans taille intermédiaire : Silkscreen n'est nette qu'à ses multiples de
+  8 px. Ce qui déborde encore à 8 px finit en points de suspension. La hauteur de ligne reste
+  celle de 24 px, pour que rien ne bouge en dessous d'un exercice à l'autre, et l'ombre suit la
+  taille (`fight-shadow-fit`, 1/8 d'em) : fixe à 3 px, elle doublait chaque lettre à 8 px.
 
 ## Déploiement
 

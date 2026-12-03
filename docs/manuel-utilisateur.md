@@ -133,7 +133,9 @@ Chaque série est un **round** : `ROUND 2` est suivi d'un voyant par série pré
 une série passée, blanc et battant pour celle en cours, creux pour celles qui restent. Dans la
 barre de vie de l'exercice, le segment qui tombera au prochain coup bat lui aussi.
 
-Les séries enchaînées font monter un **combo** (`good hits`, `great hits`…), pour le plaisir.
+Les séries enchaînées font monter un **combo**, annoncé par le libellé qui s'envole à chaque
+coup (`good`, `great`, `perfect`), pour le plaisir. Le nom de l'exercice tient toujours sur une
+ligne : plus il est long, plus il est écrit petit.
 
 ### Le conseil et l'historique de l'exercice
 

@@ -294,7 +294,7 @@ src/        application React
                PowerUp et Plateau (ce qui monte, ce qui piétine), Buttons (les touches communes)
   store/       état, file d'envoi, synchronisation, sélecteurs, séance, progression, statistiques
   fx/          audio, secousse d'écran, écran allumé, appui long, confirmation, combo, chrono,
-               animation des sprites, sprites du combattant
+               titre tenu sur une ligne, animation des sprites, sprites du combattant
   format.ts    nombres et dates à la française — le seul endroit qui formate
   types.ts     le modèle, et le contrat de chaque opération (`OpPayloads`)
 scripts/    dev.mjs (npm run dev), install-hooks.mjs (npm install), import du classeur, état

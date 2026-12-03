@@ -1,14 +1,13 @@
 /**
- * L'exercice en cours : son titre (ou la cellule du remplacant), le combo, le round et ses
- * voyants, la rangee d'etiquettes, le conseil d'execution, et l'annonce du jour — montee
+ * L'exercice en cours : son titre (ou la cellule du remplacant), le round et ses voyants, la rangee d'etiquettes, le conseil d'execution, et l'annonce du jour — montee
  * ou palier.
  */
 import { motion } from 'motion/react';
-import { ComboMeter } from '../../components/ComboMeter';
 import { ExerciseInput } from '../../components/ExerciseInput';
 import { Plateau } from '../../components/Plateau';
 import { PowerUp } from '../../components/PowerUp';
 import { RoundMeter } from '../../components/RoundMeter';
+import { fitLineRef } from '../../fx/fit';
 import { kg } from '../../format';
 import { STEP_KG, deloadWeight, gainLabel } from '../../store/progression';
 import type { Plateau as Stall } from '../../store/progression';
@@ -22,7 +21,6 @@ interface Props {
   step: PlanStep;
   figures: CombatFigures;
   names: string[];
-  combo: number;
   record: number;
   stall: Stall | null;
   /** L'annonce du jour est a l'ecran (premiere serie de l'exercice). */
@@ -48,12 +46,8 @@ export function StepCard(props: Props) {
       transition={{ duration: 0.25 }}
       className="pad-x mt-3"
     >
-      {/* Le titre a gauche, le compteur de combo a droite quand il y en a un. La hauteur
-          reservee au combo evite que tout descende quand il apparait. */}
-      <div className="flex min-h-11 items-start justify-between gap-2">
-        <Title {...props} />
-        <ComboMeter count={props.combo} />
-      </div>
+      {/* Le titre prend toute la largeur, sur une seule ligne. */}
+      <Title {...props} />
 
       {/* Le round a une place fixe, au bout de la ligne de l'historique. */}
       <div className="mt-2 flex items-center justify-end gap-2">
@@ -145,13 +139,7 @@ function Announce({ figures, stall, banner, deloaded, onDeload }: Props) {
 
 /** Le nom de l'exercice, ou la cellule qui le remplace. */
 function Title({ step, names, draftName, onDraftName, onReplace }: Props) {
-  if (draftName === null) {
-    return (
-      <h1 className="fight-shadow min-w-0 text-p3 font-bold uppercase leading-8 text-bone">
-        {step.exerciseName}
-      </h1>
-    );
-  }
+  if (draftName === null) return <FittedTitle key={step.exerciseName} name={step.exerciseName} />;
   return (
     <ExerciseInput
       value={draftName}
@@ -160,5 +148,21 @@ function Title({ step, names, draftName, onDraftName, onReplace }: Props) {
       onCancel={() => onDraftName(null)}
       onSubmit={() => onReplace(draftName)}
     />
+  );
+}
+
+/**
+ * Le nom sur une ligne, a la plus grande taille ou il tient : la hauteur de ligne reste
+ * celle du plus grand palier, pour que rien ne bouge en dessous d'un exercice a l'autre.
+ * La `key` posee sur le nom le remesure quand il change (remplacement).
+ */
+function FittedTitle({ name }: { name: string }) {
+  return (
+    <h1
+      ref={fitLineRef}
+      className="fight-shadow-fit truncate text-p3 font-bold uppercase leading-8 text-bone"
+    >
+      {name}
+    </h1>
   );
 }

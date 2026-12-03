@@ -190,6 +190,13 @@
   text-shadow: 3px 3px 0 var(--color-line);
 }
 
+/* La meme ombre pour un texte dont la taille s'ajuste (src/fx/fit.ts) : un pixel de la
+   police, 1/8 d'em — 3 px a 24 px comme fight-shadow, 1 px a 8 px. Fixe, elle doublerait
+   chaque lettre d'un petit titre au lieu de le detacher. */
+@utility fight-shadow-fit {
+  text-shadow: 0.125em 0.125em 0 var(--color-line);
+}
+
 /* Le traitement du logo : rempli jaune, cerne rouge, pose sur une ombre noire. */
 @utility arcade-title {
   color: var(--color-impact);
