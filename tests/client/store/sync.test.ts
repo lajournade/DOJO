@@ -122,6 +122,35 @@ describe('flush et pull', () => {
     expect(serveur.exercises.some((e) => e.id === 'dips')).toBe(true); // Applique en place
   });
 
+  it("pose les muscles des exercices qu'un serveur pas encore mis a jour n'envoie pas", async () => {
+    // Un serveur d'avant les muscles : ses exercices portent encore une famille de mouvements.
+    const serveur = {
+      ...etat(),
+      exercises: [
+        { id: 'barbell-bench-press', name: 'Barbell Bench Press', family: 'horizontal-push' },
+        { id: 'machine-inconnue', name: 'Machine inconnue', family: 'quads' },
+        { id: 'squat-barre', name: 'Squat barre', muscle: 'dos' },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(serveur)),
+    );
+    const { pull, getSnapshot } = await charger();
+    expect(await pull()).toBe(true);
+    expect(getSnapshot().state.exercises).toStrictEqual([
+      {
+        id: 'barbell-bench-press',
+        name: 'Barbell Bench Press',
+        muscle: 'pecs',
+        secondary: ['triceps', 'epaules'],
+      },
+      { id: 'machine-inconnue', name: 'Machine inconnue', muscle: 'quadriceps' },
+      // Un muscle deja pose par le serveur l'emporte sur la table.
+      { id: 'squat-barre', name: 'Squat barre', muscle: 'dos' },
+    ]);
+  });
+
   it('pull ne duplique pas une série reçue par le serveur avant une coupure', async () => {
     const serveur = etat({ logs: [seanceEnCours({ plan: [] })] });
     const action: Op = {

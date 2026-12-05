@@ -169,12 +169,15 @@ describe(zoneOf, () => {
     expect(ZONE_SPOKEN.maintain).toBe('maintien, progression dès 12');
   });
 
-  it('ecrit les series au demi pres', () => {
-    expect([0, 1.5, 7.25, 12].map((sets) => effectiveSets(sets))).toStrictEqual([
+  it('ecrit les series au demi inferieur, pour ne jamais afficher un palier pas encore atteint', () => {
+    expect([0, 1.5, 7.25, 11.75, 12].map((sets) => effectiveSets(sets))).toStrictEqual([
       '0',
       '1,5',
-      '7,5',
+      '7',
+      '11,5',
       '12',
     ]);
+    // 11,75 reste jaune : le chiffre aussi reste sous 12.
+    expect(zoneOf(11.75)).toBe('maintain');
   });
 });

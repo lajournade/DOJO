@@ -120,6 +120,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   progression est réelle. Le vert ne s'allume pourtant qu'à **12**, choix explicite : il garde
   une marge sur le début de la progression. Une seule échelle pour la barre de l'arène, le
   briefing et les résultats ; au-delà de 20, le vert reste (la bande 12–20 montre le dépassement).
+- **Le client pose lui-même les muscles d'un état qui n'en a pas.** L'interface de dev,
+  branchée sur la prod par `.env`, recevait d'un serveur pas encore mis à jour des exercices
+  sans muscles : tous les compteurs restaient à 0 quoi qu'on valide. `fetchState` les complète
+  par `withExerciseMuscles`, la table de la migration ; rien n'est écrit ni envoyé, le serveur
+  reste maître de ses données.
+- **Les séries efficaces s'affichent au demi inférieur.** Une série de 1 à 5 répétitions vaut
+  0,375 sur un muscle secondaire ; arrondi au plus proche, 11,75 s'affichait « 12 » sur un
+  muscle encore jaune. Le chiffre ne dépasse jamais le palier atteint.
 - **Les jauges de la semaine ne sont jamais rouges.** Sans couleur, jaune, vert : un muscle peu
   travaillé est un choix de programme, pas une faute, et le rouge est réservé à l'action et à
   l'alerte dans le dojo.

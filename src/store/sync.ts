@@ -9,6 +9,7 @@
  * seulement alors que la file oublie la salve. Une operation que le serveur refuse
  * (422) est mise de cote pour ne pas bloquer les suivantes, puis l'etat est relu.
  */
+import { withExerciseMuscles } from '../../shared/muscles.mjs';
 import { RejectedOpError, applyBatch } from '../../shared/ops.mjs';
 import type { AppState, Op } from '../types';
 import { queue } from './queue';
@@ -28,7 +29,11 @@ async function fetchState(): Promise<AppState> {
   if (!res.ok) throw new Error(`GET /api/state : ${res.status}`);
   // Le serveur rend son etat tel qu'il l'ecrit : la forme d'`AppState`, migree au chargement.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
-  return (await res.json()) as AppState;
+  const state = (await res.json()) as AppState;
+  // Un serveur pas encore mis a jour (l'interface de dev branchee sur la prod) envoie des
+  // exercices sans muscles : tous les compteurs resteraient a zero. Le client les complete
+  // par la meme table que la migration du serveur, sans rien ecrire ni rien envoyer.
+  return { ...state, exercises: state.exercises.map((exercise) => withExerciseMuscles(exercise)) };
 }
 
 function scheduleRetry(task: () => Promise<unknown> = flush) {

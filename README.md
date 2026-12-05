@@ -395,7 +395,9 @@ ci-dessous), du lundi jusqu'à la série qui vient d'être validée — il monte
 série. Sa couleur ne dit que son palier : **sans couleur** sous 6, **jaune** à partir de 6 (le
 maintien), **vert** à partir de 12 (la progression). Le muscle en cours se reconnaît à son cadre
 blanc, et sous chaque muscle un segment par exercice de la séance rangé sous lui (clair : fini,
-blanc : en cours).
+blanc : en cours). Les compteurs s'écrivent au demi inférieur (`7,5`), pour ne jamais montrer
+un palier pas encore atteint. Face à un serveur pas encore mis à jour, qui envoie des
+exercices sans muscles, le client les complète par la même table, sans rien écrire.
 
 Les fichiers d'avant portaient des familles de mouvements (poussée horizontale, tirage
 vertical…) : au chargement, chaque exercice reçoit ses muscles de la table, à défaut ceux que

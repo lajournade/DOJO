@@ -8,8 +8,11 @@ import type { SetEntry } from './types';
 /** `27.5` → `27,5` ; les entiers restent entiers. */
 export const decimal = (value: number) => value.toLocaleString('fr-FR');
 
-/** Un nombre de series efficaces, au demi pres : `7,5`, `12`. */
-export const effectiveSets = (value: number) => decimal(Math.round(value * 2) / 2);
+/**
+ * Un nombre de series efficaces, au demi inferieur : `7,5`, `12`. Arrondi au plus proche,
+ * 11,75 s'affichait « 12 » sur un muscle encore jaune — le vert s'allume a 12 reels.
+ */
+export const effectiveSets = (value: number) => decimal(Math.floor(value * 2 + 1e-9) / 2);
 
 /** Les charges s'ecrivent a la francaise : « 27,5 kg », jamais « 27.5 ». */
 export const kg = (value: number) => `${decimal(value)} kg`;
