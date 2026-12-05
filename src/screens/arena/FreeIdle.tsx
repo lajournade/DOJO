@@ -8,12 +8,13 @@ import { QuickSwitch } from '../../components/QuickSwitch';
 import { navigate } from '../../router';
 import { appendStep, jumpTo, stepStatus, undoLastSet } from '../../store/session';
 import { useExerciseNames } from '../../store/useExerciseNames';
-import type { Exercise, LiveSession, Muscle } from '../../types';
+import type { Volume } from '../../store/volume';
+import type { Exercise, LiveSession } from '../../types';
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
-  week: ReadonlySet<Muscle>;
+  week: Volume;
   frame: number;
   elapsed: number;
   onEnd: () => void;

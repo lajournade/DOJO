@@ -52,6 +52,8 @@ const CORE = { muscle: 'abdos' };
 /** @type {Record<string, Engagement>} */
 export const EXERCISE_MUSCLES = {
   'barbell-bench-press': PRESS,
+  // Cree a la volee en salle, faute de frappe comprise : l'identifiant est celui du journal.
+  'bench-presss': PRESS,
   'developpe-incline-halteres-30': PRESS,
   'developpe-incline-30o': PRESS,
   'dips-lestes': PRESS,

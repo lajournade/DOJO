@@ -20,8 +20,9 @@ import { keepAwake, rearmOnVisible, releaseAwake } from '../fx/wakelock';
 import { navigate } from '../router';
 import { deloadWeight, plateau } from '../store/progression';
 import type { Advice, Plateau as Stall } from '../store/progression';
-import type { Muscle } from '../types';
-import { bestWeight, weekMuscles } from '../store/selectors';
+import { bestWeight } from '../store/selectors';
+import { addVolumes, volumeOf, weekVolumeBefore } from '../store/volume';
+import type { Volume } from '../store/volume';
 import {
   appendStep,
   finishSession,
@@ -78,10 +79,16 @@ export function Arena() {
   const [draftName, setDraftName] = useState<string | null>(null);
   const { shake, props: shakeProps } = useShake();
   const breath = useFrame(2, 2.5);
-  // L'arene se redessine a chaque image : les muscles de la semaine ne se recalculent
-  // qu'au changement du journal ou de la seance.
-  const week = useMemo(
-    () => (live ? weekMuscles(state.logs, state.exercises, live) : new Set<Muscle>()),
+  // L'arene se redessine a chaque image : le volume de la semaine ne se recalcule qu'au
+  // changement du journal ou de la seance. Celle-ci y entre serie apres serie.
+  const week = useMemo<Volume>(
+    () =>
+      live
+        ? addVolumes(
+            weekVolumeBefore(state.logs, state.exercises, live),
+            volumeOf([live], state.exercises),
+          )
+        : new Map(),
     [state.logs, state.exercises, live],
   );
   // Le chrono de la seance : depuis `startedAt`, donc il survit a un rechargement.

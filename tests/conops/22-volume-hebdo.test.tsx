@@ -8,16 +8,19 @@ import { demarrerServeur } from '../support/serveur';
 import type { ServeurDeTest } from '../support/serveur';
 
 /**
- * ConOps 22 — le volume de la semaine : les series efficaces de chaque muscle, face a la
- * cible de 10 a 20. Deux seances plus tot dans la semaine ont donne 8 series aux pectoraux
- * (l'echauffement a RIR 4 ne compte pas) ; le briefing de la seance A annonce les 3 qu'elle
- * ajoutera, et les resultats montrent les pectoraux entres dans la cible.
+ * ConOps 22 — le volume de la semaine : les series efficaces de chaque muscle, sans couleur
+ * sous 6, en jaune (maintien) a partir de 6, en vert (progression) a partir de 12. Deux
+ * seances plus tot dans la semaine ont donne 10 series aux pectoraux (l'echauffement a RIR 4
+ * ne compte pas) ; le briefing annonce les 3 que la seance A ajoutera, l'arene compte serie
+ * apres serie et passe les pectoraux au vert a la douzieme, les resultats le confirment.
  */
 describe('le volume de la semaine', () => {
   let serveur: ServeurDeTest;
   let app: Appareil;
-  const tuile = (muscle: string) =>
-    app.racine.querySelector<HTMLElement>(`.week-volume [data-muscle="${muscle}"]`);
+  const tuile = (zone: string, muscle: string) =>
+    app.racine.querySelector<HTMLElement>(`${zone} [data-muscle="${muscle}"]`);
+  const compteur = (muscle: string) =>
+    tuile('.muscle-progress', muscle)?.querySelector('[data-count]')?.textContent;
 
   beforeAll(async () => {
     const developpe = (id: string, startedAt: string) =>
@@ -27,7 +30,7 @@ describe('le volume de la semaine', () => {
         startedAt,
         series: [
           serie('developpe-couche', 1, 30, 10, 4),
-          ...[2, 3, 4, 5].map((i) => serie('developpe-couche', i, 50, 10, 2)),
+          ...[2, 3, 4, 5, 6].map((i) => serie('developpe-couche', i, 50, 10, 2)),
         ],
       });
     const depart = etat({
@@ -51,35 +54,45 @@ describe('le volume de la semaine', () => {
   it("le briefing montre l'acquis de la semaine et ce que la seance ajoutera", async () => {
     await app.clic('A');
     await app.attendre('fight');
-    expect(app.texte()).toContain('cible 10–20');
+    expect(app.texte()).toContain('progression 12–20');
     expect(app.racine.querySelectorAll('.week-volume [data-muscle]')).toHaveLength(8);
-    expect(tuile('pecs')?.getAttribute('aria-label')).toBe(
-      "Pectoraux, 8 séries efficaces cette semaine, 3 prévues aujourd'hui, dans la cible 10 à 20",
+    expect(tuile('.week-volume', 'pecs')?.getAttribute('aria-label')).toBe(
+      "Pectoraux, 10 séries efficaces cette semaine, 3 prévues aujourd'hui, en progression",
     );
-    // Les secondaires recoivent une demi-serie par serie : 4 + 1,5 prevues.
-    expect(tuile('triceps')?.getAttribute('aria-label')).toBe(
-      "Triceps, 4 séries efficaces cette semaine, 1,5 prévues aujourd'hui, en construction, cible 10 à 20",
+    // Les secondaires recoivent une demi-serie par serie : 5 + 1,5 prevues.
+    expect(tuile('.week-volume', 'triceps')?.getAttribute('aria-label')).toBe(
+      "Triceps, 5 séries efficaces cette semaine, 1,5 prévues aujourd'hui, maintien, progression dès 12",
     );
-    expect(tuile('quadriceps')?.dataset.zone).toBe('build');
-    expect(tuile('dos')?.getAttribute('aria-label')).toBe(
-      'Dos, 0 séries efficaces cette semaine, en construction, cible 10 à 20',
+    expect(tuile('.week-volume', 'dos')?.getAttribute('aria-label')).toBe(
+      'Dos, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
     );
   });
 
-  it('les resultats montrent la semaine, seance comprise', async () => {
+  it("l'arene compte chaque serie, et passe les pectoraux au vert a la douzieme", async () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    for (let coup = 0; coup < 5; coup += 1) await app.valider(2);
+    expect(compteur('pecs')).toBe('10');
+    expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('maintain');
+    for (let coup = 0; coup < 3; coup += 1) await app.valider(2); // Le squat
+    expect(compteur('quadriceps')).toBe('3');
+    await app.valider(2);
+    expect(compteur('pecs')).toBe('11');
+    expect(compteur('triceps')).toBe('5,5');
+    expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('maintain');
+    await app.valider(2);
+    expect(compteur('pecs')).toBe('12');
+    expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('growth');
+  });
+
+  it('les resultats montrent la semaine, seance comprise', async () => {
     await app.attendre('finish him');
     await app.valider(2);
     await app.attendre('you win');
-    expect(tuile('pecs')?.getAttribute('aria-label')).toBe(
-      'Pectoraux, 11 séries efficaces cette semaine, dans la cible 10 à 20',
+    expect(tuile('.week-volume', 'pecs')?.getAttribute('aria-label')).toBe(
+      'Pectoraux, 13 séries efficaces cette semaine, en progression',
     );
-    expect(tuile('pecs')?.dataset.zone).toBe('target');
-    expect(tuile('quadriceps')?.getAttribute('aria-label')).toBe(
-      'Quadriceps, 3 séries efficaces cette semaine, en construction, cible 10 à 20',
-    );
+    expect(tuile('.week-volume', 'pecs')?.dataset.zone).toBe('growth');
+    expect(tuile('.week-volume', 'quadriceps')?.dataset.zone).toBe('low');
   });
 });

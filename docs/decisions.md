@@ -41,12 +41,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 
 ## Interface de séance
 
-- **La barre des muscles se souvient de la semaine.** Un muscle travaillé plus tôt dans la
-  semaine porte la pastille validée en gris ; validée dans la séance, en vert ; en cours, en jaune,
-  qui l'emporte sur le vert. La semaine va du lundi à la séance, dans le journal du seul joueur,
-  séances antérieures uniquement et abandons exclus : la séance elle-même est déjà montrée par les
-  segments. (`5eea524`)
-- **L'arène calcule ces muscles une fois** (`useMemo` sur le journal et la séance) et les passe à
+- **La barre des muscles compte les séries efficaces de la semaine.** Elle portait une pastille
+  (grise : travaillé plus tôt dans la semaine, verte : validé dans la séance, jaune : en cours),
+  qui disait *si* un muscle avait travaillé, pas *assez*. Chaque muscle porte désormais son
+  compteur de séries efficaces, séance comprise, qui monte à chaque série validée ; sa couleur
+  ne dit que le palier (sans couleur sous 6, jaune au maintien, vert à 12). Le muscle en cours
+  perd son jaune pour un cadre blanc, et les segments des exercices passent au clair et au
+  blanc : le jaune et le vert sont réservés aux paliers. (`5eea524`, puis ce changement)
+- **L'arène calcule ce volume une fois** (`useMemo` sur le journal et la séance) et le passe à
   `MuscleProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
   React Compiler n'est pas branché sur Vite.
 - **La courbe d'un exercice part toujours de 0.** Partir du minimum faisait d'un passage de 25 à
@@ -113,9 +115,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   peu près la même entre 6 et 30 répétitions près de l'échec. Les poids (0,75 / 1 / 0,5, 0 à
   RIR 4 et plus) sont une heuristique assumée. Pas de densité (séries par minute) : il aurait
   fallu horodater chaque série, pour un indicateur qui ne dit rien du stimulus.
-- **Les jauges de la semaine ne sont jamais rouges.** Cyan sous 10, vert de 10 à 20, jaune
-  au-delà : un muscle peu travaillé est un choix de programme, pas une faute, et le rouge est
-  réservé à l'action et à l'alerte dans le dojo.
+- **Trois paliers par muscle : 6 pour maintenir, 12 pour progresser.** Sous 6 séries efficaces
+  par semaine, le volume ne suffit pas à progresser ; de 6 à 10 il maintient ; de 10 à 20 la
+  progression est réelle. Le vert ne s'allume pourtant qu'à **12**, choix explicite : il garde
+  une marge sur le début de la progression. Une seule échelle pour la barre de l'arène, le
+  briefing et les résultats ; au-delà de 20, le vert reste (la bande 12–20 montre le dépassement).
+- **Les jauges de la semaine ne sont jamais rouges.** Sans couleur, jaune, vert : un muscle peu
+  travaillé est un choix de programme, pas une faute, et le rouge est réservé à l'action et à
+  l'alerte dans le dojo.
 - **Le rang de fin de séance reste au tonnage.** Il compare la séance à la précédente du même
   programme, ce que les séries efficaces font mal (deux séances identiques font le même compte) ;
   le volume de la semaine a ses propres jauges, sous le bilan.

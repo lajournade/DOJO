@@ -9,18 +9,22 @@
  * tendance des etudes : une heuristique a ajuster, pas un coefficient scientifique.
  *
  * Une serie compte pour une sur le muscle principal de l'exercice et pour une demie sur
- * chacun de ses muscles secondaires (`shared/muscles.mjs`). La cible est de 10 a 20 series
- * efficaces par muscle et par semaine ; en dessous, le muscle se construit encore, au-dela
- * le surplus ne rapporte plus guere. Rien n'est jamais rouge : moins de series, c'est un
- * choix possible, pas un retard.
+ * chacun de ses muscles secondaires (`shared/muscles.mjs`). Trois paliers par muscle et par
+ * semaine : sous 6 series efficaces, le volume ne suffit pas a progresser ; de 6 a 12, il
+ * maintient ; a partir de 12, il fait progresser — jusqu'a 20, au-dela le surplus ne rapporte
+ * plus guere. Rien n'est jamais rouge : moins de series, c'est un choix possible, pas un
+ * retard.
  */
 import { isDone } from '../../shared/entries.mjs';
 import type { Exercise, Muscle, ProgramSession, SessionLog, SetEntry } from '../types';
 import { LIGHT_RIR } from './progression';
-import { weekLogs } from './selectors';
+import { weekLogs, weekLogsBefore } from './selectors';
 
-/** Les series efficaces visees par muscle et par semaine, bornes comprises. */
-export const WEEK_TARGET = { min: 10, max: 20 } as const;
+/**
+ * Les paliers de la semaine, en series efficaces par muscle : le maintien a partir de 6, la
+ * progression a partir de 12, et 20 au-dela duquel le surplus ne rapporte plus guere.
+ */
+export const WEEK_SETS = { maintain: 6, growth: 12, max: 20 } as const;
 
 /** Ce que compte une serie sur un muscle secondaire de l'exercice. */
 export const SECONDARY_SHARE = 0.5;
@@ -97,6 +101,26 @@ export function weekVolume(
 }
 
 /**
+ * Le volume de la semaine avant une seance : ses seances terminees du lundi jusqu'a elle,
+ * elle exclue. L'arene y ajoute la seance en cours, serie apres serie.
+ */
+export function weekVolumeBefore(
+  logs: SessionLog[],
+  exercises: Exercise[],
+  live: SessionLog,
+): Volume {
+  const done = weekLogsBefore(logs, live).filter((log) => Boolean(log.endedAt));
+  return volumeOf(done, exercises);
+}
+
+/** La somme de deux volumes, muscle par muscle. */
+export function addVolumes(a: Volume, b: Volume): Volume {
+  const sum = new Map(a);
+  for (const [muscle, sets] of b) sum.set(muscle, (sum.get(muscle) ?? 0) + sets);
+  return sum;
+}
+
+/**
  * Ce qu'une seance du programme ajoutera, si elle est jouee comme prevu : chaque exercice
  * compte ses series au poids de sa fourchette (son bas), la cible de RIR supposee tenue.
  * Une cible de 4 ou plus ne vise pas l'echec : elle n'ajoute rien.
@@ -113,10 +137,20 @@ export function plannedVolume(session: ProgramSession, exercises: Exercise[]): V
   return volume;
 }
 
-/** Ou en est un muscle : en construction, dans la cible, ou au-dela. */
-export type Zone = 'build' | 'target' | 'beyond';
+/**
+ * Ou en est un muscle dans la semaine : volume insuffisant (sans couleur), maintien (jaune)
+ * ou progression (vert). Au-dela de 20, il reste en progression : rien ne se perd.
+ */
+export type Zone = 'low' | 'maintain' | 'growth';
 
 export function zoneOf(sets: number): Zone {
-  if (sets < WEEK_TARGET.min) return 'build';
-  return sets <= WEEK_TARGET.max ? 'target' : 'beyond';
+  if (sets < WEEK_SETS.maintain) return 'low';
+  return sets < WEEK_SETS.growth ? 'maintain' : 'growth';
 }
+
+/** Ce que dit chaque palier, pour les lecteurs d'ecran. */
+export const ZONE_SPOKEN: Record<Zone, string> = {
+  low: `insuffisant pour progresser, maintien dès ${WEEK_SETS.maintain}`,
+  maintain: `maintien, progression dès ${WEEK_SETS.growth}`,
+  growth: 'en progression',
+};

@@ -1,5 +1,21 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_MUSCLES, MUSCLES, withExerciseMuscles } from '../../shared/muscles.mjs';
+
+/** Les identifiants d'exercice d'un fichier du depot : du catalogue, des items, des operations. */
+function collectIds(value: unknown, ids: Set<string>, key = ''): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectIds(item, ids, key);
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  for (const [name, inner] of Object.entries(value)) {
+    if (name === 'exerciseId' && typeof inner === 'string') ids.add(inner);
+    else if (name === 'id' && typeof inner === 'string' && key === 'exercise') ids.add(inner);
+    else collectIds(inner, ids, name === 'exercises' ? 'exercise' : name);
+  }
+}
 
 describe(withExerciseMuscles, () => {
   it('complete un exercice connu de la table, muscles secondaires compris', () => {
@@ -40,6 +56,16 @@ describe(withExerciseMuscles, () => {
     expect(
       withExerciseMuscles({ id: 'curl-libre', name: 'Curl', family: 'arm-shoulder-isolation' }),
     ).toStrictEqual({ id: 'curl-libre', name: 'Curl' });
+  });
+
+  it('connait tous les exercices du depot, et ceux crees a la volee en salle', () => {
+    const scripts = join(import.meta.dirname, '../../scripts');
+    const ids = new Set<string>(['bench-presss']); // La faute de frappe est dans le journal.
+    for (const file of readdirSync(scripts).filter((name) => name.endsWith('.json'))) {
+      collectIds(JSON.parse(readFileSync(join(scripts, file), 'utf8')), ids);
+    }
+    expect(ids.size).toBeGreaterThan(20);
+    expect([...ids].filter((id) => !Object.hasOwn(EXERCISE_MUSCLES, id))).toStrictEqual([]);
   });
 
   it('ne connait que les huit muscles', () => {

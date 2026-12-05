@@ -11,13 +11,14 @@ import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
 import { useExerciseNames } from '../../store/useExerciseNames';
-import type { Exercise, LiveSession, Muscle } from '../../types';
+import type { Volume } from '../../store/volume';
+import type { Exercise, LiveSession } from '../../types';
 import { CLOSE_RESUME } from './messages';
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
-  week: ReadonlySet<Muscle>;
+  week: Volume;
   onEnd: () => void;
 }
 

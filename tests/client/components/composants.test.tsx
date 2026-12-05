@@ -66,16 +66,15 @@ describe('les composants à horloge et la progression par muscle', () => {
           { id: 'traction', name: 'Traction', muscle: 'dos' },
           { id: 'curl-libre', name: 'Curl libre' },
         ]}
-        week={new Set()}
+        week={new Map()}
       />,
     );
 
     const quads = racine.querySelector('[data-muscle="quadriceps"]');
     expect(quads?.getAttribute('aria-label')).toBe(
-      'Quadriceps, 1 sur 5 exercices validés, muscle actif',
+      'Quadriceps, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 1 sur 5 exercices validés, muscle actif',
     );
     expect(quads?.getAttribute('aria-current')).toBe('true');
-    expect(quads?.querySelector('.muscle-progress-check')).not.toBeNull();
     expect(
       Array.from(
         quads!.querySelectorAll<HTMLElement>('[data-status]'),
@@ -93,18 +92,18 @@ describe('les composants à horloge et la progression par muscle', () => {
       <MuscleProgress
         live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }}
         exercises={[]}
-        week={new Set()}
+        week={new Map()}
       />,
     );
 
     expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(8);
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(0);
     expect(racine.querySelector('[data-muscle="abdos"]')?.getAttribute('aria-label')).toBe(
-      'Abdominaux, 0 sur 0 exercices validés',
+      'Abdominaux, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
     );
   });
 
-  it('marque en gris les muscles deja travailles dans la semaine, en jaune celui en cours', async () => {
+  it('compte les series efficaces de la semaine et colore chaque muscle par palier', async () => {
     const plan = [etape(item('squat-barre', { sets: 1 })), etape(item('traction', { sets: 1 }))];
     await rendre(
       <MuscleProgress
@@ -114,30 +113,37 @@ describe('les composants à horloge et la progression par muscle', () => {
           { id: 'traction', name: 'Traction', muscle: 'dos' },
           { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs' },
         ]}
-        week={new Set(['quadriceps', 'pecs'])}
+        week={
+          new Map([
+            ['quadriceps', 5.5],
+            ['pecs', 6],
+            ['dos', 12],
+          ])
+        }
       />,
     );
+    const tuile = (muscle: string) =>
+      racine.querySelector<HTMLElement>(`[data-muscle="${muscle}"]`);
+    const compteur = (muscle: string) => tuile(muscle)?.querySelector('[data-count]')?.textContent;
 
-    // Travaille plus tot, sans exercice aujourd'hui : la pastille grise, la tuile neutre.
-    const pecs = racine.querySelector<HTMLElement>('[data-muscle="pecs"]');
-    expect(pecs?.dataset.weekDone).toBe('true');
-    expect(pecs?.dataset.done).toBeUndefined();
-    expect(pecs?.querySelector('.muscle-progress-check')).not.toBeNull();
-    expect(pecs?.getAttribute('aria-label')).toBe(
-      'Pectoraux, 0 sur 0 exercices validés, déjà travaillé cette semaine',
+    // Sous 6 : sans couleur, meme en cours ; le muscle actif se reconnait a son cadre.
+    expect(tuile('quadriceps')?.dataset.zone).toBe('low');
+    expect(compteur('quadriceps')).toBe('5,5');
+    expect(tuile('quadriceps')?.getAttribute('aria-label')).toBe(
+      'Quadriceps, 5,5 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 0 sur 1 exercices validés, muscle actif',
     );
-    // Travaille plus tot et en cours : la pastille prend le jaune du muscle actif.
-    const quads = racine.querySelector('[data-muscle="quadriceps"]');
-    expect(quads?.getAttribute('aria-current')).toBe('true');
-    expect(quads?.querySelector('.muscle-progress-check')).not.toBeNull();
-    expect(quads?.getAttribute('aria-label')).toBe(
-      'Quadriceps, 0 sur 1 exercices validés, déjà travaillé cette semaine, muscle actif',
+    // A 6 : jaune, le maintien.
+    expect(tuile('pecs')?.dataset.zone).toBe('maintain');
+    expect(tuile('pecs')?.getAttribute('aria-label')).toBe(
+      'Pectoraux, 6 séries efficaces cette semaine, maintien, progression dès 12',
     );
-    // Ni cette semaine ni dans la seance : pas de pastille.
-    const traction = racine.querySelector<HTMLElement>('[data-muscle="dos"]');
-    expect(traction?.dataset.weekDone).toBeUndefined();
-    expect(traction?.querySelector('.muscle-progress-check')).toBeNull();
-    expect(racine.querySelectorAll('[data-week-done]')).toHaveLength(2);
+    // A 12 : vert, la progression.
+    expect(tuile('dos')?.dataset.zone).toBe('growth');
+    expect(compteur('dos')).toBe('12');
+    expect(tuile('dos')?.getAttribute('aria-label')).toBe(
+      'Dos, 12 séries efficaces cette semaine, en progression, 0 sur 1 exercices validés',
+    );
+    expect(compteur('abdos')).toBe('0');
   });
 
   describe(BigStepper, () => {

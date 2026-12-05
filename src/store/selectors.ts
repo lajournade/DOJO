@@ -2,7 +2,7 @@
 import { isDone } from '../../shared/entries.mjs';
 import { compareLogs } from '../../shared/journal.mjs';
 import { weekStart } from '../format';
-import type { Exercise, Muscle, SessionLog, SetEntry, UserView } from '../types';
+import type { Exercise, SessionLog, SetEntry, UserView } from '../types';
 
 /** Le programme en cours du joueur : la bibliotheque est commune, le choix ne l'est pas. */
 export const activeProgram = (s: UserView) =>
@@ -30,28 +30,10 @@ export const weekLogs = (logs: SessionLog[], userId: string, date: string) => {
 
 /**
  * Les journaux du joueur dans la semaine de la seance, avant elle : du lundi jusqu'a la
- * seance, celle-ci exclue — elle est deja montree par la barre des muscles.
+ * seance, celle-ci exclue — l'arene la compte a part, serie apres serie.
  */
-const weekLogsBefore = (logs: SessionLog[], live: SessionLog) =>
+export const weekLogsBefore = (logs: SessionLog[], live: SessionLog) =>
   weekLogs(logs, live.userId, live.date).filter((log) => compareLogs(log, live) < 0);
-
-/**
- * Les muscles deja travailles par le joueur dans la semaine de la seance : au moins une
- * serie jouee d'un exercice dont c'est le muscle principal, avant la seance. La seance
- * elle-meme n'y entre pas : la barre des muscles la montre deja.
- */
-export function weekMuscles(
-  logs: SessionLog[],
-  exercises: Exercise[],
-  live: SessionLog,
-): ReadonlySet<Muscle> {
-  const muscleOf = muscleIndex(exercises);
-  return new Set(
-    weekLogsBefore(logs, live)
-      .flatMap((log) => doneEntries(log.entries))
-      .flatMap((entry) => muscleOf.get(entry.exerciseId) ?? []),
-  );
-}
 
 /** L'exercice se mesure en secondes (gainage…) plutot qu'en repetitions. */
 export const isTimed = (exercises: Exercise[], exerciseId: string) =>

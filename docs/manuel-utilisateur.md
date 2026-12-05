@@ -124,10 +124,11 @@ On y lit :
   deux exercices s'enchaînent ;
 - **[22]** en tête de la liste, la **semaine** de chaque muscle : huit jauges (pectoraux, dos,
   épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), avec la bande de la
-  cible 10–20. Le plein est ce que vous avez déjà fait cette semaine, les hachures ce que cette
-  séance ajoutera ; `8+3` sous une jauge se lit « 8 séries efficaces, 3 de plus aujourd'hui ».
-  Cyan : le muscle se construit encore ; vert : dans la cible ; jaune : au-delà, le surplus ne
-  rapporte plus guère. Le détail du calcul est au [§ 9](#9-terminer-reprendre-abandonner).
+  progression 12–20 et un trait à 6. Le plein est ce que vous avez déjà fait cette semaine, les
+  hachures ce que cette séance ajoutera ; `8` puis `+3` sous une jauge se lit « 8 séries
+  efficaces, 3 de plus aujourd'hui ». Sans couleur : pas assez pour progresser ; jaune : le
+  maintien ; vert : la progression. Le détail du calcul est au
+  [§ 9](#9-terminer-reprendre-abandonner).
 
 **FIGHT** lance la séance.
 
@@ -146,7 +147,7 @@ De haut en bas :
 |---|---|
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
-| Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chaque exercice sous son muscle principal. En jaune celui qui est en cours, coche **verte** un muscle validé dans cette séance, coche **grise** un muscle déjà travaillé plus tôt dans la semaine |
+| Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Le muscle en cours est encadré de blanc ; dessous, un segment par exercice de la séance |
 | Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis votre record et la touche `conseil` |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Jauge de puissance | **IMPACT** : cinq segments, de `4+` à `0` répétitions en réserve ; en toucher un valide la série avec ce RIR. Le crochet `cible` marque le RIR visé |
@@ -333,11 +334,12 @@ Dessous, les jauges de la **semaine**, cette séance comprise. `continue` ramèn
 l'exercice, pour une demie sur ses muscles secondaires (le développé couché nourrit aussi
 triceps et épaules). Encore faut-il qu'elle ait été menée près de l'échec : à **RIR 4 ou plus**
 elle ne compte pas — c'est le cas de l'échauffement. Entre 6 et 30 répétitions, elle compte
-pour une ; de 1 à 5 répétitions, pour trois quarts ; au-delà de 30, pour une demie. Visez **10
-à 20 séries efficaces par muscle et par semaine**, du lundi au dimanche.
+pour une ; de 1 à 5 répétitions, pour trois quarts ; au-delà de 30, pour une demie. Par muscle
+et par semaine, du lundi au dimanche : sous **6** séries efficaces, pas assez pour progresser ;
+de 6 à 12, vous **maintenez** ; à partir de **12**, et jusqu'à 20, vous **progressez**.
 
 <p>
-  <img src="manuel/16-resultats.png" width="260" alt="L'écran YOU WIN : tonnage 5 840 kg, 84 répétitions, rang B, puis les jauges de la semaine, pectoraux dans la cible">
+  <img src="manuel/16-resultats.png" width="260" alt="L'écran YOU WIN : tonnage 5 840 kg, 84 répétitions, rang B, puis les jauges de la semaine, pectoraux et dos en vert">
 </p>
 
 ### Reprendre une séance laissée en route [03]
@@ -361,7 +363,7 @@ journal**. Si vous répondez « Annuler », vous restez dans l'arène.
 exercices au fur et à mesure.
 
 <p>
-  <img src="manuel/28-seance-libre.png" width="260" alt="La séance libre vide : ajoutez votre premier exercice, coches grises sur les muscles déjà travaillés cette semaine">
+  <img src="manuel/28-seance-libre.png" width="260" alt="La séance libre vide : ajoutez votre premier exercice, compteurs de la semaine sur les muscles, dos en vert, pectoraux, épaules et ischios en jaune">
   <img src="manuel/29-libre-exercice.png" width="260" alt="Une série de soulevé de terre roumain en séance libre, jauge VALIDER LA SÉRIE">
 </p>
 
@@ -378,8 +380,8 @@ exercices au fur et à mesure.
 - **terminer** clôt la séance : elle rejoint l'historique et l'export sous le code `LIBRE`. Une
   séance libre terminée sans aucune série ne laisse aucune trace.
 
-La barre des muscles est aussi précieuse ici : les coches grises montrent ce que vous avez déjà
-travaillé cette semaine, pour équilibrer la séance.
+La barre des muscles est aussi précieuse ici : ses compteurs montrent ce que vous avez déjà
+travaillé cette semaine, pour équilibrer la séance vers les muscles restés sans couleur.
 
 ## 11. S'entraîner à deux
 
@@ -540,7 +542,7 @@ Supprimer un autre joueur que soi ne change pas le profil retenu par le téléph
 | **RIR** | *Reps in reserve* : les répétitions qui restaient en réserve à la fin de la série |
 | **Fourchette** | le nombre de répétitions visé, par exemple 8–12 |
 | **Série de travail** | la série la plus lourde, après l'échauffement ; c'est elle qui monte |
-| **Série efficace** | une série menée près de l'échec (RIR 3 ou moins), comptée par muscle ; cible 10 à 20 par semaine |
+| **Série efficace** | une série menée près de l'échec (RIR 3 ou moins), comptée par muscle ; 6 par semaine pour maintenir, 12 pour progresser |
 | **IMPACT** / **FINISH HIM** | la jauge qui valide une série / la toute dernière série de la séance |
 | **POWER UP** | la charge proposée monte aujourd'hui |
 | **STALLED** / `bloqué` | trois séances à la même charge sans gagner une répétition |

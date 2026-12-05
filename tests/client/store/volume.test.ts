@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { effectiveSets } from '../../../src/format';
 import {
-  WEEK_TARGET,
+  WEEK_SETS,
+  ZONE_SPOKEN,
+  addVolumes,
   plannedVolume,
   repsWeight,
   setWeight,
   volumeOf,
   weekVolume,
+  weekVolumeBefore,
   zoneOf,
 } from '../../../src/store/volume';
 import type { Exercise } from '../../../src/types';
-import { item, journal, seance, serie } from '../../support/fabrique';
+import { item, journal, seance, seanceEnCours, serie } from '../../support/fabrique';
 
 const exercises: Exercise[] = [
   { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs', secondary: ['triceps'] },
@@ -110,15 +114,67 @@ describe(plannedVolume, () => {
   });
 });
 
+describe(weekVolumeBefore, () => {
+  // La seance en cours : vendredi 18 septembre, a 8 h.
+  const live = seanceEnCours({ plan: [] });
+  const une = (exerciseId: string) => serie(exerciseId, 1, 60, 10, 2);
+
+  it('compte les seances terminees du joueur, du lundi jusqu’a la seance, elle exclue', () => {
+    const logs = [
+      journal({ date: '2026-09-13', series: [une('squat-barre')] }), // Semaine d'avant
+      journal({ date: '2026-09-14', series: [une('squat-barre')] }),
+      journal({ date: '2026-09-15', user: 'u-2', series: [une('squat-barre')] }),
+      journal({ date: '2026-09-16', series: [serie('squat-barre', 1, 60, 0)] }), // Abandon
+      journal({
+        id: 'matin',
+        date: '2026-09-18',
+        startedAt: '2026-09-18T06:00:00.000Z',
+        series: [une('squat-barre')],
+      }),
+      journal({
+        id: 'soir',
+        date: '2026-09-18',
+        startedAt: '2026-09-18T18:00:00.000Z',
+        series: [une('squat-barre')],
+      }),
+      { ...live, entries: [une('squat-barre')], endedAt: '2026-09-18' }, // La seance elle-meme
+    ];
+    expect(weekVolumeBefore(logs, exercises, live).get('quadriceps')).toBe(2);
+  });
+});
+
+describe(addVolumes, () => {
+  it('additionne muscle par muscle', () => {
+    const a = new Map([['pecs', 2]] as const);
+    const b = new Map([
+      ['pecs', 1.5],
+      ['dos', 1],
+    ] as const);
+    expect(Object.fromEntries(addVolumes(a, b))).toStrictEqual({ pecs: 3.5, dos: 1 });
+  });
+});
+
 describe(zoneOf, () => {
-  it('construction sous la cible, cible de 10 a 20 inclus, au-dela ensuite', () => {
-    expect(WEEK_TARGET).toStrictEqual({ min: 10, max: 20 });
-    expect([0, 9.5, 10, 20, 20.5].map((sets) => zoneOf(sets))).toStrictEqual([
-      'build',
-      'build',
-      'target',
-      'target',
-      'beyond',
+  it('insuffisant sous 6, maintien de 6 a 12, progression a partir de 12, meme au-dela de 20', () => {
+    expect(WEEK_SETS).toStrictEqual({ maintain: 6, growth: 12, max: 20 });
+    expect([0, 5.5, 6, 11.5, 12, 20, 24].map((sets) => zoneOf(sets))).toStrictEqual([
+      'low',
+      'low',
+      'maintain',
+      'maintain',
+      'growth',
+      'growth',
+      'growth',
+    ]);
+    expect(ZONE_SPOKEN.maintain).toBe('maintien, progression dès 12');
+  });
+
+  it('ecrit les series au demi pres', () => {
+    expect([0, 1.5, 7.25, 12].map((sets) => effectiveSets(sets))).toStrictEqual([
+      '0',
+      '1,5',
+      '7,5',
+      '12',
     ]);
   });
 });

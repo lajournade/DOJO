@@ -1,14 +1,16 @@
 /**
- * Les jauges de la semaine : les series efficaces de chaque muscle, face a la cible de 10 a
- * 20 (`store/volume.ts`). Le briefing y ajoute ce que la seance apportera, en clair au-dessus
- * de l'acquis ; les resultats montrent la semaine, seance comprise.
+ * Les jauges de la semaine : les series efficaces de chaque muscle, face aux paliers de
+ * `store/volume.ts` — maintien a 6, progression de 12 a 20. Le briefing y ajoute ce que la
+ * seance apportera, en hachures au-dessus de l'acquis ; les resultats montrent la semaine,
+ * seance comprise.
  *
- * Aucune jauge n'est rouge : en construction (cyan), dans la cible (vert), au-dela (jaune).
+ * Les couleurs sont celles de la barre de l'arene : sans couleur sous 6, jaune au maintien,
+ * vert en progression. Aucune jauge n'est rouge.
  */
 import { MUSCLES } from '../../shared/muscles.mjs';
-import { decimal } from '../format';
-import { WEEK_TARGET, zoneOf } from '../store/volume';
-import type { Volume, Zone } from '../store/volume';
+import { effectiveSets } from '../format';
+import { WEEK_SETS, ZONE_SPOKEN, zoneOf } from '../store/volume';
+import type { Volume } from '../store/volume';
 import type { Muscle } from '../types';
 import { MuscleIcon } from './MuscleIcon';
 import './WeekVolume.css';
@@ -17,25 +19,19 @@ import './WeekVolume.css';
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
 const muscleOrder = Object.keys(MUSCLES) as Muscle[];
 
-/** Le haut de la jauge : un peu au-dela de la cible, pour que le depassement se voie. */
-const SCALE = WEEK_TARGET.max * 1.2;
+/** Le haut de la jauge : un peu au-dela de 20, pour que le depassement se voie. */
+const SCALE = WEEK_SETS.max * 1.2;
 
 const share = (sets: number) => `${(Math.min(sets, SCALE) / SCALE) * 100}%`;
 
-/** La plage cible, dessinee en fond de chaque jauge. */
+/** La plage de progression, dessinee en fond de chaque jauge. */
 const BAND = {
-  bottom: share(WEEK_TARGET.min),
-  height: share(WEEK_TARGET.max - WEEK_TARGET.min),
+  bottom: share(WEEK_SETS.growth),
+  height: share(WEEK_SETS.max - WEEK_SETS.growth),
 };
 
-const SPOKEN: Record<Zone, string> = {
-  build: `en construction, cible ${WEEK_TARGET.min} à ${WEEK_TARGET.max}`,
-  target: `dans la cible ${WEEK_TARGET.min} à ${WEEK_TARGET.max}`,
-  beyond: `au-delà de la cible ${WEEK_TARGET.min} à ${WEEK_TARGET.max}`,
-};
-
-/** Une demi-serie s'ecrit, au-dela on arrondit : `7,5`, `12`. */
-const sets = (value: number) => decimal(Math.round(value * 2) / 2);
+/** Le seuil du maintien, un trait sur chaque jauge. */
+const FLOOR = { bottom: share(WEEK_SETS.maintain) };
 
 interface Props {
   volume: Volume;
@@ -49,7 +45,7 @@ export function WeekVolume({ volume, planned }: Props) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="label-text text-p2 text-ash">semaine</span>
         <span className="label-text text-p2 text-ash">
-          cible {WEEK_TARGET.min}–{WEEK_TARGET.max}
+          progression {WEEK_SETS.growth}–{WEEK_SETS.max}
         </span>
       </div>
       {/* `role="list"` : Safari retire la semantique de liste a un `<ul>` sans puces. */}
@@ -61,9 +57,9 @@ export function WeekVolume({ volume, planned }: Props) {
           const zone = zoneOf(done + coming);
           const label = [
             MUSCLES[muscle].label,
-            `${sets(done)} séries efficaces cette semaine`,
-            coming > 0 && `${sets(coming)} prévues aujourd'hui`,
-            SPOKEN[zone],
+            `${effectiveSets(done)} séries efficaces cette semaine`,
+            coming > 0 && `${effectiveSets(coming)} prévues aujourd'hui`,
+            ZONE_SPOKEN[zone],
           ]
             .filter((part) => typeof part === 'string')
             .join(', ');
@@ -80,6 +76,7 @@ export function WeekVolume({ volume, planned }: Props) {
               </span>
               <span aria-hidden="true" className="week-volume-gauge">
                 <span className="week-volume-band" style={BAND} />
+                <span className="week-volume-floor" style={FLOOR} />
                 <span className="week-volume-done" style={{ height: share(done) }} />
                 <span
                   className="week-volume-coming"
@@ -87,8 +84,8 @@ export function WeekVolume({ volume, planned }: Props) {
                 />
               </span>
               <span aria-hidden="true" className="week-volume-figure label-text">
-                {sets(done)}
-                {coming > 0 && <span className="week-volume-plus">+{sets(coming)}</span>}
+                {effectiveSets(done)}
+                {coming > 0 && <span className="week-volume-plus">+{effectiveSets(coming)}</span>}
               </span>
             </li>
           );

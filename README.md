@@ -390,10 +390,12 @@ les triceps et les épaules. Le dojo suit huit muscles — pectoraux, dos, épau
 triceps, quadriceps, ischios et fessiers, abdominaux. Un exercice que la table ne connaît pas
 (créé à la volée depuis l'arène) n'a pas de muscle : il n'apparaît pas dans la barre.
 
-Dans l'arène, la barre range chaque exercice de la séance sous son muscle principal, et la
-pastille validée d’un muscle dit où il en est : **verte** si un de ses exercices a été validé
-dans la séance, **grise** si le joueur l’a déjà travaillé plus tôt dans la semaine (du lundi
-jusqu’à cette séance, abandons exclus), et **jaune** quand un de ses exercices est en cours.
+Dans l'arène, chaque muscle porte un **compteur** : ses séries efficaces de la semaine (voir
+ci-dessous), du lundi jusqu'à la série qui vient d'être validée — il monte à chaque fin de
+série. Sa couleur ne dit que son palier : **sans couleur** sous 6, **jaune** à partir de 6 (le
+maintien), **vert** à partir de 12 (la progression). Le muscle en cours se reconnaît à son cadre
+blanc, et sous chaque muscle un segment par exercice de la séance rangé sous lui (clair : fini,
+blanc : en cours).
 
 Les fichiers d'avant portaient des familles de mouvements (poussée horizontale, tirage
 vertical…) : au chargement, chaque exercice reçoit ses muscles de la table, à défaut ceux que
@@ -402,9 +404,11 @@ disait sa famille, et la famille disparaît.
 ### Volume de la semaine
 
 L'hypertrophie est la seule référence du dojo, et son indicateur est le nombre de **séries
-efficaces** reçues par chaque muscle dans la semaine (`src/store/volume.ts`), face à une cible
-de **10 à 20**. Une série compte pour une sur le muscle principal de l'exercice et pour une
-demie sur chacun de ses secondaires, pondérée selon ce qu'elle a été :
+efficaces** reçues par chaque muscle dans la semaine (`src/store/volume.ts`). Sous **6**, le
+volume ne suffit pas à progresser ; de 6 à 12, il **maintient** ; à partir de **12**, il fait
+**progresser** — jusqu'à 20, au-delà le surplus ne rapporte plus guère. Une série compte pour
+une sur le muscle principal de l'exercice et pour une demie sur chacun de ses secondaires,
+pondérée selon ce qu'elle a été :
 
 | Série | Poids |
 |---|---|
@@ -425,9 +429,10 @@ La semaine va du lundi jusqu'au jour, séances terminées du seul joueur. Le **b
 huit jauges, une par muscle : l'acquis de la semaine en plein, et en hachures ce que la séance
 ajoutera si elle est jouée comme prévue (les séries de chaque exercice au poids du bas de sa
 fourchette, la cible de RIR supposée tenue ; une cible de RIR 4 ou plus n'ajoute rien). Les
-**résultats** montrent la semaine, séance comprise. Une jauge est cyan en construction (sous
-10), verte dans la cible, jaune au-delà de 20 — jamais rouge : moins de séries est un choix,
-pas un retard. Le rang de fin de séance reste au tonnage.
+**résultats** montrent la semaine, séance comprise. Les couleurs sont celles de la barre de
+l'arène : sans couleur sous 6, jaune au maintien, vert en progression (et au-delà de 20) —
+jamais rouge : moins de séries est un choix, pas un retard. La bande de fond marque 12 à 20, un
+trait le seuil de 6. Le rang de fin de séance reste au tonnage.
 
 **Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.

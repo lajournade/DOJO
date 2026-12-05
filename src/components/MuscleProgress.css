@@ -12,11 +12,12 @@
 }
 
 .muscle-progress-tile {
+  /* Sous le maintien, le muscle n'a pas de couleur particuliere. */
   --muscle-tone: var(--color-ash);
   --muscle-edge: var(--color-lit);
   --muscle-fill: var(--color-ink-2);
-  /* La pastille validee : grise pour un muscle travaille plus tot dans la semaine. */
-  --muscle-check: var(--color-ash);
+  --muscle-count: var(--color-ink-3);
+  --muscle-count-text: var(--color-bone);
   display: grid;
   grid-template-rows: 32px 12px 5px;
   gap: 3px;
@@ -24,18 +25,21 @@
   color: var(--muscle-tone);
 }
 
-.muscle-progress-tile[data-done] {
-  --muscle-tone: var(--color-jade);
-  --muscle-edge: var(--color-jade);
-  --muscle-fill: color-mix(in srgb, var(--color-jade) 15%, var(--color-dim));
-  --muscle-check: var(--color-jade);
-}
-
-.muscle-progress-tile[aria-current] {
+/* Le palier de la semaine : jaune au maintien (6 series efficaces), vert en progression (12). */
+.muscle-progress-tile[data-zone='maintain'] {
   --muscle-tone: var(--color-impact);
   --muscle-edge: var(--color-impact);
   --muscle-fill: color-mix(in srgb, var(--color-impact) 14%, var(--color-dim));
-  --muscle-check: var(--color-impact);
+  --muscle-count: var(--color-impact);
+  --muscle-count-text: var(--color-dim);
+}
+
+.muscle-progress-tile[data-zone='growth'] {
+  --muscle-tone: var(--color-jade);
+  --muscle-edge: var(--color-jade);
+  --muscle-fill: color-mix(in srgb, var(--color-jade) 15%, var(--color-dim));
+  --muscle-count: var(--color-jade);
+  --muscle-count-text: var(--color-dim);
 }
 
 .muscle-progress-icon {
@@ -48,33 +52,49 @@
   box-shadow: inset 0 0 0 1px var(--color-dim);
 }
 
+/* Le muscle en cours : un cadre clair, qui ne se confond avec aucun palier. */
 .muscle-progress-tile[aria-current] .muscle-progress-icon {
   box-shadow:
     inset 0 0 0 1px var(--color-dim),
-    0 0 7px color-mix(in srgb, var(--color-impact) 50%, transparent);
+    0 0 0 2px var(--color-bone);
 }
 
-.muscle-progress-check {
+.muscle-progress-tile[aria-current] .muscle-progress-label {
+  color: var(--color-bone);
+}
+
+/* Le compteur de series efficaces de la semaine, a cheval sur le coin de l'icone. */
+.muscle-progress-count {
   position: absolute;
-  top: -5px;
-  right: -3px;
-  display: grid;
-  width: 13px;
-  height: 13px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--muscle-check);
-  color: var(--color-dim);
+  top: -6px;
+  right: -5px;
+  min-width: 13px;
+  height: 12px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: var(--muscle-count);
+  color: var(--muscle-count-text);
+  font-size: 8px;
+  line-height: 12px;
+  text-align: center;
+  white-space: nowrap;
+  animation: muscle-count-pop 360ms ease-out;
 }
 
-.muscle-progress-check::after {
-  width: 7px;
-  height: 4px;
-  margin-top: -2px;
-  border: solid currentColor;
-  border-width: 0 0 2px 2px;
-  transform: rotate(-45deg);
-  content: '';
+@keyframes muscle-count-pop {
+  from {
+    transform: scale(1.6);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muscle-progress-count {
+    animation: none;
+  }
 }
 
 .muscle-progress-label {
@@ -97,9 +117,10 @@
 }
 
 .muscle-progress-segments > [data-status='done'] {
-  background: var(--color-jade);
+  background: var(--color-ash);
 }
 
+/* Sans couleur non plus : le jaune et le vert sont aux paliers de la semaine. */
 .muscle-progress-segments > [data-status='active'] {
-  background: var(--color-impact);
+  background: var(--color-bone);
 }

@@ -8,28 +8,30 @@
 }
 
 .week-volume-tile {
-  --zone: var(--color-cyan);
+  /* Sous le maintien : sans couleur particuliere, comme dans la barre de l'arene. */
+  --zone: var(--color-ash);
   display: grid;
-  grid-template-rows: 20px 48px 12px;
+  grid-template-rows: 20px 48px auto;
   justify-items: center;
   gap: 3px;
   min-width: 0;
   color: var(--color-ash);
 }
 
-.week-volume-tile[data-zone='target'] {
-  --zone: var(--color-jade);
+.week-volume-tile[data-zone='maintain'] {
+  --zone: var(--color-impact);
 }
 
-.week-volume-tile[data-zone='beyond'] {
-  --zone: var(--color-impact);
+.week-volume-tile[data-zone='growth'] {
+  --zone: var(--color-jade);
 }
 
 .week-volume-icon {
   color: var(--zone);
 }
 
-/* La jauge : la plage cible en fond, l'acquis plein, la part prevue en hachures. */
+/* La jauge : la plage de progression en fond, le seuil du maintien en trait, l'acquis plein,
+   la part prevue en hachures. */
 .week-volume-gauge {
   position: relative;
   width: 100%;
@@ -43,6 +45,13 @@
   inset-inline: 0;
   border-block: 1px dashed var(--color-lit);
   background: color-mix(in srgb, var(--color-jade) 12%, transparent);
+}
+
+.week-volume-floor {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed var(--color-impact);
+  opacity: 0.6;
 }
 
 .week-volume-done,
@@ -60,9 +69,12 @@
   );
 }
 
+/* L'acquis, et la part prevue en dessous : cote a cote, « 4,5+1,5 » debordait sur la voisine. */
 .week-volume-figure {
   display: flex;
-  gap: 1px;
+  flex-direction: column;
+  align-items: center;
+  line-height: 12px;
   font-size: clamp(7px, 2.2vw, 10px);
   white-space: nowrap;
   color: var(--color-bone);

@@ -202,19 +202,20 @@ describe('ConOps 18 — la séance libre', () => {
       );
     });
 
-    it('grise les muscles déjà travaillés dans la semaine, en jaune celui en cours', async () => {
+    it('compte les séries efficaces de la semaine, qui montent à chaque série jusqu’au jaune', async () => {
+      const squat = (i: number) => serie('squat-barre', i, 80, 10, 2);
       serveur = await demarrerServeur(
         etat({
           programs: [],
           users: [joueur({ activeProgramId: null })],
           logs: [
-            // Plus tot aujourd'hui : le squat compte, la traction abandonnee non.
+            // Plus tot aujourd'hui : cinq series de squat comptent, la traction abandonnee non.
             journal({
               date: todayIso(),
-              series: [serie('squat-barre', 1, 60, 8), serie('traction', 1, 0, 0)],
+              series: [...[1, 2, 3, 4, 5].map((i) => squat(i)), serie('traction', 1, 0, 0)],
             }),
             // La semaine d'avant ne compte pas.
-            journal({ date: daysAgoIso(8), series: [serie('traction', 1, 0, 6)] }),
+            journal({ date: daysAgoIso(8), series: [serie('traction', 1, 0, 6, 2)] }),
           ],
         }),
       );
@@ -222,23 +223,33 @@ describe('ConOps 18 — la séance libre', () => {
       await app.attendre('Séance libre');
       await app.clic('Séance libre');
       await app.attendre('Ajoutez votre premier exercice');
-      const quads = () => app.racine.querySelector<HTMLElement>('[data-muscle="quadriceps"]')!;
-      const check = () => quads().querySelector('.muscle-progress-check');
+      const tuile = (muscle: string) =>
+        app.racine.querySelector<HTMLElement>(`[data-muscle="${muscle}"]`)!;
+      const compteur = (muscle: string) => tuile(muscle).querySelector('[data-count]')?.textContent;
 
-      expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
-      expect(quads().dataset.weekDone).toBe('true');
-      expect(quads().dataset.done).toBeUndefined();
-      expect(check()).not.toBeNull();
-      expect(quads().getAttribute('aria-label')).toContain('déjà travaillé cette semaine');
+      // Cinq series : pas encore assez pour maintenir, la tuile reste sans couleur.
+      expect(compteur('quadriceps')).toBe('5');
+      expect(tuile('quadriceps').dataset.zone).toBe('low');
+      // Le squat engage aussi les ischios et fessiers, pour une demie par serie.
+      expect(compteur('ischios-fessiers')).toBe('2,5');
+      expect(compteur('dos')).toBe('0');
 
-      // Le squat en cours : le muscle passe au jaune, la pastille reste.
+      // Le squat en cours : le muscle se signale, sans changer de couleur.
       await add('Squat barre', true);
-      expect(quads().getAttribute('aria-current')).toBe('true');
-      expect(check()).not.toBeNull();
-      await app.valider();
+      expect(tuile('quadriceps').getAttribute('aria-current')).toBe('true');
+      expect(tuile('quadriceps').dataset.zone).toBe('low');
+      // Un echauffement a RIR 4 et plus ne compte pas.
+      await app.valider(4);
       await app.attendre('série 2');
-      expect(quads().dataset.done).toBe('true');
-      expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
+      expect(compteur('quadriceps')).toBe('5');
+      // La sixieme serie efficace : le muscle passe au jaune, le maintien.
+      await app.valider(2);
+      await app.attendre('série 3');
+      expect(compteur('quadriceps')).toBe('6');
+      expect(tuile('quadriceps').dataset.zone).toBe('maintain');
+      expect(tuile('quadriceps').getAttribute('aria-label')).toContain(
+        '6 séries efficaces cette semaine, maintien, progression dès 12',
+      );
     });
 
     it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {
