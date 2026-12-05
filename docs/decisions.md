@@ -82,8 +82,9 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   touches `bleu`/`rose` quittent le *select player* : un réglage personnel a une seule place,
   l'écran du joueur.
 - **La bibliothèque ne s'ouvre que depuis le profil.** Le bouton *programme* de l'accueil
-  disparaît ; la section **programmes** du profil montre le seul programme en cours, et `changer`
-  ouvre la bibliothèque. Une première version listait toute la bibliothèque dans le profil et
+  disparaît ; la section **programmes** du profil montre le seul programme en cours, dans une carte
+  qui ouvre la bibliothèque (pas de touche `changer` à côté : la carte suffit, et `changer` désigne
+  déjà le *select player* sur l'accueil). Une première version listait toute la bibliothèque dans le profil et
   retirait `choisir ce programme` de la bibliothèque : trop long sur un téléphone, et deux écrans
   pour un même catalogue. `choisir ce programme` (carte et éditeur) y revient donc, et ramène au
   profil, comme le retour `← profil`.
@@ -95,6 +96,12 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 - **Enregistré au fil de la saisie, sans bouton**, comme l'éditeur de programme. Une saisie qu'on
   ne retient pas (hors bornes, nom vide) reste affichée et signalée, sans rien écrire ; vider un
   champ efface la mesure. Le poids est un renseignement unique, pas encore un suivi dans le temps.
+
+## Accueil
+
+- **Les touches du bas passent à 8 px** (`KeyButton smallText`). En Press Start 2P à 16 px,
+  `statistiques` débordait de sa demi-largeur sur un iPhone 12 Pro ; 8 px est le cran suivant de
+  l'échelle, la police n'étant nette qu'à ses multiples de 8.
 
 ## Déploiement
 

@@ -232,7 +232,7 @@ describe('la bibliotheque de programmes', () => {
     await app.clic('choisir ce programme');
     await app.attendre('mensurations');
     expect(app.texte()).toContain('Nouveau programme');
-    await app.clic('changer');
+    await app.cliquer('[aria-label^="changer de programme"]');
     await app.attendre('créer un programme');
     await app.attendreSynchro();
     const json = await serveur.lireJson();

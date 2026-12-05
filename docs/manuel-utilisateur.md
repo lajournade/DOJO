@@ -66,15 +66,15 @@ choisissent le thème et le programme en cours, et le seul chemin vers la biblio
 programmes.
 
 <p>
-  <img src="manuel/31-profil.png" width="260" alt="Le profil de Ludo : nom, thème bleu choisi, section programmes avec Full body et le bouton changer, taille 178 cm, poids 76,5 kg, date de naissance et âge">
+  <img src="manuel/31-profil.png" width="260" alt="Le profil de Ludo : nom, thème bleu choisi, section programmes avec la carte Full body, taille 178 cm, poids 76,5 kg, date de naissance et âge">
 </p>
 
 - **Nom** : tapez le nouveau nom, il est enregistré au fil de la frappe. Un nom vide n'est pas
   accepté (`un nom est requis`) : l'ancien reste en place tant que le champ est vide.
 - **Thème** : `bleu` ou `rose` change les couleurs de l'application pour vous seul. Le choix vous
   suit d'un téléphone à l'autre.
-- **Programmes** : votre programme en cours, seul, avec à sa droite `changer`, qui ouvre la
-  bibliothèque ([§ 14](#14-les-programmes)). Choisir un programme là-bas vous ramène ici ; le dojo
+- **Programmes** : votre programme en cours, seul. Touchez sa carte (`›`) pour ouvrir la
+  bibliothèque ([§ 14](#14-les-programmes)) et en changer. Choisir un programme là-bas vous ramène ici ; le dojo
   affiche alors ses séances. Les autres joueurs gardent le leur.
 - **Mensurations** : taille (cm), poids (kg, virgule acceptée) et date de naissance, dont l'âge se
   déduit à côté. Une valeur hors de portée (taille hors de 100 à 250 cm, poids hors de 20 à 300 kg,
@@ -97,7 +97,8 @@ Le dojo affiche votre **programme en cours** et ses séances.
 - **Séance libre** démarre une séance sans programme (voir [§ 10](#10-la-séance-libre)).
 - Le bandeau à votre nom ouvre votre **profil** ; la touche `changer`, à côté, ramène au
   *select player*.
-- En bas : **historique** et **statistiques**. Les programmes s'ouvrent depuis votre profil.
+- En bas : **historique** et **statistiques**, en petits caractères pour tenir à deux par rangée.
+  Les programmes s'ouvrent depuis votre profil.
 
 Sans programme en cours, le dojo affiche `aucun programme` et invite à lancer une séance libre ou
 à en choisir un depuis votre profil **[08]**.
@@ -442,7 +443,8 @@ période : par défaut les trente derniers jours.
 
 ## 14. Les programmes
 
-**[08]** `changer`, dans la section **programmes** de votre profil, ouvre la **bibliothèque**
+**[08]** La carte du programme, dans la section **programmes** de votre profil, ouvre la
+**bibliothèque**
 (`← profil` y ramène), rangée par famille : **force**
 (3 à 5 reps, RIR 2), **hypertrophie** (8 à 12 reps, RIR 2) et **endurance** (15 à 20 reps, RIR 3).
 

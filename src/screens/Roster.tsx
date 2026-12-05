@@ -201,10 +201,10 @@ export function Roster() {
       )}
 
       <nav className="pad-x pad-bottom mt-4 grid grid-cols-2 gap-2">
-        <KeyButton size="lg" arcade onClick={() => navigate('/history')}>
+        <KeyButton size="lg" arcade smallText onClick={() => navigate('/history')}>
           historique
         </KeyButton>
-        <KeyButton size="lg" arcade onClick={() => navigate('/stats')}>
+        <KeyButton size="lg" arcade smallText onClick={() => navigate('/stats')}>
           statistiques
         </KeyButton>
       </nav>

@@ -46,7 +46,7 @@ export interface Appareil {
   attendreAbsence: (texte: string, delai?: number) => Promise<void>;
   /** La file d'envoi videe : ce qui a ete fait est sur le serveur. */
   attendreSynchro: () => Promise<void>;
-  /** Depuis le dojo, le profil puis `changer` : le seul chemin vers la bibliotheque. */
+  /** Depuis le dojo, le profil puis la carte du programme : le seul chemin vers la bibliotheque. */
   ouvrirProgrammes: () => Promise<void>;
   /** Rechargement de la page : memes localStorage et URL, modules neufs. */
   recharger: () => Promise<void>;
@@ -246,7 +246,7 @@ export async function demarrerAppareil(
     async ouvrirProgrammes() {
       await appareil.clic('profil');
       await attendre('mensurations');
-      await appareil.clic('changer');
+      await appareil.cliquer('[aria-label^="changer de programme"]');
       await attendre('créer un programme');
     },
     async recharger() {

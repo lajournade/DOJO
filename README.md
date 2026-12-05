@@ -326,9 +326,10 @@ le dojo, le portrait n'est qu'un dessin.
 Le nom du joueur, en tête du dojo, ouvre son **profil** : son nom, son thème (`bleu` ou `rose`),
 son programme en cours, et ce qu'il dit de lui — taille, poids, date de naissance (l'âge s'en
 déduit). Le thème ne se choisit que là ; le *select player* ne fait que désigner qui joue. La section
-**programmes** ne montre que le programme en cours, avec `changer` à sa droite : c'est le seul accès
-à la bibliothèque (l'accueil n'a plus de bouton *programme*), où `choisir ce programme` ramène au
-profil, comme son retour `← profil`. Tout passe par `user.upsert` (fusion partielle), au fil de la saisie, sans bouton enregistrer. Une saisie
+**programmes** ne montre que le programme en cours, dans une carte qui est elle-même le bouton :
+c'est le seul accès à la bibliothèque (l'accueil n'a plus de bouton *programme*), où `choisir ce
+programme` ramène au profil, comme son retour `← profil`. Tout passe par `user.upsert` (fusion
+partielle), au fil de la saisie, sans bouton enregistrer. Une saisie
 implausible — taille hors de 100 à 250 cm, poids hors de 20 à 300 kg, date de naissance à venir ou
 d'avant 1900, nom vide — est signalée et ne s'écrit pas ; un champ vidé efface le renseignement
 (`null`). Ces champs sont optionnels : un état d'avant le profil se lit sans migration. Rien dans la

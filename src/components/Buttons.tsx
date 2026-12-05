@@ -60,8 +60,10 @@ const PADDING = { sm: 'px-2 py-2', md: 'px-2 py-3', lg: 'px-2 py-4' } as const;
 
 /**
  * La touche secondaire, en relief : ajouter, annuler, naviguer. `arcade` prend la police
- * Press Start 2P (libelle court, sans accent) ; `dark` la pose sur le fond le plus sombre.
- * Le placement dans une grille revient au conteneur, pas au bouton.
+ * Press Start 2P (libelle court, sans accent) ; `dark` la pose sur le fond le plus sombre ;
+ * `smallText` descend le libelle d'un cran (8 px), pour une touche etroite ou Press Start
+ * 2P a 16 px deborderait (« statistiques » a deux par rangee). Le placement dans une
+ * grille revient au conteneur, pas au bouton.
  */
 export function KeyButton({
   children,
@@ -70,6 +72,7 @@ export function KeyButton({
   arcade = false,
   dark = false,
   block = false,
+  smallText = false,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -78,14 +81,15 @@ export function KeyButton({
   dark?: boolean;
   /** Toute la largeur du conteneur. */
   block?: boolean;
+  smallText?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`bevel-sm keycap text-p2 text-ash ${arcade ? 'fight-text' : 'label-text'} ${
-        dark ? 'bg-ink-3' : 'bg-ink-2'
-      } ${PADDING[size]} ${block ? 'w-full' : ''}`}
+      className={`bevel-sm keycap text-ash ${smallText ? 'text-p1' : 'text-p2'} ${
+        arcade ? 'fight-text' : 'label-text'
+      } ${dark ? 'bg-ink-3' : 'bg-ink-2'} ${PADDING[size]} ${block ? 'w-full' : ''}`}
     >
       {children}
     </button>

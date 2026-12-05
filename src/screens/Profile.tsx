@@ -9,7 +9,6 @@
  * l'editeur de programme ; une saisie qu'on ne retient pas reste dans son champ, signalee.
  */
 import { useState } from 'react';
-import { KeyButton } from '../components/Buttons';
 import { Sprite } from '../components/Sprite';
 import { decimal, todayIso } from '../format';
 import { useFrame } from '../fx/frame';
@@ -138,37 +137,38 @@ function Identity({ user, onRename }: { user: User; onRename: (name: string) => 
 }
 
 /**
- * Le programme en cours, seul : la bibliotheque entiere vit sur l'ecran Programmes, ou
- * `changer` mene pour en choisir un autre (ou en creer un).
+ * Le programme en cours, seul : la carte elle-meme mene a l'ecran Programmes, ou vit la
+ * bibliotheque entiere, pour en choisir un autre (ou en creer un).
  */
 function CurrentProgram({ program }: { program: Program | null }) {
   return (
     <section>
       <p className="label-text mb-1.5 text-p2 text-ash">programmes</p>
-      <div className="flex items-center gap-1.5">
-        <div className="bevel-sm flex min-w-0 flex-1 items-center gap-3 bg-ink-2 p-3">
-          {program ? (
-            <>
-              <span className="fight-text fight-shadow shrink-0 text-p3 text-impact">
-                {program.code}
+      <button
+        type="button"
+        aria-label={`changer de programme (en cours : ${program?.name ?? 'aucun'})`}
+        onClick={() => navigate('/program')}
+        className="bevel-sm keycap flex w-full items-center gap-3 bg-ink-2 p-3 text-left"
+      >
+        {program ? (
+          <>
+            <span className="fight-text fight-shadow shrink-0 text-p3 text-impact">
+              {program.code}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-p2 font-bold uppercase text-bone">
+                {program.name}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-p2 font-bold uppercase text-bone">
-                  {program.name}
-                </span>
-                <span className="label-text block text-p2 text-ash">
-                  {GOALS[program.goal].label}
-                </span>
-              </span>
-            </>
-          ) : (
-            <span className="text-p2 text-ash">aucun programme</span>
-          )}
-        </div>
-        <KeyButton size="sm" onClick={() => navigate('/program')}>
-          changer
-        </KeyButton>
-      </div>
+              <span className="label-text block text-p2 text-ash">{GOALS[program.goal].label}</span>
+            </span>
+          </>
+        ) : (
+          <span className="min-w-0 flex-1 text-p2 text-ash">aucun programme</span>
+        )}
+        <span aria-hidden className="shrink-0 text-ash">
+          ›
+        </span>
+      </button>
     </section>
   );
 }

@@ -10,7 +10,7 @@ import type { ServeurDeTest } from '../support/serveur';
 
 /**
  * ConOps 21 — le profil. Depuis le dojo, le nom du joueur ouvre son profil : on s'y
- * renomme, on y choisit son theme, on y voit son programme en cours — `changer` ouvre la
+ * renomme, on y choisit son theme, on y voit son programme en cours — sa carte ouvre la
  * bibliotheque, qui y ramene une fois le choix fait —, et l'on y renseigne sa taille, sa
  * date de naissance et son poids. Tout est retenu par le
  * serveur ; une saisie implausible est signalee et ne s'ecrit pas.
@@ -71,10 +71,15 @@ describe('le profil du joueur', () => {
     expect((await serveur.lireJson()).users[1].theme).toBeUndefined();
   });
 
-  it('montre le seul programme en cours, et `changer` mene a la bibliotheque', async () => {
+  it('montre le seul programme en cours, dont la carte mene a la bibliotheque', async () => {
     expect(app.texte()).toContain('Programme test');
     expect(app.texte()).not.toContain('Force 5x5');
-    await app.clic('changer');
+    // Pas de touche a cote : la carte est le bouton, et son nom dit ce qu'elle fait.
+    expect(app.texte()).not.toContain('changer');
+    expect(
+      app.racine.querySelector('[aria-label="changer de programme (en cours : Programme test)"]'),
+    ).not.toBeNull();
+    await app.cliquer('[aria-label^="changer de programme"]');
     await app.attendre('créer un programme');
     expect(app.texte()).toContain('Force 5x5');
     // Le programme choisi, la bibliotheque ramene au profil, qui l'affiche seul.
@@ -85,7 +90,7 @@ describe('le profil du joueur', () => {
     await app.attendreSynchro();
     expect((await ludo())?.activeProgramId).toBe('prog-p2');
     // Et la bibliotheque, ouverte d'ici, y revient aussi par son retour.
-    await app.clic('changer');
+    await app.cliquer('[aria-label^="changer de programme"]');
     await app.attendre('créer un programme');
     await app.clic('← profil');
     await app.attendre('mensurations');
