@@ -27,7 +27,7 @@ describe('perte du reseau et rejeu de la file', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendreSynchro();
   });
 
@@ -40,9 +40,8 @@ describe('perte du reseau et rejeu de la file', () => {
 
   it("continue d'enregistrer hors ligne, en le signalant", async () => {
     await serveur.arreter();
-    await app.clicBouton('impact');
-    await app.clicBouton('2');
-    await app.clicBouton('impact');
+    await app.valider();
+    await app.valider(2);
     await app.attendre('hors ligne 2');
     expect(app.texte()).toContain('Développé couché');
     file = lireOps();

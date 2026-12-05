@@ -1,6 +1,5 @@
-/** Les compteurs au pouce : la charge, les repetitions (ou la duree), et le RIR. */
+/** Les compteurs au pouce : la charge, et les repetitions (ou la duree). Le RIR se dit en validant. */
 import { BigStepper } from '../../components/BigStepper';
-import { RirPicker } from '../../components/RirPicker';
 import { repRange } from '../../store/session';
 import type { PlanStep } from '../../types';
 import type { CombatFigures } from './figures';
@@ -9,19 +8,15 @@ interface Props {
   step: PlanStep;
   figures: CombatFigures;
   free: boolean;
-  /** Le RIR se saisit sur la derniere serie, et a chaque serie en seance libre. */
-  askRir: boolean;
   weight: number;
   reps: number;
-  rir: number | null;
   onWeight: (value: number) => void;
   onReps: (value: number) => void;
-  onRir: (value: number) => void;
 }
 
 export function Counters(props: Props) {
-  const { step, figures, free, askRir, weight, reps, rir } = props;
-  const { timed, bump, target } = figures;
+  const { step, figures, free, weight, reps } = props;
+  const { timed, bump } = figures;
   return (
     <section className="pad-x mt-3 grid gap-2">
       {!timed && (
@@ -46,9 +41,6 @@ export function Counters(props: Props) {
         tone="impact"
         onChange={props.onReps}
       />
-      {!timed && askRir && (
-        <RirPicker free={free} value={rir} target={target} onChange={props.onRir} />
-      )}
     </section>
   );
 }

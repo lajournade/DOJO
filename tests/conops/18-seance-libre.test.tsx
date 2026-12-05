@@ -55,35 +55,37 @@ describe('ConOps 18 — la séance libre', () => {
       await app.recharger();
       await app.attendre('Ajoutez votre premier exercice');
       await add('Dips', true);
-      expect(app.texte()).toContain('rir — facultatif');
+      // La jauge valide aussi en libre, sans crochet : rien n'est prescrit.
+      expect(app.racine.querySelector('.rir-gauge')).not.toBeNull();
+      expect(app.racine.querySelector('[data-target-bracket]')).toBeNull();
       expect(app.texte()).not.toContain('cible');
-      await app.clic('valider la série');
+      await app.valider(3);
       await app.attendre('série 2');
-      await app.clic('valider la série');
+      await app.valider(2);
       await add('Curl libre');
-      await app.clic('valider la série');
+      await app.valider(2);
       await app.clic('annuler la dernière');
-      await app.clic('valider la série');
+      await app.valider(1);
       await app.clic('carte →');
       await app.clic('Dips');
       await app.attendre('série 3');
-      await app.clic('valider la série');
+      await app.valider(0);
       await add('Dips'); // Reprend, sans doublon
       await app.attendre('série 4');
       await app.attendreSynchro();
       const live = currentSession(await serveur.lireJson(), 'u-1')!;
       expect(live.plan.map((s) => s.sets)).toStrictEqual([3, 1]);
       expect(live.entries.map((s) => [s.weight, s.reps, s.rir])).toStrictEqual([
-        [20, 12, null],
-        [20, 12, null],
-        [0, 8, null],
-        [20, 12, null],
+        [20, 12, 3],
+        [20, 12, 2],
+        [0, 8, 1],
+        [20, 12, 0],
       ]);
       await app.cliquer('[aria-label="changer de joueur"]');
       await app.attendre('choisis ton combat');
       await app.clic('Séance libre');
       await add('Dips', true);
-      await app.clic('valider la série');
+      await app.valider();
       await app.attendreSynchro();
       expect(currentSession(await serveur.lireJson(), 'u-2')!.entries[0]).toMatchObject({
         weight: 0,
@@ -119,13 +121,14 @@ describe('ConOps 18 — la séance libre', () => {
       expect((await serveur.lireJson()).logs.filter((l) => !l.endedAt)).toStrictEqual([]);
     });
 
-    it('termine l’exercice libre quand un RIR est saisi et demande le suivant', async () => {
+    it('poursuit l’exercice libre a chaque RIR, et passe au suivant en l’ajoutant', async () => {
       await boot();
       await add('Dips', true);
-      await app.clicBouton('2'); // RIR 2
-      await app.clic('valider la série');
-      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-      await add('Curl libre', true);
+      await app.valider(2);
+      // Le RIR se dit a chaque serie : il ne clot plus l'exercice.
+      await app.attendre('série 2');
+      expect(app.texte()).not.toContain('Choisissez ou ajoutez un exercice pour continuer.');
+      await add('Curl libre');
       expect(app.texte()).toContain('Curl libre');
       expect(app.texte()).toContain('valider la série');
       await app.attendreSynchro();
@@ -134,25 +137,24 @@ describe('ConOps 18 — la séance libre', () => {
       expect(live.entries[0]).toMatchObject({ exerciseName: 'Dips', rir: 2 });
     });
 
-    it('revient à un exercice déjà joué, ou annule sa dernière série, entre deux exercices', async () => {
+    it('revient à un exercice déjà joué, ou annule sa dernière série', async () => {
       await boot();
-      await add('Dips', true);
-      await app.clicBouton('2');
-      await app.clic('valider la série');
-      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
       // Une saisie commencee puis annulee laisse la cellule vide.
       await app.saisir('input[list="exercices"]', 'Tractions');
       await app.cliquer('[aria-label="annuler"]');
       expect(app.racine.querySelector<HTMLInputElement>('input[list="exercices"]')?.value).toBe('');
-      // L'exercice joue reste dans la liste : un appui y ramene, a la serie suivante.
-      await app.clicBouton('Dips');
+      await add('Dips', true);
+      await app.valider(2);
+      await add('Curl libre');
+      await app.valider(2);
+      // L'exercice joue reste sur la carte : un appui y ramene, a la serie suivante.
+      await app.clic('carte →');
+      await app.clic('Dips');
       await app.attendre('série 2');
-      await app.clicBouton('2');
-      await app.clic('valider la série');
-      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-      // Entre deux exercices, annuler retire la derniere serie et y ramene.
+      expect(app.texte()).toContain('Dips');
+      // Annuler retire la derniere serie jouee, et ramene sur son exercice.
       await app.clic('annuler la dernière');
-      await app.attendre('série 2');
+      await app.attendre('Curl libre');
       await app.attendreSynchro();
       expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toHaveLength(1);
     });
@@ -188,12 +190,13 @@ describe('ConOps 18 — la séance libre', () => {
         'quadriceps',
         'abdos',
       ]);
-      await app.clicBouton('2');
-      await app.clic('valider la série');
-      await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
+      await app.valider(2);
+      await app.attendre('série 2');
       expect(muscles()).toHaveLength(8);
       expect(worked()).toHaveLength(2);
-      expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
+      expect(app.racine.querySelector('[data-muscle][aria-current]')).toBe(
+        app.racine.querySelector('[data-muscle="quadriceps"]'),
+      );
     });
 
     it('grise les muscles déjà travaillés dans la semaine, en jaune celui en cours', async () => {
@@ -229,7 +232,7 @@ describe('ConOps 18 — la séance libre', () => {
       await add('Squat barre', true);
       expect(quads().getAttribute('aria-current')).toBe('true');
       expect(check()).not.toBeNull();
-      await app.clic('valider la série');
+      await app.valider();
       await app.attendre('série 2');
       expect(quads().dataset.done).toBe('true');
       expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
@@ -243,8 +246,8 @@ describe('ConOps 18 — la séance libre', () => {
       await app.attendreSynchro();
       const { id } = currentSession(await serveur.lireJson(), 'u-1')!;
       await serveur.arreter();
-      await app.clic('valider la série');
-      await app.clic('valider la série');
+      await app.valider();
+      await app.valider();
       await app.attendre('hors ligne 2');
       const queue = localStorage.getItem('dojo.queue.v1')!;
       await serveur.redemarrer();

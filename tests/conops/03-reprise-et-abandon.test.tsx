@@ -41,7 +41,7 @@ describe('reprendre et abandonner une seance', () => {
     await app.attendre('impact');
     expect(app.texte()).toContain('Squat barre');
     expect(app.texte()).toContain('série 3 sur 3');
-    expect(app.texte()).toContain('rir — dernière série');
+    expect(app.racine.querySelector('.rir-gauge')).not.toBeNull();
     expect(app.texte()).toContain('80'); // Ce qui vient d'etre porte aujourd'hui
   });
 

@@ -78,7 +78,11 @@ export interface User {
 
 export type Theme = 'blue' | 'pink';
 
-/** Une série enregistrée : reps === 0 marque l’abandon de cette occurrence de l’exercice. Le RIR n'est renseigne que sur la derniere serie d'un exercice. */
+/**
+ * Une série enregistrée : reps === 0 marque l’abandon de cette occurrence de l’exercice. Le RIR
+ * se dit à chaque série en répétitions (4 vaut « 4 ou plus ») ; les journaux d'avant ne le
+ * portent que sur la dernière série d'un exercice, ou pas du tout.
+ */
 export interface SetEntry {
   itemId?: string;
   exerciseId: string;

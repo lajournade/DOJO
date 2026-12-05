@@ -99,7 +99,7 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.saisir('input[list="exercices"]', 'Presse à cuisses');
     await app.clic('✓');
     expect(app.texte()).toContain('série 1 sur 4');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 2 sur 4');
     await app.attendreSynchro();
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries[0]).toMatchObject({

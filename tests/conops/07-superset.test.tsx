@@ -66,7 +66,7 @@ describe('le superset', () => {
     expect(app.texte()).toContain('puis Développé couché');
     expect(app.racine.querySelector('[data-muscle="quadriceps"][aria-current]')).not.toBeNull();
 
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('exo 2/2');
     expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('puis Squat barre');
@@ -75,7 +75,7 @@ describe('le superset', () => {
       app.racine.querySelector('[data-muscle="quadriceps"] [data-status="pending"]'),
     ).not.toBeNull();
 
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('exo 1/2'); // La ronde suivante repart du premier de la paire
     expect(app.texte()).toContain('série 2 sur 3');
   });
@@ -98,14 +98,14 @@ describe('le superset', () => {
   it("la derniere serie de la seance n'est pas forcement celle du dernier exercice", async () => {
     // Quatre rondes : A1 A2 A1 A2 A1 A2 A1 A2. Il reste 7 series, la derniere sur le developpe.
     for (let i = 0; i < 6; i += 1) {
-      await app.clicBouton('impact');
+      await app.valider();
     }
     await app.attendre('finish him');
     expect(app.texte()).toContain('Développé couché');
     expect(
       app.racine.querySelector('[data-muscle="quadriceps"] [data-status="done"]'),
     ).not.toBeNull();
-    await app.clicBouton('finish him');
+    await app.valider();
     await app.attendre('you win');
   });
 });

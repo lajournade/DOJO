@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionLabel, combatFigures, strikeOf } from '../../../../src/screens/arena/figures';
+import type { PlanStep } from '../../../../src/types';
 import { etape, item, seanceEnCours, serie } from '../../../support/fabrique';
 
 /** Les chiffres de l'arene, sans l'ecran : la valeur d'un coup et le libelle du geste. */
@@ -59,6 +60,17 @@ describe(combatFigures, () => {
     const figures = combatFigures(live, plan[0], { reps: 8, weight: 0 }, null);
     expect(figures).toMatchObject({ total: 4, done: 0, resolved: 0, finishing: false });
     expect(figures.upcoming?.exerciseId).toBe('dips');
+  });
+
+  it('donne a la jauge la reserve visee, bornes comprises, sauf sans cible ou en duree', () => {
+    const live = seanceEnCours({ plan });
+    const cible = (patch: Partial<PlanStep>) =>
+      combatFigures(live, { ...plan[0], ...patch }, { reps: 8, weight: 0 }, null).target;
+    expect(cible({ targetRirMin: 2, targetRirMax: 2 })).toStrictEqual({ min: 2, max: 2 });
+    expect(cible({ targetRirMin: 1, targetRirMax: 3 })).toStrictEqual({ min: 1, max: 3 });
+    expect(cible({ targetRirMin: 2, targetRirMax: null })).toStrictEqual({ min: 2, max: 2 });
+    expect(cible({ targetRirMin: null })).toBeNull();
+    expect(cible({ tracking: 'duration' })).toBeNull();
   });
 
   it('efface la proposition des que le compteur ne la montre plus, et voit le dernier coup', () => {

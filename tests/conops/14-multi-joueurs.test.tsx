@@ -37,7 +37,7 @@ describe('deux joueurs, deux appareils', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendreSynchro();
   });
 
@@ -59,8 +59,8 @@ describe('deux joueurs, deux appareils', () => {
     await app.clicContenant('fight!');
     await app.attendre('impact');
     expect(app.texte()).toContain('série 1 sur 3'); // Pas la serie 2 de Ludo
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider();
+    await app.valider();
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     const [ludo, marie] = json.users;

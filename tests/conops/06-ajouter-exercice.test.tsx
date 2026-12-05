@@ -28,7 +28,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    await app.clicBouton('impact'); // Le squat est entame
+    await app.valider(); // Le squat est entame
     await app.attendre('série 2 sur 3');
   });
 
@@ -101,10 +101,10 @@ describe('ajouter un exercice depuis la carte', () => {
   });
 
   it('le rab entre au journal comme le reste, puis le combat revient sur ce qui restait', async () => {
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 2 sur 3');
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider();
+    await app.valider();
     // Le souleve de terre fini : retour au squat, laisse a sa deuxieme serie.
     await app.attendre('exo 1/4');
     expect(app.texte()).toContain('Squat barre');

@@ -18,6 +18,12 @@ import { kg } from '../format';
 import type { PlanStep, SetEntry, UserView } from '../types';
 import { historyOf, lastSet } from './selectors';
 
+/**
+ * Le RIR a partir duquel une serie est trop loin de l'echec pour compter : la jauge de
+ * l'arene s'arrete la (« 4 et plus »), et une telle serie ne compte pas dans le volume.
+ */
+export const LIGHT_RIR = 4;
+
 /** Le pas du compteur de charge : la valeur proposee tombe toujours sur sa grille. */
 export const STEP_KG = 2.5;
 

@@ -76,14 +76,13 @@ export function StepCard(props: Props) {
   );
 }
 
-/** La rangee d'etiquettes : superset, RIR, record, montee ou palier. */
+/** La rangee d'etiquettes : superset, record, montee ou palier. La cible de RIR est sur la jauge. */
 function StepTags({ step, figures, record, stall, banner, deloaded, ...props }: Props) {
-  const { bump, target, upcoming } = figures;
+  const { bump, upcoming } = figures;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
-      {target && <Tag>rir {target}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}
       {/* Puis une simple trace sur les series suivantes. */}
       {bump && !banner && (

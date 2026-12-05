@@ -37,8 +37,8 @@ describe('deux joueurs se relaient sur un telephone', () => {
     await app.attendre('impact');
     expect(app.texte()).toContain('1P');
     expect(app.texte()).toContain('Ludo');
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider();
+    await app.valider();
     await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('good'); // Le combo, annonce par le coup
     await app.appuyer('augmenter'); // La charge, sans valider : 0 → 2,5 kg
@@ -60,7 +60,7 @@ describe('deux joueurs se relaient sur un telephone', () => {
     await app.attendre('impact');
     expect(app.texte()).toContain('2P');
     expect(app.texte()).toContain('Traction');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 2 sur 3');
     expect(app.texte()).not.toContain('good'); // Le combo de Ludo n'est pas le sien : 1 coup
   });
@@ -88,10 +88,10 @@ describe('deux joueurs se relaient sur un telephone', () => {
   it('chacun termine la sienne : deux journaux, aucune seance en cours', async () => {
     // Le combo de Ludo a survecu aux relais : le troisieme coup (un record a 2,5 kg) puis
     // deux au developpe font cinq d'affilee, un « great ». Perdu, il n'en compterait que trois.
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('Développé couché');
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider();
+    await app.valider();
     expect(app.texte()).toContain('great');
     await app.clic('terminer');
     await app.attendre('you win');

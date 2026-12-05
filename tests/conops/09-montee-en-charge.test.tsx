@@ -45,8 +45,8 @@ describe('la montee en charge', () => {
     await app.attendre('impact');
     // L'echauffement garde ses valeurs, sans annonce.
     expect(app.texte()).not.toContain('power up');
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider(4);
+    await app.valider(4);
     await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('power up');
     expect(app.texte()).toContain('rir 2 ≥ cible 2 · 12 reps atteintes');
@@ -59,8 +59,7 @@ describe('la montee en charge', () => {
     expect(app.texte()).toContain('100');
     expect(app.texte()).not.toContain('power up');
     expect(app.texte()).not.toContain('montée +2,5 kg');
-    await app.clicBouton('1');
-    await app.clicBouton('impact');
+    await app.valider(1);
     await app.attendre('Développé couché');
   });
 
@@ -68,7 +67,8 @@ describe('la montee en charge', () => {
     expect(app.texte()).toContain('power up');
     expect(app.texte()).toContain('+1 rep');
     expect(app.texte()).toContain('encore une rep avant la charge');
-    await app.clicBouton('impact');
+    // Sous la cible de RIR : la fois suivante, le developpe ne bougera pas non plus.
+    await app.valider(1);
     await app.attendre('série 2 sur 3');
     expect(app.texte()).not.toContain('power up');
     expect(app.texte()).toContain('montée +1 rep');
@@ -77,10 +77,10 @@ describe('la montee en charge', () => {
     await app.attendreSynchro();
     const log = (await serveur.lireJson()).logs.at(-1);
     expect(log?.entries.map((e) => [e.weight, e.reps, e.rir])).toStrictEqual([
-      [60, 8, null],
-      [80, 8, null],
+      [60, 8, 4],
+      [80, 8, 4],
       [100, 8, 1], // La montee refusee d'un appui, et un RIR sous la cible
-      [50, 11, null],
+      [50, 11, 1],
     ]);
   });
 

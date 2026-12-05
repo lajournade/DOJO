@@ -50,10 +50,9 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it('revient sur le premier exercice non termine une fois celui-ci fini', async () => {
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 2 sur 2');
-    await app.clicBouton('2');
-    await app.clicBouton('impact');
+    await app.valider(2);
     await app.attendre('exo 1/3');
     expect(app.texte()).toContain('Squat barre');
     expect(app.texte()).toContain('série 1 sur 2');
@@ -71,7 +70,7 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it("marque « entame » ce qu'on laisse en route, et y ramene", async () => {
-    await app.clicBouton('impact'); // Squat 1/2
+    await app.valider(); // Squat 1/2
     await app.attendre('série 2 sur 2');
     await app.clic('carte →');
     await app.attendre('restants');
@@ -92,7 +91,7 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it('« terminer » clot la seance avec ce qui a ete joue', async () => {
-    await app.clicBouton('impact'); // Developpe 1/2
+    await app.valider(); // Developpe 1/2
     await app.attendre('série 2 sur 2');
     await app.clic('terminer');
     await app.attendre('you win');

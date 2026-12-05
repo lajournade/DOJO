@@ -75,26 +75,27 @@ describe('une seance complete', () => {
     await app.attendreAbsence('Pas encore assez de séances');
     expect(app.texte()).toContain('série 1 sur 3');
 
-    await app.clicBouton('impact');
+    // Chaque serie se valide par la jauge : le crochet `cible` couvre le RIR 2 du programme,
+    // et les series d'echauffement se disent « 4 et plus ».
+    const cible = app.racine.querySelectorAll<HTMLElement>('.rir-gauge [data-target]');
+    expect([...cible].map((segment) => segment.dataset.rir)).toStrictEqual(['2']);
+    expect(app.racine.querySelector('[data-target-bracket]')?.textContent).toBe('cible');
+    expect(app.texte()).not.toContain('rir 2');
+    await app.valider(4);
     await app.attendre('série 2 sur 3');
 
-    await app.clicBouton('impact');
+    await app.valider(4);
     await app.attendre('série 3 sur 3');
-    expect(app.texte()).toContain('rir — dernière série');
     expect(app.texte()).toContain('102,5'); // La montee proposee sur la serie de travail
-    await app.clicBouton('2');
-    expect(app.texte()).toContain('solide');
-    await app.clicBouton('impact');
+    await app.valider(2);
 
     await app.attendre('Développé couché');
     expect(app.texte()).toContain('exo 2/2');
     expect(app.texte()).toContain('série 1 sur 3');
-    await app.clicBouton('impact');
-    await app.clicBouton('impact');
+    await app.valider(3);
+    await app.valider(3);
     await app.attendre('finish him');
-    await app.clicBouton('3');
-    expect(app.texte()).toContain('facile');
-    await app.clicBouton('finish him');
+    await app.valider(3);
     await app.attendre('you win');
   });
 
@@ -121,11 +122,11 @@ describe('une seance complete', () => {
     expect(
       log.entries.map((e) => [e.exerciseId, e.setIndex, e.weight, e.reps, e.rir]),
     ).toStrictEqual([
-      ['squat-barre', 1, 60, 8, null],
-      ['squat-barre', 2, 80, 8, null],
+      ['squat-barre', 1, 60, 8, 4],
+      ['squat-barre', 2, 80, 8, 4],
       ['squat-barre', 3, 102.5, 8, 2],
-      ['developpe-couche', 1, 50, 11, null], // La rep de plus vaut pour toutes les series au poids de travail
-      ['developpe-couche', 2, 50, 11, null],
+      ['developpe-couche', 1, 50, 11, 3], // La rep de plus vaut pour toutes les series au poids de travail
+      ['developpe-couche', 2, 50, 11, 3],
       ['developpe-couche', 3, 50, 11, 3],
     ]);
     // Le plan et le curseur restent dans le même journal après clôture.

@@ -300,13 +300,9 @@ export function logSet(
     weight: duration ? null : values.weight,
     rir: duration ? null : values.rir,
   };
-  // En séance libre, saisir un RIR clôt l'exercice : chaque série renseignée
-  // ainsi est la dernière, et l'écran revient à la demande du prochain exercice.
-  const cursor =
-    live.mode === 'free' && values.reps !== 0 && values.rir !== null
-      ? endCursor(live.plan)
-      : nextCursor(live, values.reps);
-  dispatch('set.log', { entry, cursor });
+  // Le RIR se dit a chaque serie, en seance libre aussi : il ne clot plus l'exercice. On
+  // passe au suivant par la carte ou `Ajouter un exercice`.
+  dispatch('set.log', { entry, cursor: nextCursor(live, values.reps) });
 }
 
 export function moveTo(planIndex: number, setIndex = 1) {

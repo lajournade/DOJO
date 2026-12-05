@@ -11,6 +11,7 @@ import { RoundMeter } from '../../../src/components/RoundMeter';
 import { comboLabel } from '../../../src/fx/combo';
 import { useElapsed } from '../../../src/fx/elapsed';
 import { MuscleProgress } from '../../../src/components/MuscleProgress';
+import { RirGauge } from '../../../src/components/RirGauge';
 import { etape, item, seanceEnCours, serie } from '../../support/fabrique';
 
 /**
@@ -429,6 +430,54 @@ describe('les composants à horloge et la progression par muscle', () => {
         'great',
         'perfect',
       ]);
+    });
+  });
+
+  describe(RirGauge, () => {
+    it('valide par un seul appui, avec le RIR du segment touche, sous le crochet de la cible', async () => {
+      const coups: number[] = [];
+      await rendre(
+        <RirGauge
+          action="impact"
+          plain={false}
+          target={{ min: 1, max: 2 }}
+          onStrike={(rir) => coups.push(rir)}
+        />,
+      );
+      const segments = [...racine.querySelectorAll<HTMLButtonElement>('[data-rir]')];
+      // De gauche a droite : du plus leger a l'echec.
+      expect(segments.map((s) => s.dataset.rir)).toStrictEqual(['4', '3', '2', '1', '0']);
+      expect(segments.map((s) => s.textContent)).toStrictEqual([
+        '4+léger',
+        '3facile',
+        '2solide',
+        '1limite',
+        '0échec',
+      ]);
+      expect(segments.filter((s) => s.dataset.target).map((s) => s.dataset.rir)).toStrictEqual([
+        '2',
+        '1',
+      ]);
+      // Le crochet couvre les colonnes 3 et 4 : RIR 2 puis RIR 1.
+      const crochet = racine.querySelector<HTMLElement>('[data-target-bracket]');
+      expect(crochet?.style.gridColumn).toBe('3 / 5');
+      expect(bouton('impact, 4 ou plus en réserve, trop léger')).toBe(segments[0]);
+
+      await act(async () => bouton('impact, 1 en réserve, limite').click());
+      await act(async () => segments[0].click());
+      expect(coups).toStrictEqual([1, 4]);
+    });
+
+    it('sans cible, ni crochet ni segment marque ; le nom du coup accentue passe en Silkscreen', async () => {
+      await rendre(<RirGauge action="valider la série" plain target={null} onStrike={() => {}} />);
+      expect(racine.querySelector('[data-target-bracket]')).toBeNull();
+      expect(racine.querySelector('[data-target]')).toBeNull();
+      expect(racine.querySelector('.rir-gauge-head .label-text')?.textContent).toBe(
+        'valider la série',
+      );
+      expect(racine.querySelector('section')?.getAttribute('aria-label')).toBe(
+        'valider la série : répétitions en réserve',
+      );
     });
   });
 });

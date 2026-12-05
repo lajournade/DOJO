@@ -16,7 +16,6 @@ export interface Scratch {
   cursorKey: string;
   weight: number;
   reps: number;
-  rir: number | null;
   combo: number;
   advice: Advice | null;
   banner: boolean;
@@ -42,7 +41,6 @@ export function writeScratch(userId: string, scratch: Scratch) {
 const FRESH = {
   weight: 0,
   reps: 0,
-  rir: null,
   combo: 0,
   advice: null,
   banner: false,

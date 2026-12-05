@@ -6,7 +6,7 @@ import { isAbandoned } from '../../../shared/entries.mjs';
 import { comboLabel } from '../../fx/combo';
 import type { Advice } from '../../store/progression';
 import { doneEntries } from '../../store/selectors';
-import { doneSets, nextCursor, rirTarget, totalSets } from '../../store/session';
+import { doneSets, nextCursor, totalSets } from '../../store/session';
 import type { LiveSession, PlanStep } from '../../types';
 
 export interface CombatFigures {
@@ -18,8 +18,8 @@ export interface CombatFigures {
   /** Le partenaire de superset qui suivra cette serie, s'il y en a un. */
   upcoming: PlanStep | null;
   timed: boolean;
-  /** La cible de RIR affichee, ou `null`. */
-  target: string | null;
+  /** La reserve visee par le programme, bornes comprises, ou `null` (libre, chronometre…). */
+  target: { min: number; max: number } | null;
   /** La proposition de montee, tant que le compteur la montre encore. */
   bump: Advice | null;
   /** Cette serie est la derniere du combat. */
@@ -51,7 +51,10 @@ export function combatFigures(
     total: totalSets(live.plan),
     upcoming: chained ? following : null,
     timed,
-    target: timed ? null : rirTarget(step),
+    target:
+      timed || step.targetRirMin === null
+        ? null
+        : { min: step.targetRirMin, max: step.targetRirMax ?? step.targetRirMin },
     // La proposition ne tient que tant qu'elle decrit la valeur au compteur : des que le
     // pouce touche la charge, elle s'efface plutot que de mentir.
     bump: advice && advice.trend !== 'hold' && counter.weight === advice.weight ? advice : null,

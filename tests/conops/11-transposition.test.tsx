@@ -54,14 +54,13 @@ describe('la transposition entre cycles', () => {
     expect(app.texte()).toContain('8 reps → 5 · 1rm est. 133 kg');
     expect(app.texte()).toContain('62,5');
     expect(app.texte()).toContain('répétitions (5–6)');
-    await app.clicBouton('impact');
+    await app.valider();
     expect(app.texte()).toContain('85');
     expect(app.texte()).toContain('cycle +5 kg'); // 80 → 85 : l'ecart se lit serie par serie
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('107,5');
-    await app.clicBouton('2');
-    await app.clicBouton('impact');
+    await app.valider(2);
     await app.attendre('Développé couché');
     await app.clic('terminer');
     await app.attendre('you win');

@@ -1,11 +1,12 @@
 /**
- * L'ecran de seance : une serie, deux compteurs, un bouton.
+ * L'ecran de seance : une serie, deux compteurs, une jauge qui valide en disant le RIR.
  * Tout le reste (bandeau, chrono, combo, combattants) est du retour d'information.
  * Les morceaux de l'ecran vivent dans `arena/` ; ici, l'etat du combat et ses gestes.
  */
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { isAbandoned } from '../../shared/entries.mjs';
 import { MainAction } from '../components/Buttons';
+import { RirGauge } from '../components/RirGauge';
 import { MuscleProgress } from '../components/MuscleProgress';
 import { ImpactFx } from '../components/ImpactFx';
 import type { Hit } from '../components/ImpactFx';
@@ -60,7 +61,6 @@ export function Arena() {
 
   const [weight, setWeight] = useState(initial.weight);
   const [reps, setReps] = useState(initial.reps);
-  const [rir, setRir] = useState<number | null>(initial.rir);
   const [advice, setAdvice] = useState<Advice | null>(initial.advice);
   const [banner, setBanner] = useState(initial.banner);
   const [deloaded, setDeloaded] = useState(initial.deloaded);
@@ -136,7 +136,6 @@ export function Arena() {
     const cut = deloadsRef.current.get(stepKey);
     setWeight(cut !== undefined && s.weight === cut ? deloadWeight(s.weight) : s.weight);
     setReps(s.reps);
-    setRir(null);
     setShowNotes(false);
     setDraftName(null);
     setAdvice(s);
@@ -172,7 +171,6 @@ export function Arena() {
       cursorKey,
       weight,
       reps,
-      rir,
       combo,
       advice,
       banner,
@@ -205,10 +203,12 @@ export function Arena() {
   if (!step) return null;
 
   const figures = combatFigures(live, step, { reps, weight }, advice);
-  const askRir = free || live.cursor.setIndex >= step.sets;
 
-  /** La serie est jouee : le coup porte, puis elle part au journal. */
-  const validate = () => {
+  /**
+   * La serie est jouee : le coup porte, puis elle part au journal avec ce qu'il restait en
+   * reserve — `null` pour un exercice chronometre, qui ne se mesure pas en repetitions.
+   */
+  const validate = (rir: number | null) => {
     if (reps === 0) {
       logSet(live, { reps: 0, weight, rir: null });
       return;
@@ -235,7 +235,7 @@ export function Arena() {
     setHits((h) => [...h, hit]);
     setTimeout(() => setHits((h) => h.filter((x) => x.id !== hit.id)), 900);
 
-    logSet(live, { reps, weight, rir: askRir ? rir : null });
+    logSet(live, { reps, weight, rir });
   };
 
   const openMap = (add: boolean) => {
@@ -333,13 +333,10 @@ export function Arena() {
           step={step}
           figures={figures}
           free={free}
-          askRir={askRir}
           weight={weight}
           reps={reps}
-          rir={rir}
           onWeight={setWeight}
           onReps={setReps}
-          onRir={setRir}
         />
 
         <SecondaryActions
@@ -357,10 +354,20 @@ export function Arena() {
 
       {/* Le geste principal, a portee de pouce, au ras du bas d'ecran. */}
       <div className="pad-x pad-bottom z-30 border-t-2 border-line bg-ink pt-2.5">
-        {/* Une phrase, ou un accent, se lit mieux en Silkscreen que dans la police arcade. */}
-        <MainAction onClick={validate} plain={reps === 0 || free}>
-          {actionLabel(reps, free, figures.finishing)}
-        </MainAction>
+        {/* Une serie en repetitions se valide en disant ce qu'il restait ; un abandon ou une
+            duree, d'un seul bouton. Une phrase, ou un accent, se lit mieux en Silkscreen. */}
+        {reps > 0 && !figures.timed ? (
+          <RirGauge
+            action={actionLabel(reps, free, figures.finishing)}
+            plain={free}
+            target={figures.target}
+            onStrike={validate}
+          />
+        ) : (
+          <MainAction onClick={() => validate(null)} plain={reps === 0 || free}>
+            {actionLabel(reps, free, figures.finishing)}
+          </MainAction>
+        )}
       </div>
     </div>
   );

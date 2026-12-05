@@ -16,7 +16,7 @@
 export const MUSCLES = {
   pecs: { label: 'Pectoraux', short: 'PECS' },
   dos: { label: 'Dos', short: 'DOS' },
-  epaules: { label: 'Épaules', short: 'ÉPAULE' },
+  epaules: { label: 'Épaules', short: 'DELTS' },
   biceps: { label: 'Biceps', short: 'BICEPS' },
   triceps: { label: 'Triceps', short: 'TRICEP' },
   quadriceps: { label: 'Quadriceps', short: 'QUADS' },

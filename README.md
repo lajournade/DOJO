@@ -376,7 +376,9 @@ Depuis l’accueil, **Séance libre** démarre le chrono sans programme. Ajoutez
 avec le catalogue ou un nouveau nom, puis validez les séries une par une. La première
 saisie reprend la dernière série connue du joueur (sinon 0 kg et 8 répétitions), puis
 chaque série reprend les valeurs de la précédente. Aucune progression automatique ni
-nombre de séries prévu ; le RIR est facultatif à chaque validation. Comme en séance
+nombre de séries prévu. Chaque série se valide par la jauge de RIR, sans crochet `cible`,
+et l'exercice continue tant qu'on valide : on passe au suivant par **Ajouter un exercice** ou
+la carte. Comme en séance
 programmée, la barre des muscles affiche toujours les huit muscles, même ceux qui n’ont
 encore aucun exercice.
 
@@ -460,8 +462,15 @@ Deux règles à tenir en modifiant l'interface :
 
 ### Montée en charge
 
-Le RIR saisi sur la dernière série ne dort pas dans le journal : c'est lui qui fixe la
-charge proposée la fois suivante. À chaque exercice, le dojo relit la dernière séance où
+Chaque série se valide en disant son RIR : le grand bouton de l'arène est une **jauge de
+puissance** de cinq segments — `4+`, `3`, `2`, `1`, `0` répétitions en réserve, du gris au rouge
+plein —, et un seul appui porte le coup et note le RIR. Un crochet `cible` couvre la réserve
+visée par le programme. Seuls un exercice chronométré et un abandon (0 répétition) se valident
+d'un bouton, sans RIR. Les journaux d'avant ne portent le RIR que sur la dernière série d'un
+exercice.
+
+Le RIR ne dort pas dans le journal : celui de la série de travail — la dernière à en porter un —
+fixe la charge proposée la fois suivante. À chaque exercice, le dojo relit la dernière séance où
 il a été pratiqué et applique une double progression, en trois cas :
 
 | La dernière fois | Aujourd'hui |

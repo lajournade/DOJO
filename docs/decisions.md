@@ -69,6 +69,15 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   8 px. Ce qui déborde encore à 8 px finit en points de suspension. La hauteur de ligne reste
   celle de 24 px, pour que rien ne bouge en dessous d'un exercice à l'autre, et l'ombre suit la
   taille (`fight-shadow-fit`, 1/8 d'em) : fixe à 3 px, elle doublait chaque lettre à 8 px.
+- **Le RIR se dit à chaque série, et c'est lui qui valide.** Saisi sur la seule dernière série,
+  il ne disait rien des autres : impossible de savoir lesquelles étaient assez proches de
+  l'échec pour compter dans le volume. Un sélecteur de plus à chaque série aurait ajouté un
+  geste ; le bouton de validation devient donc une **jauge de puissance** à cinq segments
+  (`4+` à `0`, du gris au rouge plein), dont un seul appui porte le coup et note le RIR. `4`
+  vaut « 4 et plus » : au-delà, tout est trop léger. L'étiquette `rir 2` de la carte disparaît,
+  le crochet `cible` de la jauge la remplace. Chronométré ou abandon : le bouton reste, sans RIR.
+  En séance libre, le RIR ne clôt plus l'exercice (il le faisait quand il était facultatif) : on
+  passe au suivant par `Ajouter un exercice` ou la carte.
 - **La fourchette de répétitions se lit dans l'intitulé du compteur.** Elle apparaissait deux
   fois : en étiquette `8–12 reps` sous le titre, et en `cible 8–12` au coin du compteur.
   L'étiquette disparaît, l'indication `cible` aussi (et avec elle la prop `hint` de

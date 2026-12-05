@@ -24,6 +24,8 @@ export interface Appareil {
   clicBouton: (texte: string) => Promise<void>;
   /** Comme `clic`, sur le premier element (le plus profond) dont le texte contient `texte`. */
   clicContenant: (texte: string) => Promise<void>;
+  /** Valide la serie en cours par la jauge de puissance, avec ce RIR (4 : « 4 et plus »). */
+  valider: (rir?: number) => Promise<void>;
   cliquer: (selecteur: string) => Promise<void>;
   /** Saisie dans un `input` ou `textarea`, comme React 19 l'ecoute. `index` : le n-ieme element du selecteur. */
   saisir: (selecteur: string, valeur: string, index?: number) => Promise<void>;
@@ -165,6 +167,11 @@ export async function demarrerAppareil(
     clicContenant(t) {
       const el = plusProfond(racine, (s) => s.includes(t));
       if (!el) throw new Error(`introuvable : « ${t} »\n---\n${texte()}`);
+      return agir(() => el.click());
+    },
+    valider(rir = 2) {
+      const el = racine.querySelector<HTMLButtonElement>(`.rir-gauge [data-rir="${rir}"]`);
+      if (!el) throw new Error(`jauge introuvable (rir ${rir})\n---\n${texte()}`);
       return agir(() => el.click());
     },
     cliquer(selecteur) {

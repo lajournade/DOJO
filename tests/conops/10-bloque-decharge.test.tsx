@@ -50,9 +50,9 @@ describe('bloque, et la decharge manuelle', () => {
     expect(app.texte()).toContain('déchargé −2,5 kg');
     expect(app.texte()).toContain('60'); // Toujours : la baisse ne touche pas la rampe
 
-    await app.clicBouton('impact');
+    await app.valider();
     expect(app.texte()).toContain('80');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('série 3 sur 3');
     expect(app.texte()).toContain('97,5'); // La serie qui portait la charge bloquee
     expect(app.texte()).toContain('déchargé −2,5 kg');
@@ -60,11 +60,10 @@ describe('bloque, et la decharge manuelle', () => {
   });
 
   it("ne dit rien de plus sur un exercice bloque qu'on ne decharge pas, et n'ecrit rien de la decharge", async () => {
-    await app.clicBouton('2');
-    await app.clicBouton('impact');
+    await app.valider(2);
     await app.attendre('Développé couché');
     await app.attendre('stalled');
-    await app.clicBouton('impact'); // Sans decharger : le bandeau se referme de lui-meme a la serie suivante
+    await app.valider(); // Sans decharger : le bandeau se referme de lui-meme a la serie suivante
     await app.attendre('série 2 sur 3');
     expect(app.texte()).not.toContain('stalled');
     expect(app.texte()).toContain('bloqué 3 séances');

@@ -48,7 +48,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
   it('ajoute une série sans rejouer celles déjà enregistrées', async () => {
     await app.clic('+ série · Squat barre');
     await app.attendre('série 2 sur 2');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('Compléter la séance');
     await app.attendreSynchro();
     const state = await serveur.lireJson();
@@ -62,7 +62,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.saisir('input[list="exercices"]', 'Dips');
     await app.clic('✓');
     await app.attendre('Dips');
-    await app.clicBouton('impact');
+    await app.valider();
     await app.clic('terminer');
     await app.attendre('you win');
     await app.attendreSynchro();
@@ -125,7 +125,7 @@ describe('revenir sur la dernière série d’une reprise, puis la clôturer', (
     await app.attendre('série 1 sur 1');
     await app.attendreSynchro();
     expect(currentSession(await serveur.lireJson(), 'u-1')!.entries).toStrictEqual([]);
-    await app.clicBouton('impact');
+    await app.valider();
     await app.attendre('Compléter la séance');
     expect(app.texte()).toContain('1 séries réalisées');
   });

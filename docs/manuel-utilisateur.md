@@ -131,7 +131,7 @@ On y lit :
 
 <p>
   <img src="manuel/05-intro.png" width="260" alt="L'intro du combat : le combattant face à la séance A, Round 1, FIGHT!">
-  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, muscles, round 1 et ses trois voyants, compteurs de charge et de répétitions, bouton IMPACT">
+  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, muscles, round 1 et ses trois voyants, compteurs de charge et de répétitions, jauge IMPACT du RIR">
 </p>
 
 De haut en bas :
@@ -141,16 +141,17 @@ De haut en bas :
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
 | Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chaque exercice sous son muscle principal. En jaune celui qui est en cours, coche **verte** un muscle validé dans cette séance, coche **grise** un muscle déjà travaillé plus tôt dans la semaine |
-| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis le RIR visé, votre record et la touche `conseil` |
+| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis votre record et la touche `conseil` |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
-| Bouton principal | **IMPACT** : valide la série |
+| Jauge de puissance | **IMPACT** : cinq segments, de `4+` à `0` répétitions en réserve ; en toucher un valide la série avec ce RIR. Le crochet `cible` marque le RIR visé |
 
 ### Valider une série
 
 1. Réglez la charge et les répétitions réellement faites avec `−` et `+`. Un appui long accélère ;
    toucher le chiffre permet de le taper directement.
-2. Touchez **IMPACT**. La série est enregistrée, les barres de vie descendent, et l'arène passe à
-   la série suivante avec les mêmes valeurs.
+2. Touchez, dans la jauge **IMPACT**, le nombre de répétitions qui vous restaient en réserve (voir
+   ci-dessous). La série est enregistrée, les barres de vie descendent, et l'arène passe à la
+   série suivante avec les mêmes valeurs.
 
 Chaque série est un **round** : `ROUND 2` est suivi d'un voyant par série prévue — jaune pour
 une série passée, blanc et battant pour celle en cours, creux pour celles qui restent. Dans la
@@ -171,15 +172,21 @@ ligne : plus il est long, plus il est écrit petit.
 - `historique ↗` ouvre la courbe et les séances précédentes de l'exercice, par-dessus l'arène ;
   `← retour` vous ramène exactement où vous en étiez.
 
-### Le RIR, sur la dernière série
+### Le RIR, à chaque série
 
-**[02]** À la dernière série de chaque exercice, l'arène demande le **RIR** (*reps in reserve*) :
-combien de répétitions vous auriez encore pu faire. Touchez `0` à `4` avant de valider ; un mot
-résume votre choix (`solide`, `facile`…). C'est ce RIR qui décide de la charge de la prochaine fois.
+**[02]** Le bas de l'arène est une **jauge de puissance** : chaque série se valide en disant son
+**RIR** (*reps in reserve*), combien de répétitions vous auriez encore pu faire. De gauche à
+droite, `4+` (léger), `3` (facile), `2` (solide), `1` (limite) et `0` (échec) : plus il en restait
+peu, plus la jauge est pleine et rouge. Un seul appui valide la série. Le crochet `cible` couvre
+le RIR que vise le programme. Une série d'échauffement se dit `4+` : trop loin de l'échec, elle
+ne compte pas dans le volume de la semaine. C'est le RIR de la série de travail qui décide de la
+charge de la prochaine fois.
+
+Un exercice chronométré, ou une série à 0 répétition (l'abandon), se valide d'un grand bouton.
 
 <p>
-  <img src="manuel/10-rir.png" width="260" alt="Le choix du RIR sur la dernière série : 2 sélectionné, mention solide">
-  <img src="manuel/15-finish-him.png" width="260" alt="La toute dernière série de la séance : le bouton devient FINISH HIM">
+  <img src="manuel/10-rir.png" width="260" alt="La jauge de puissance : cinq segments de 4+ à 0, le crochet cible sur le 2">
+  <img src="manuel/15-finish-him.png" width="260" alt="La toute dernière série de la séance : la jauge devient FINISH HIM">
 </p>
 
 Sur la toute dernière série de la séance, **IMPACT** devient **FINISH HIM**.
@@ -341,15 +348,16 @@ exercices au fur et à mesure.
 
 <p>
   <img src="manuel/28-seance-libre.png" width="260" alt="La séance libre vide : ajoutez votre premier exercice, coches grises sur les muscles déjà travaillés cette semaine">
-  <img src="manuel/29-libre-exercice.png" width="260" alt="Une série de soulevé de terre roumain en séance libre, bouton VALIDER LA SÉRIE">
+  <img src="manuel/29-libre-exercice.png" width="260" alt="Une série de soulevé de terre roumain en séance libre, jauge VALIDER LA SÉRIE">
 </p>
 
 - Tapez un nom d'exercice (du catalogue ou nouveau) puis Entrée ou `✓`.
 - La première série reprend la dernière série connue de cet exercice (sinon 0 kg et 8
   répétitions) ; les suivantes reprennent les valeurs de la précédente.
-- **valider la série** enregistre ; il n'y a ni nombre de séries prévu ni proposition de charge.
-- Le **RIR est facultatif**. Le saisir signale que l'exercice est fini : l'arène vous demande alors
-  le suivant.
+- La jauge **valider la série** enregistre avec son RIR, comme en séance programmée, mais sans
+  crochet `cible` ; il n'y a ni nombre de séries prévu ni proposition de charge.
+- L'exercice continue tant que vous validez : pour passer au suivant, **Ajouter un exercice** ou
+  la **carte**.
 - **Ajouter un exercice** poursuit la séance ; la **carte** ou la liste des exercices déjà joués
   permettent d'y revenir (la numérotation des séries continue). Ressaisir le même nom le reprend
   aussi, sans doublon.
@@ -518,7 +526,7 @@ Supprimer un autre joueur que soi ne change pas le profil retenu par le téléph
 | **RIR** | *Reps in reserve* : les répétitions qui restaient en réserve à la fin de la série |
 | **Fourchette** | le nombre de répétitions visé, par exemple 8–12 |
 | **Série de travail** | la série la plus lourde, après l'échauffement ; c'est elle qui monte |
-| **IMPACT** / **FINISH HIM** | valider une série / la toute dernière série de la séance |
+| **IMPACT** / **FINISH HIM** | la jauge qui valide une série / la toute dernière série de la séance |
 | **POWER UP** | la charge proposée monte aujourd'hui |
 | **STALLED** / `bloqué` | trois séances à la même charge sans gagner une répétition |
 | **Décharger** | baisser la charge de 2,5 kg pour la séance en cours |
