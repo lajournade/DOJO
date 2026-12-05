@@ -98,7 +98,8 @@ describe('le serveur HTTP', () => {
       expect(state.exercises).toContainEqual({
         id: 'squat-barre',
         name: 'Squat barre',
-        family: 'quads',
+        muscle: 'quadriceps',
+        secondary: ['ischios-fessiers'],
       });
     });
 
@@ -114,15 +115,16 @@ describe('le serveur HTTP', () => {
         expect.arrayContaining([
           expect.objectContaining({
             id: 'curl-biceps-a-la-poulie-basse',
-            family: 'arm-shoulder-isolation',
+            muscle: 'biceps',
           }),
           expect.objectContaining({
             id: 'souleve-de-terre-jambes-tendues',
-            family: 'posterior-chain',
+            muscle: 'ischios-fessiers',
+            secondary: ['dos'],
           }),
           expect.objectContaining({
             id: 'cable-triceps-pushdown',
-            family: 'arm-shoulder-isolation',
+            muscle: 'triceps',
           }),
         ]),
       );

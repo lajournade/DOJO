@@ -182,12 +182,12 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
     expect(s.exercises).toStrictEqual([{ id: 'dips', name: 'Dips lestés' }]);
   });
 
-  it('exercise.upsert classe un exercice connu et conserve sa famille pendant les mises a jour', () => {
+  it('exercise.upsert classe un exercice connu et conserve ses muscles pendant les mises a jour', () => {
     const s = etat({ exercises: [] });
     const exercise = { id: 'gainage', name: 'Gainage' };
     applyOp(s, op('exercise.upsert', { exercise }));
-    expect(s.exercises[0]).toStrictEqual({ ...exercise, family: 'core' });
-    expect(exercise).not.toHaveProperty('family');
+    expect(s.exercises[0]).toStrictEqual({ ...exercise, muscle: 'abdos' });
+    expect(exercise).not.toHaveProperty('muscle');
 
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, name: 'Planche' } }));
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, tracking: 'duration' } }));
@@ -195,7 +195,7 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
       id: exercise.id,
       name: 'Planche',
       tracking: 'duration',
-      family: 'core',
+      muscle: 'abdos',
     });
   });
 

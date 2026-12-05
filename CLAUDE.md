@@ -97,7 +97,8 @@ d'opération retiré garde son handler tant qu'une file d'appareil peut encore l
   dernier journal du jour, migration des anciens `liveSessions`. `shared/plan.mjs` : supersets et
   curseur (`supersetRange`, `groupCursor`, `resumeCursor`), utilisés par l'arène **et** par
   `session.resume`. `shared/entries.mjs` : lecture d'une série (`isDone`, `isAbandoned`,
-  `secondsOf`…). `shared/exercise-families.mjs` : familles d'exercices.
+  `secondsOf`…). `shared/muscles.mjs` : les muscles et ce que chaque exercice
+  y engage (principal, secondaires). `shared/programs.mjs` : la famille de programme qui s'efface.
 - Client : `src/store/state.ts` → `dispatch(type, payload)` (typé par `OpPayloads`) applique l'op
   localement sur une copie (nouvelle racine pour React), l'empile dans la file `localStorage`
   (`src/store/queue.ts`, repli mémoire si le stockage refuse d'écrire) et déclenche l'envoi.

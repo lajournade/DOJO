@@ -12,7 +12,7 @@ import {
   recentLogs,
   tonnage,
   typicalMinutes,
-  weekFamilies,
+  weekMuscles,
 } from '../../../src/store/selectors';
 import { daysAgoIso, formatDate, sinceLabel, todayIso, weekStart } from '../../../src/format';
 import type { Exercise } from '../../../src/types';
@@ -170,14 +170,14 @@ describe('les dates', () => {
   });
 });
 
-describe(weekFamilies, () => {
+describe(weekMuscles, () => {
   const exercises: Exercise[] = [
-    { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
-    { id: 'traction', name: 'Traction', family: 'vertical-pull' },
-    { id: 'developpe-couche', name: 'Développé couché', family: 'horizontal-push' },
-    { id: 'rowing-barre', name: 'Rowing barre', family: 'horizontal-pull' },
-    { id: 'dips', name: 'Dips', family: 'vertical-push' },
-    { id: 'gainage', name: 'Gainage', family: 'core' },
+    { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
+    { id: 'traction', name: 'Traction', muscle: 'dos' },
+    { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs' },
+    { id: 'rowing-barre', name: 'Rowing barre', muscle: 'biceps' },
+    { id: 'dips', name: 'Dips', muscle: 'triceps' },
+    { id: 'gainage', name: 'Gainage', muscle: 'abdos' },
     { id: 'curl-libre', name: 'Curl libre' },
   ];
   // La seance en cours : vendredi 18 septembre, a 8 h.
@@ -189,7 +189,7 @@ describe(weekFamilies, () => {
       journal({ date: '2026-09-13', series: [serie('squat-barre', 1, 60, 8)] }),
       // Lundi : dans la semaine.
       journal({ date: '2026-09-14', series: [serie('traction', 1, 0, 6)] }),
-      // Un abandon ne compte pas comme une famille travaillee.
+      // Un abandon ne compte pas comme un muscle travaille.
       journal({ date: '2026-09-16', series: [serie('dips', 1, 20, 0)] }),
       // Le meme jour, plus tot : compte ; plus tard : pas encore « deja fait ».
       journal({
@@ -209,15 +209,12 @@ describe(weekFamilies, () => {
       journal({ date: '2026-09-15', user: 'u-2', series: [serie('gainage', 1, null, 45)] }),
     ];
 
-    expect([...weekFamilies(semaine, exercises, live)]).toStrictEqual([
-      'vertical-pull',
-      'horizontal-push',
-    ]);
+    expect([...weekMuscles(semaine, exercises, live)]).toStrictEqual(['dos', 'pecs']);
   });
 
   it('ignore la seance elle-meme, deja montree par la barre', () => {
     const self = { ...live, entries: [serie('squat-barre', 1, 60, 8)], endedAt: '2026-09-18' };
-    expect(weekFamilies([self], exercises, live).size).toBe(0);
+    expect(weekMuscles([self], exercises, live).size).toBe(0);
   });
 });
 

@@ -2,7 +2,7 @@
 import { isDone } from '../../shared/entries.mjs';
 import { compareLogs } from '../../shared/journal.mjs';
 import { weekStart } from '../format';
-import type { Exercise, ExerciseFamily, SessionLog, SetEntry, UserView } from '../types';
+import type { Exercise, Muscle, SessionLog, SetEntry, UserView } from '../types';
 
 /** Le programme en cours du joueur : la bibliotheque est commune, le choix ne l'est pas. */
 export const activeProgram = (s: UserView) =>
@@ -18,29 +18,36 @@ export const tonnage = (entries: SetEntry[]) =>
 /** Les series reellement jouees : ni abandons, ni lignes vides. */
 export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => isDone(entry));
 
-/** La famille de chaque exercice du catalogue, par identifiant (absente s'il n'en a pas). */
-export const familyIndex = (exercises: Exercise[]) =>
-  new Map(exercises.map(({ id, family }) => [id, family]));
+/** Le muscle principal de chaque exercice du catalogue, par identifiant (absent s'il n'en a pas). */
+export const muscleIndex = (exercises: Exercise[]) =>
+  new Map(exercises.map(({ id, muscle }) => [id, muscle]));
 
 /**
- * Les familles deja travaillees par le joueur dans la semaine de la seance : au moins une
- * serie jouee d'un exercice de la famille, dans un journal du lundi jusqu'a la seance,
- * avant elle. La seance elle-meme n'y entre pas : la barre des familles la montre deja.
+ * Les journaux du joueur dans la semaine de la seance, avant elle : du lundi jusqu'a la
+ * seance, celle-ci exclue. La barre des muscles et le volume de la semaine partent des memes.
  */
-export function weekFamilies(
+export const weekLogsBefore = (logs: SessionLog[], live: SessionLog) => {
+  const monday = weekStart(live.date);
+  return logs.filter(
+    (log) => log.userId === live.userId && log.date >= monday && compareLogs(log, live) < 0,
+  );
+};
+
+/**
+ * Les muscles deja travailles par le joueur dans la semaine de la seance : au moins une
+ * serie jouee d'un exercice dont c'est le muscle principal, avant la seance. La seance
+ * elle-meme n'y entre pas : la barre des muscles la montre deja.
+ */
+export function weekMuscles(
   logs: SessionLog[],
   exercises: Exercise[],
   live: SessionLog,
-): ReadonlySet<ExerciseFamily> {
-  const familyOf = familyIndex(exercises);
-  const monday = weekStart(live.date);
+): ReadonlySet<Muscle> {
+  const muscleOf = muscleIndex(exercises);
   return new Set(
-    logs
-      .filter(
-        (log) => log.userId === live.userId && log.date >= monday && compareLogs(log, live) < 0,
-      )
+    weekLogsBefore(logs, live)
       .flatMap((log) => doneEntries(log.entries))
-      .flatMap((entry) => familyOf.get(entry.exerciseId) ?? []),
+      .flatMap((entry) => muscleOf.get(entry.exerciseId) ?? []),
   );
 }
 

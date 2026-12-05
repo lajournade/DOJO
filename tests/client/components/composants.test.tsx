@@ -10,7 +10,7 @@ import { HealthBar, RoundClock } from '../../../src/components/HealthBar';
 import { RoundMeter } from '../../../src/components/RoundMeter';
 import { comboLabel } from '../../../src/fx/combo';
 import { useElapsed } from '../../../src/fx/elapsed';
-import { FamilyProgress } from '../../../src/components/FamilyProgress';
+import { MuscleProgress } from '../../../src/components/MuscleProgress';
 import { etape, item, seanceEnCours, serie } from '../../support/fabrique';
 
 /**
@@ -29,7 +29,7 @@ const pointer = (type: string) =>
 const bouton = (label: string) =>
   racine.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
 
-describe('les composants à horloge et la progression par famille', () => {
+describe('les composants à horloge et la progression par muscle', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     racine = document.createElement('div');
@@ -43,7 +43,7 @@ describe('les composants à horloge et la progression par famille', () => {
     vi.useRealTimers();
   });
 
-  it('affiche une famille active et validée, avec un segment par occurrence', async () => {
+  it('affiche un muscle actif et validé, avec un segment par occurrence', async () => {
     const plan = [
       ...Array.from({ length: 5 }, () => etape(item('squat-barre', { sets: 1 }))),
       etape(item('traction', { sets: 1 })),
@@ -58,84 +58,84 @@ describe('les composants à horloge et la progression par famille', () => {
       cursor: { planIndex: 2, setIndex: 1 },
     });
     await rendre(
-      <FamilyProgress
+      <MuscleProgress
         live={live}
         exercises={[
-          { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
-          { id: 'traction', name: 'Traction', family: 'vertical-pull' },
+          { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
+          { id: 'traction', name: 'Traction', muscle: 'dos' },
           { id: 'curl-libre', name: 'Curl libre' },
         ]}
         week={new Set()}
       />,
     );
 
-    const quads = racine.querySelector('[data-family="quads"]');
+    const quads = racine.querySelector('[data-muscle="quadriceps"]');
     expect(quads?.getAttribute('aria-label')).toBe(
-      'Quads, 1 sur 5 exercices validés, famille active',
+      'Quadriceps, 1 sur 5 exercices validés, muscle actif',
     );
     expect(quads?.getAttribute('aria-current')).toBe('true');
-    expect(quads?.querySelector('.family-progress-check')).not.toBeNull();
+    expect(quads?.querySelector('.muscle-progress-check')).not.toBeNull();
     expect(
       Array.from(
         quads!.querySelectorAll<HTMLElement>('[data-status]'),
         (segment) => segment.dataset.status,
       ),
     ).toStrictEqual(['done', 'pending', 'active', 'pending', 'pending']);
-    expect(racine.querySelectorAll('[data-family]')).toHaveLength(8);
-    expect(racine.querySelectorAll('[data-family="core"] [data-status]')).toHaveLength(0);
-    expect(racine.querySelectorAll('[data-family="vertical-pull"] [data-status]')).toHaveLength(1);
+    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(8);
+    expect(racine.querySelectorAll('[data-muscle="abdos"] [data-status]')).toHaveLength(0);
+    expect(racine.querySelectorAll('[data-muscle="dos"] [data-status]')).toHaveLength(1);
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(6);
   });
 
-  it('affiche toutes les familles en séance libre, même sans exercice', async () => {
+  it('affiche tous les muscles en séance libre, même sans exercice', async () => {
     await rendre(
-      <FamilyProgress
+      <MuscleProgress
         live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }}
         exercises={[]}
         week={new Set()}
       />,
     );
 
-    expect(racine.querySelectorAll('[data-family]')).toHaveLength(8);
+    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(8);
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(0);
-    expect(racine.querySelector('[data-family="core"]')?.getAttribute('aria-label')).toBe(
-      'Core, 0 sur 0 exercices validés',
+    expect(racine.querySelector('[data-muscle="abdos"]')?.getAttribute('aria-label')).toBe(
+      'Abdominaux, 0 sur 0 exercices validés',
     );
   });
 
-  it('marque en gris les familles deja travaillees dans la semaine, en jaune celle en cours', async () => {
+  it('marque en gris les muscles deja travailles dans la semaine, en jaune celui en cours', async () => {
     const plan = [etape(item('squat-barre', { sets: 1 })), etape(item('traction', { sets: 1 }))];
     await rendre(
-      <FamilyProgress
+      <MuscleProgress
         live={seanceEnCours({ plan })}
         exercises={[
-          { id: 'squat-barre', name: 'Squat barre', family: 'quads' },
-          { id: 'traction', name: 'Traction', family: 'vertical-pull' },
-          { id: 'rowing-barre', name: 'Rowing barre', family: 'horizontal-pull' },
+          { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
+          { id: 'traction', name: 'Traction', muscle: 'dos' },
+          { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs' },
         ]}
-        week={new Set(['quads', 'horizontal-pull'])}
+        week={new Set(['quadriceps', 'pecs'])}
       />,
     );
 
-    // Travaillee plus tot, sans exercice aujourd'hui : la pastille grise, la tuile neutre.
-    const rowing = racine.querySelector<HTMLElement>('[data-family="horizontal-pull"]');
-    expect(rowing?.dataset.weekDone).toBe('true');
-    expect(rowing?.dataset.done).toBeUndefined();
-    expect(rowing?.querySelector('.family-progress-check')).not.toBeNull();
-    expect(rowing?.getAttribute('aria-label')).toBe(
-      'Horizontal Pull, 0 sur 0 exercices validés, déjà travaillée cette semaine',
+    // Travaille plus tot, sans exercice aujourd'hui : la pastille grise, la tuile neutre.
+    const pecs = racine.querySelector<HTMLElement>('[data-muscle="pecs"]');
+    expect(pecs?.dataset.weekDone).toBe('true');
+    expect(pecs?.dataset.done).toBeUndefined();
+    expect(pecs?.querySelector('.muscle-progress-check')).not.toBeNull();
+    expect(pecs?.getAttribute('aria-label')).toBe(
+      'Pectoraux, 0 sur 0 exercices validés, déjà travaillé cette semaine',
     );
-    // Travaillee plus tot et en cours : la pastille prend le jaune de la famille active.
-    const quads = racine.querySelector('[data-family="quads"]');
+    // Travaille plus tot et en cours : la pastille prend le jaune du muscle actif.
+    const quads = racine.querySelector('[data-muscle="quadriceps"]');
     expect(quads?.getAttribute('aria-current')).toBe('true');
-    expect(quads?.querySelector('.family-progress-check')).not.toBeNull();
+    expect(quads?.querySelector('.muscle-progress-check')).not.toBeNull();
     expect(quads?.getAttribute('aria-label')).toBe(
-      'Quads, 0 sur 1 exercices validés, déjà travaillée cette semaine, famille active',
+      'Quadriceps, 0 sur 1 exercices validés, déjà travaillé cette semaine, muscle actif',
     );
     // Ni cette semaine ni dans la seance : pas de pastille.
-    const traction = racine.querySelector<HTMLElement>('[data-family="vertical-pull"]');
+    const traction = racine.querySelector<HTMLElement>('[data-muscle="dos"]');
     expect(traction?.dataset.weekDone).toBeUndefined();
-    expect(traction?.querySelector('.family-progress-check')).toBeNull();
+    expect(traction?.querySelector('.muscle-progress-check')).toBeNull();
     expect(racine.querySelectorAll('[data-week-done]')).toHaveLength(2);
   });
 

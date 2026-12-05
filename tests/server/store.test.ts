@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createStore } from '../../server/store.mjs';
-import { EXERCISE_FAMILIES } from '../../shared/exercise-families.mjs';
+import { MUSCLES } from '../../shared/muscles.mjs';
 
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 const jour = () => new Date().toISOString().slice(0, 10);
@@ -40,7 +40,7 @@ describe('le fichier d’état', () => {
       expect('liveSession' in state).toBe(false);
       expect(state.exercises).toHaveLength(20);
       for (const exercise of state.exercises) {
-        expect(Object.keys(EXERCISE_FAMILIES)).toContain(exercise.family);
+        expect(Object.keys(MUSCLES)).toContain(exercise.muscle);
       }
       expect(await lire()).toStrictEqual(state);
       expect(messages[0]).toMatch(/etat initialise depuis .*seed\.json/u);
@@ -84,7 +84,7 @@ describe('le fichier d’état', () => {
       expect(await lire()).toStrictEqual(state);
     });
 
-    it('classe un catalogue existant, retire la famille des programmes, une seule fois', async () => {
+    it('classe un catalogue existant, retire les familles, une seule fois', async () => {
       await cp(new URL('sport-v2.json', FIXTURES), fichier);
       // La migration retire `liveSessions` (la cle disparait, elle ne vaut pas `undefined`).
       const { liveSessions, ...avant } = await lire();
@@ -93,7 +93,14 @@ describe('le fichier d’état', () => {
       const state = await createStore({ file: fichier, log: () => {} }).load();
       expect(state).toStrictEqual({
         ...avant,
-        exercises: [{ id: 'squat-barre', name: 'Squat barre', family: 'quads' }],
+        exercises: [
+          {
+            id: 'squat-barre',
+            name: 'Squat barre',
+            muscle: 'quadriceps',
+            secondary: ['ischios-fessiers'],
+          },
+        ],
         programs: [{ id: 'prog-p1', code: 'P1', name: 'Programme', sessions: [] }],
       });
       expect(await lire()).toStrictEqual(state);
@@ -103,6 +110,28 @@ describe('le fichier d’état', () => {
       expect(await createStore({ file: fichier, log: () => {} }).load()).toStrictEqual(state);
       expect(await readFile(fichier, 'utf8')).toBe(apres);
       expect(existsSync(join(dossier, 'backups', 'sport-before-unified-journal.json'))).toBe(true);
+    });
+
+    it('remplace les familles de mouvements par les muscles, puis ne reecrit plus', async () => {
+      await cp(new URL('sport-familles.json', FIXTURES), fichier);
+      const state = await createStore({ file: fichier, log: () => {} }).load();
+      expect(state.exercises).toStrictEqual([
+        {
+          id: 'squat-barre',
+          name: 'Squat barre',
+          muscle: 'quadriceps',
+          secondary: ['ischios-fessiers'],
+        },
+        { id: 'rowing-barre', name: 'Rowing barre', muscle: 'dos' },
+        { id: 'curl-libre', name: 'Curl libre' },
+        { id: 'inconnu', name: 'Inconnu' },
+      ]);
+      expect(await lire()).toStrictEqual(state);
+
+      const apres = `${await readFile(fichier, 'utf8')}\n`;
+      await writeFile(fichier, apres);
+      await createStore({ file: fichier, log: () => {} }).load();
+      expect(await readFile(fichier, 'utf8')).toBe(apres);
     });
 
     it("n'archive pas deux fois le meme jour", async () => {

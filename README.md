@@ -252,7 +252,7 @@ Les tests tournent sous Node ; ceux qui rendent l'interface le disent en tête d
 
 - **la logique, sous Node** — `tests/shared/` (les dix-huit opérations, l'idempotence, le refus
   d'une salve, le parcours du plan, la migration du journal), `tests/client/store/` (montée en
-  charge, sélecteurs, familles, curseur de séance, statistiques, file et synchronisation : 422,
+  charge, sélecteurs, muscles, curseur de séance, statistiques, file et synchronisation : 422,
   course entre lecture et envoi, stockage plein), `tests/server/` (persistance transactionnelle,
   migrations, sauvegardes, routes et CSV) ;
 - **le vrai processus serveur** — `tests/server/index.test.ts` lance `node server/index.mjs` comme
@@ -282,7 +282,8 @@ server/     serveur HTTP sans dépendance, en .mjs typé par JSDoc :
 shared/     ce que client et serveur exécutent à l'identique :
               ops.mjs (les opérations), journal.mjs (ordre des séances, séance en cours,
               migration), plan.mjs (supersets et curseur), entries.mjs (lecture d'une série),
-              exercise-families.mjs (familles de mouvements)
+              muscles.mjs (les muscles et ce que chaque exercice y engage),
+              programs.mjs (la famille de programme qui s'efface)
 public/     icône, manifeste, et les deux polices bitmap embarquées
 src/        application React
   screens/     Players (le choix du profil), Roster (sélection de la séance), Arena (la
@@ -376,13 +377,25 @@ avec le catalogue ou un nouveau nom, puis validez les séries une par une. La pr
 saisie reprend la dernière série connue du joueur (sinon 0 kg et 8 répétitions), puis
 chaque série reprend les valeurs de la précédente. Aucune progression automatique ni
 nombre de séries prévu ; le RIR est facultatif à chaque validation. Comme en séance
-programmée, la barre des familles d’exercices affiche toujours les huit familles, même
-celles qui n’ont encore aucun exercice.
+programmée, la barre des muscles affiche toujours les huit muscles, même ceux qui n’ont
+encore aucun exercice.
 
-Dans toutes les séances, la pastille validée d’une famille dit où elle en est : **verte**
-si un exercice de la famille a été validé dans la séance, **grise** si le joueur l’a déjà
-travaillée plus tôt dans la semaine (du lundi jusqu’à cette séance, abandons exclus), et
-**jaune** quand un exercice de la famille est en cours.
+### Les muscles
+
+Chaque exercice du catalogue engage un **muscle principal** et, souvent, des **muscles
+secondaires** (`shared/muscles.mjs`) : le développé couché travaille les pectoraux, et en partie
+les triceps et les épaules. Le dojo suit huit muscles — pectoraux, dos, épaules, biceps,
+triceps, quadriceps, ischios et fessiers, abdominaux. Un exercice que la table ne connaît pas
+(créé à la volée depuis l'arène) n'a pas de muscle : il n'apparaît pas dans la barre.
+
+Dans l'arène, la barre range chaque exercice de la séance sous son muscle principal, et la
+pastille validée d’un muscle dit où il en est : **verte** si un de ses exercices a été validé
+dans la séance, **grise** si le joueur l’a déjà travaillé plus tôt dans la semaine (du lundi
+jusqu’à cette séance, abandons exclus), et **jaune** quand un de ses exercices est en cours.
+
+Les fichiers d'avant portaient des familles de mouvements (poussée horizontale, tirage
+vertical…) : au chargement, chaque exercice reçoit ses muscles de la table, à défaut ceux que
+disait sa famille, et la famille disparaît.
 
 **Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.

@@ -1,7 +1,8 @@
 /** Modele partage avec le serveur (shared/ops.mjs applique les memes transformations). */
-import type { EXERCISE_FAMILIES } from '../shared/exercise-families.mjs';
+import type { MUSCLES } from '../shared/muscles.mjs';
 
-export type ExerciseFamily = keyof typeof EXERCISE_FAMILIES;
+/** Les huit muscles que suit le dojo (`shared/muscles.mjs`). */
+export type Muscle = keyof typeof MUSCLES;
 
 /** Ce que mesure un exercice : des repetitions, ou une duree en secondes (gainage…). */
 export type Tracking = 'reps' | 'duration';
@@ -9,7 +10,10 @@ export type Tracking = 'reps' | 'duration';
 export interface Exercise {
   id: string;
   name: string;
-  family?: ExerciseFamily;
+  /** Le muscle principal : une serie y compte pour une. Absent : l'exercice ne compte nulle part. */
+  muscle?: Muscle;
+  /** Les muscles secondaires : une serie y compte pour une demie. */
+  secondary?: Muscle[];
   /** Absent dans les anciens catalogues : repetitions. */
   tracking?: Tracking;
 }

@@ -5,19 +5,19 @@
 import { useState } from 'react';
 import { KeyButton } from '../../components/Buttons';
 import { ExerciseInput } from '../../components/ExerciseInput';
-import { FamilyProgress } from '../../components/FamilyProgress';
+import { MuscleProgress } from '../../components/MuscleProgress';
 import { confirmAction } from '../../fx/confirm';
 import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
 import { useExerciseNames } from '../../store/useExerciseNames';
-import type { Exercise, ExerciseFamily, LiveSession } from '../../types';
+import type { Exercise, LiveSession, Muscle } from '../../types';
 import { CLOSE_RESUME } from './messages';
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
-  week: ReadonlySet<ExerciseFamily>;
+  week: ReadonlySet<Muscle>;
   onEnd: () => void;
 }
 
@@ -30,7 +30,7 @@ export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
       <KeyButton size="sm" onClick={() => navigate('/history')}>
         ← historique
       </KeyButton>
-      <FamilyProgress live={live} exercises={exercises} week={week} />
+      <MuscleProgress live={live} exercises={exercises} week={week} />
       <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
       <p className="my-3 text-p2 text-ash">
         {live.programCode} · {doneEntries(live.entries).length} séries réalisées

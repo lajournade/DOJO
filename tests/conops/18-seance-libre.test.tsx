@@ -159,16 +159,16 @@ describe('ConOps 18 — la séance libre', () => {
 
     it('enchaîne les séries d’un exercice chronométré en séance libre', async () => {
       await boot(true);
-      const families = () => [...app.racine.querySelectorAll<HTMLElement>('[data-family]')];
-      const worked = () => families().filter((family) => family.querySelector('[data-status]'));
-      const core = () => app.racine.querySelector('[data-family="core"]');
-      // Toutes les familles sont affichees des le depart, meme sans exercice.
-      expect(families()).toHaveLength(8);
+      const muscles = () => [...app.racine.querySelectorAll<HTMLElement>('[data-muscle]')];
+      const worked = () => muscles().filter((muscle) => muscle.querySelector('[data-status]'));
+      const abdos = () => app.racine.querySelector('[data-muscle="abdos"]');
+      // Tous les muscles sont affiches des le depart, meme sans exercice.
+      expect(muscles()).toHaveLength(8);
       expect(worked()).toHaveLength(0);
       await add('Gainage', true, true);
-      expect(families()).toHaveLength(8);
+      expect(muscles()).toHaveLength(8);
       expect(worked()).toHaveLength(1);
-      expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
+      expect(abdos()?.querySelector('[data-status="active"]')).not.toBeNull();
       await app.clic('valider la série');
       await app.attendre('série 2');
       expect(app.texte()).toContain('Gainage');
@@ -178,22 +178,25 @@ describe('ConOps 18 — la séance libre', () => {
       expect(live.cursor).toStrictEqual({ planIndex: 0, setIndex: 2 });
       expect(live.entries[0]).toMatchObject({ exerciseName: 'Gainage', weight: null, rir: null });
       expect(live.entries[0].seconds).toBeGreaterThan(0);
-      expect(core()?.querySelector('[data-status="done"]')).not.toBeNull();
+      expect(abdos()?.querySelector('[data-status="done"]')).not.toBeNull();
       await app.clic('annuler la dernière');
-      expect(core()?.querySelector('[data-status="active"]')).not.toBeNull();
+      expect(abdos()?.querySelector('[data-status="active"]')).not.toBeNull();
       await app.appuyer('augmenter');
       await app.clic('valider la série');
       await add('Squat barre');
-      expect(worked().map((family) => family.dataset.family)).toStrictEqual(['quads', 'core']);
+      expect(worked().map((muscle) => muscle.dataset.muscle)).toStrictEqual([
+        'quadriceps',
+        'abdos',
+      ]);
       await app.clicBouton('2');
       await app.clic('valider la série');
       await app.attendre('Choisissez ou ajoutez un exercice pour continuer.');
-      expect(families()).toHaveLength(8);
+      expect(muscles()).toHaveLength(8);
       expect(worked()).toHaveLength(2);
-      expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
+      expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
     });
 
-    it('grise les familles déjà travaillées dans la semaine, en jaune celle en cours', async () => {
+    it('grise les muscles déjà travaillés dans la semaine, en jaune celui en cours', async () => {
       serveur = await demarrerServeur(
         etat({
           programs: [],
@@ -213,16 +216,16 @@ describe('ConOps 18 — la séance libre', () => {
       await app.attendre('Séance libre');
       await app.clic('Séance libre');
       await app.attendre('Ajoutez votre premier exercice');
-      const quads = () => app.racine.querySelector<HTMLElement>('[data-family="quads"]')!;
-      const check = () => quads().querySelector('.family-progress-check');
+      const quads = () => app.racine.querySelector<HTMLElement>('[data-muscle="quadriceps"]')!;
+      const check = () => quads().querySelector('.muscle-progress-check');
 
       expect(app.racine.querySelectorAll('[data-week-done]')).toHaveLength(1);
       expect(quads().dataset.weekDone).toBe('true');
       expect(quads().dataset.done).toBeUndefined();
       expect(check()).not.toBeNull();
-      expect(quads().getAttribute('aria-label')).toContain('déjà travaillée cette semaine');
+      expect(quads().getAttribute('aria-label')).toContain('déjà travaillé cette semaine');
 
-      // Le squat en cours : la famille passe au jaune, la pastille reste.
+      // Le squat en cours : le muscle passe au jaune, la pastille reste.
       await add('Squat barre', true);
       expect(quads().getAttribute('aria-current')).toBe('true');
       expect(check()).not.toBeNull();

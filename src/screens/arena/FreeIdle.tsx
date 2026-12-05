@@ -2,18 +2,18 @@
 import { useState } from 'react';
 import { KeyButton } from '../../components/Buttons';
 import { ExerciseInput } from '../../components/ExerciseInput';
-import { FamilyProgress } from '../../components/FamilyProgress';
+import { MuscleProgress } from '../../components/MuscleProgress';
 import { RoundClock } from '../../components/HealthBar';
 import { QuickSwitch } from '../../components/QuickSwitch';
 import { navigate } from '../../router';
 import { appendStep, jumpTo, stepStatus, undoLastSet } from '../../store/session';
 import { useExerciseNames } from '../../store/useExerciseNames';
-import type { Exercise, ExerciseFamily, LiveSession } from '../../types';
+import type { Exercise, LiveSession, Muscle } from '../../types';
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
-  week: ReadonlySet<ExerciseFamily>;
+  week: ReadonlySet<Muscle>;
   frame: number;
   elapsed: number;
   onEnd: () => void;
@@ -31,7 +31,7 @@ export function FreeIdle({ live, exercises, week, frame, elapsed, onEnd }: Props
         <QuickSwitch scale={1} frame={frame} />
         <RoundClock seconds={elapsed} />
       </header>
-      <FamilyProgress live={live} exercises={exercises} week={week} />
+      <MuscleProgress live={live} exercises={exercises} week={week} />
       <h1 className="label-text py-4 text-p3 text-impact">Séance libre</h1>
       <p className="label-text mb-3 text-p2 text-ash">
         {live.plan.length > 0

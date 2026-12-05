@@ -14,7 +14,7 @@
  * @typedef {(state: AppState, payload: Op['payload']) => void} AnyHandler
  */
 import { isAbandoned, isDone } from './entries.mjs';
-import { withExerciseFamily } from './exercise-families.mjs';
+import { withExerciseMuscles } from './muscles.mjs';
 import { compareLogs, currentSession, latestTodayLog } from './journal.mjs';
 import { endCursor, groupCursor, resumeCursor } from './plan.mjs';
 import { withoutGoal } from './programs.mjs';
@@ -170,8 +170,8 @@ const handlers = {
 
   'exercise.upsert': (s, { exercise }) => {
     const i = s.exercises.findIndex((e) => e.id === exercise.id);
-    if (i === -1) s.exercises.push(withExerciseFamily({ name: exercise.id, ...exercise }));
-    else s.exercises[i] = withExerciseFamily({ ...s.exercises[i], ...exercise });
+    if (i === -1) s.exercises.push(withExerciseMuscles({ name: exercise.id, ...exercise }));
+    else s.exercises[i] = withExerciseMuscles({ ...s.exercises[i], ...exercise });
   },
 
   /** Fusion partielle : cree un joueur, le renomme, ou lui change de programme en cours. */

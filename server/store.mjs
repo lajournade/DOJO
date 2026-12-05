@@ -17,7 +17,7 @@ import { readFile, writeFile, rename, mkdir, readdir, unlink, copyFile } from 'n
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { migrateJournal } from '../shared/journal.mjs';
-import { withExerciseFamily } from '../shared/exercise-families.mjs';
+import { withExerciseMuscles } from '../shared/muscles.mjs';
 import { withoutGoal } from '../shared/programs.mjs';
 
 const ROOT = dirname(import.meta.dirname);
@@ -175,7 +175,7 @@ export function createStore({
 
     let classified = false;
     for (const [index, exercise] of current.exercises.entries()) {
-      const classifiedExercise = withExerciseFamily(exercise);
+      const classifiedExercise = withExerciseMuscles(exercise);
       if (classifiedExercise === exercise) continue;
       current.exercises[index] = classifiedExercise;
       classified = true;

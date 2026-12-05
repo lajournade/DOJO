@@ -1,0 +1,13 @@
+{
+  "rev": 7,
+  "appliedOps": ["op-1"],
+  "exercises": [
+    { "id": "squat-barre", "name": "Squat barre", "family": "quads" },
+    { "id": "rowing-barre", "name": "Rowing barre", "family": "horizontal-pull" },
+    { "id": "curl-libre", "name": "Curl libre", "family": "arm-shoulder-isolation" },
+    { "id": "inconnu", "name": "Inconnu" }
+  ],
+  "programs": [],
+  "users": [{ "id": "u-1", "name": "Ludo", "activeProgramId": null, "palette": 0 }],
+  "logs": []
+}

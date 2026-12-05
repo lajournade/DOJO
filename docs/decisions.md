@@ -41,13 +41,13 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 
 ## Interface de séance
 
-- **La barre des familles se souvient de la semaine.** Une famille travaillée plus tôt dans la
+- **La barre des muscles se souvient de la semaine.** Un muscle travaillé plus tôt dans la
   semaine porte la pastille validée en gris ; validée dans la séance, en vert ; en cours, en jaune,
   qui l'emporte sur le vert. La semaine va du lundi à la séance, dans le journal du seul joueur,
   séances antérieures uniquement et abandons exclus : la séance elle-même est déjà montrée par les
   segments. (`5eea524`)
-- **L'arène calcule ces familles une fois** (`useMemo` sur le journal et la séance) et les passe à
-  `FamilyProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
+- **L'arène calcule ces muscles une fois** (`useMemo` sur le journal et la séance) et les passe à
+  `MuscleProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
   React Compiler n'est pas branché sur Vite.
 - **La courbe d'un exercice part toujours de 0.** Partir du minimum faisait d'un passage de 25 à
   30 kg un saut sur toute la hauteur du graphique. Le haut de l'axe garde une marge pour
@@ -84,6 +84,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   8–12 répétitions à RIR 2, et `goal` s'efface des fichiers et des files d'appareil
   (`withoutGoal`). La transposition reste : elle suit un changement de fourchette, quel qu'en soit
   le motif.
+- **Des muscles, plus des schémas de mouvement.** Les huit familles (poussée horizontale, tirage
+  vertical…) ne disaient pas quel muscle reçoit le travail, et c'est par muscle que se compte
+  le volume d'hypertrophie. Chaque exercice a un muscle principal (une série y compte pour une)
+  et des secondaires (une demie). Huit muscles, pour que la barre de l'arène garde ses huit
+  tuiles et ses pictogrammes ; les mollets, absents du catalogue, n'y sont pas. Les champs
+  `muscle` et `secondary` sont plats sur l'exercice, pour que la fusion partielle
+  d'`exercise.upsert` reste simple. Les pictogrammes s'écrivent en clair (`#` et `.`), comme
+  les combattants, plutôt qu'en masques hexadécimaux.
 
 ## Profil
 

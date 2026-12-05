@@ -131,7 +131,7 @@ On y lit :
 
 <p>
   <img src="manuel/05-intro.png" width="260" alt="L'intro du combat : le combattant face à la séance A, Round 1, FIGHT!">
-  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, familles d'exercices, round 1 et ses trois voyants, compteurs de charge et de répétitions, bouton IMPACT">
+  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, muscles, round 1 et ses trois voyants, compteurs de charge et de répétitions, bouton IMPACT">
 </p>
 
 De haut en bas :
@@ -140,7 +140,7 @@ De haut en bas :
 |---|---|
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
-| Familles | les huit familles de mouvements (poussée horizontale et verticale, tirage horizontal et vertical, quadriceps, chaîne postérieure, bras, gainage). En jaune celle qui est en cours, coche **verte** une famille validée dans cette séance, coche **grise** une famille déjà travaillée plus tôt dans la semaine |
+| Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chaque exercice sous son muscle principal. En jaune celui qui est en cours, coche **verte** un muscle validé dans cette séance, coche **grise** un muscle déjà travaillé plus tôt dans la semaine |
 | Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis le RIR visé, votre record et la touche `conseil` |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Bouton principal | **IMPACT** : valide la série |
@@ -340,7 +340,7 @@ journal**. Si vous répondez « Annuler », vous restez dans l'arène.
 exercices au fur et à mesure.
 
 <p>
-  <img src="manuel/28-seance-libre.png" width="260" alt="La séance libre vide : ajoutez votre premier exercice, coches grises sur les familles déjà travaillées cette semaine">
+  <img src="manuel/28-seance-libre.png" width="260" alt="La séance libre vide : ajoutez votre premier exercice, coches grises sur les muscles déjà travaillés cette semaine">
   <img src="manuel/29-libre-exercice.png" width="260" alt="Une série de soulevé de terre roumain en séance libre, bouton VALIDER LA SÉRIE">
 </p>
 
@@ -356,7 +356,7 @@ exercices au fur et à mesure.
 - **terminer** clôt la séance : elle rejoint l'historique et l'export sous le code `LIBRE`. Une
   séance libre terminée sans aucune série ne laisse aucune trace.
 
-La barre des familles est aussi précieuse ici : les coches grises montrent ce que vous avez déjà
+La barre des muscles est aussi précieuse ici : les coches grises montrent ce que vous avez déjà
 travaillé cette semaine, pour équilibrer la séance.
 
 ## 11. S'entraîner à deux

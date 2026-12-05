@@ -24,7 +24,7 @@ describe('remplacer un exercice en cours de seance', () => {
       series: [1, 2, 3, 4].map((i) => serie('presse-a-cuisses', i, 120, 10, i === 4 ? 2 : null)),
     });
     const state = etat({ logs: [presse] });
-    state.exercises.find((e) => e.id === 'presse-a-cuisses')!.family = 'quads';
+    state.exercises.find((e) => e.id === 'presse-a-cuisses')!.muscle = 'quadriceps';
     serveur = await demarrerServeur(state);
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');
@@ -58,8 +58,8 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.saisir('input[list="exercices"]', 'Curl biceps');
     await app.clic('✓');
     await app.attendre('Curl biceps');
-    expect(app.racine.querySelector('[data-family][aria-current]')).toBeNull();
-    expect(app.racine.querySelectorAll('[data-family="quads"] [data-status]')).toHaveLength(0);
+    expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
+    expect(app.racine.querySelectorAll('[data-muscle="quadriceps"] [data-status]')).toHaveLength(0);
     expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('2,5');
     await app.attendreSynchro();
@@ -80,7 +80,7 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.touche('input[list="exercices"]', 'Enter');
     await app.attendre('Presse à cuisses');
     expect(
-      app.racine.querySelector('[data-family="quads"][aria-current] [data-status="active"]'),
+      app.racine.querySelector('[data-muscle="quadriceps"][aria-current] [data-status="active"]'),
     ).not.toBeNull();
     expect(app.texte()).toContain('série 1 sur 4');
     expect(app.texte()).toContain('120');
