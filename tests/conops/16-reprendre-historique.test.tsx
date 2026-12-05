@@ -39,6 +39,8 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
     await app.attendre('Reprendre la séance');
     await app.clic('Reprendre la séance');
     await app.attendre('Compléter la séance');
+    // La barre des muscles est bord a bord, comme dans l'arene.
+    expect(app.racine.querySelector('.muscle-progress')?.closest('.pad-x')).toBeNull();
     await app.attendreSynchro();
     await app.recharger();
     await app.attendre('Compléter la séance');

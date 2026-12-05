@@ -109,7 +109,7 @@ Sans programme en cours, le dojo affiche `aucun programme` et invite à lancer u
 rien, `← retour` ramène au dojo sans avoir commencé de séance.
 
 <p>
-  <img src="manuel/04-briefing.png" width="260" alt="Le briefing de la séance A : 9 séries, 55 minutes, 2 montées ; squat +2,5 kg, développé couché bloqué, rowing +1 rep">
+  <img src="manuel/04-briefing.png" width="260" alt="Le briefing de la séance A : 9 séries, 55 minutes, 2 montées, les jauges de la semaine par muscle ; squat +2,5 kg, développé couché bloqué">
 </p>
 
 On y lit :
@@ -121,7 +121,13 @@ On y lit :
   (`60 à 100 kg`) : vous savez quoi charger sur la barre avant d'y être ;
 - les étiquettes de progression : `+2,5 kg`, `+1 rep`, `bloqué`, `transposé`, `première fois`
   (expliquées au [§ 6](#6-la-progression--montée-blocage-nouveau-cycle)), et `superset A` quand
-  deux exercices s'enchaînent.
+  deux exercices s'enchaînent ;
+- **[22]** en tête de la liste, la **semaine** de chaque muscle : huit jauges (pectoraux, dos,
+  épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), avec la bande de la
+  cible 10–20. Le plein est ce que vous avez déjà fait cette semaine, les hachures ce que cette
+  séance ajoutera ; `8+3` sous une jauge se lit « 8 séries efficaces, 3 de plus aujourd'hui ».
+  Cyan : le muscle se construit encore ; vert : dans la cible ; jaune : au-delà, le surplus ne
+  rapporte plus guère. Le détail du calcul est au [§ 9](#9-terminer-reprendre-abandonner).
 
 **FIGHT** lance la séance.
 
@@ -210,6 +216,7 @@ n'est jamais baissé automatiquement.
 |---|---|
 | RIR au moins égal à la cible **et** haut de la fourchette atteint | **+2,5 kg**, répétitions ramenées en bas de fourchette |
 | RIR au moins égal à la cible, fourchette pas encore remplie | même charge, **une répétition de plus** |
+| RIR 4 ou plus, bas de la fourchette atteint | **+2,5 kg** tout de suite : `trop léger, la série ne compte pas` |
 | RIR sous la cible | à l'identique |
 
 <p>
@@ -228,7 +235,7 @@ Quand la série de travail reste **trois séances** à la même charge sans gagn
 briefing marque l'exercice `bloqué` et l'arène ouvre un bandeau **STALLED** à sa première série.
 
 <p>
-  <img src="manuel/11-stalled.png" width="260" alt="Le bandeau STALLED sur le développé couché : même charge depuis 3 séances, bouton décharger à 67,5 kg">
+  <img src="manuel/11-stalled.png" width="260" alt="Le bandeau STALLED sur le développé couché : même charge depuis 4 séances, bouton décharger à 67,5 kg">
 </p>
 
 **décharger à … kg** baisse de 2,5 kg les séries qui portaient cette charge, pour cette séance
@@ -320,10 +327,17 @@ Pour créer un superset, voir l'éditeur de séance au [§ 14](#14-les-programme
 **[02]** La dernière série validée (ou **terminer**) mène à l'écran **YOU WIN** : tonnage,
 répétitions, durée, les nouveaux records et un **rang** qui compare votre volume à la dernière fois
 sur la même séance (S au-delà de +6 %, A à partir de +1 %, B jusqu'à −4 %, C en dessous).
-`continue` ramène au dojo.
+Dessous, les jauges de la **semaine**, cette séance comprise. `continue` ramène au dojo.
+
+**[22] Les séries efficaces.** Une série compte pour une sur le muscle principal de
+l'exercice, pour une demie sur ses muscles secondaires (le développé couché nourrit aussi
+triceps et épaules). Encore faut-il qu'elle ait été menée près de l'échec : à **RIR 4 ou plus**
+elle ne compte pas — c'est le cas de l'échauffement. Entre 6 et 30 répétitions, elle compte
+pour une ; de 1 à 5 répétitions, pour trois quarts ; au-delà de 30, pour une demie. Visez **10
+à 20 séries efficaces par muscle et par semaine**, du lundi au dimanche.
 
 <p>
-  <img src="manuel/16-resultats.png" width="260" alt="L'écran YOU WIN : tonnage 5 338 kg, 81 répétitions, rang B, nouveau record au squat">
+  <img src="manuel/16-resultats.png" width="260" alt="L'écran YOU WIN : tonnage 5 840 kg, 84 répétitions, rang B, puis les jauges de la semaine, pectoraux dans la cible">
 </p>
 
 ### Reprendre une séance laissée en route [03]
@@ -526,6 +540,7 @@ Supprimer un autre joueur que soi ne change pas le profil retenu par le téléph
 | **RIR** | *Reps in reserve* : les répétitions qui restaient en réserve à la fin de la série |
 | **Fourchette** | le nombre de répétitions visé, par exemple 8–12 |
 | **Série de travail** | la série la plus lourde, après l'échauffement ; c'est elle qui monte |
+| **Série efficace** | une série menée près de l'échec (RIR 3 ou moins), comptée par muscle ; cible 10 à 20 par semaine |
 | **IMPACT** / **FINISH HIM** | la jauge qui valide une série / la toute dernière série de la séance |
 | **POWER UP** | la charge proposée monte aujourd'hui |
 | **STALLED** / `bloqué` | trois séances à la même charge sans gagner une répétition |

@@ -228,12 +228,12 @@ export const historiqueCycle = (avecRir = true): SessionLog[] => [
   }),
 ];
 
-/** Un programme de force ou le squat se joue a 5–6 repetitions (l'exemple du README). */
-export const programmeForce = (): Program =>
+/** Un programme ou le squat se joue a 5–6 repetitions : la transposition du README. */
+export const programmeCourt = (): Program =>
   programme({
     id: 'prog-p2',
     code: 'P2',
-    name: 'Force',
+    name: 'Cinq reps',
     sessions: [
       seance('A', [
         item('squat-barre', { repMin: 5, repMax: 6 }),

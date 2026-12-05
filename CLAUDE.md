@@ -134,7 +134,9 @@ figé : modifier un programme ne réécrit pas l'historique. Relations logiques 
   calculs purs `figures.ts`) et `program/` (bibliothèque, éditeurs, champs).
 - `src/store/session.ts` : cycle de vie de séance, briefing, remplacement/ajout ;
   `progression.ts` : double progression, détection `bloqué`, transposition Epley (le briefing et
-  l'arène lisent le même `advise`) ; `selectors.ts`, `programs.ts`, `statistics.ts`.
+  l'arène lisent le même `advise`) ; `volume.ts` : séries efficaces par muscle et par semaine
+  (jauges `WeekVolume` du briefing et des résultats) ; `selectors.ts`, `programs.ts`,
+  `statistics.ts`.
 - `src/components/Buttons.tsx` : `HeaderButton` (retour, quitter, carte), `MainAction` (le
   grand bouton au pouce), `KeyButton` (touche secondaire) et `PrimaryButton` (touche qui
   engage) — les réutiliser plutôt que recopier leurs classes ; un composant ne reçoit pas de
@@ -158,7 +160,7 @@ Vitest hérite de `vite.config.ts`. Environnement Node par défaut ; les tests d
 - `tests/shared/`, `tests/server/`, `tests/client/store/` : logique, persistance, migrations,
   routes. `tests/server/index.test.ts` lance le vrai `node server/index.mjs` (port, fichier,
   SIGTERM). `tests/client/screens|components|fx/` : écrans et composants isolés.
-- `tests/conops/` : un scénario métier par cas d'usage (01 à 21) ; monte `<App/>` sous jsdom
+- `tests/conops/` : un scénario métier par cas d'usage (01 à 22) ; monte `<App/>` sous jsdom
   contre le **vrai serveur** sur un port libre avec un `sport.json` temporaire. Utilitaires :
   `support/appareil.ts` (gestes : `clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…), `support/serveur.ts` (relit le fichier), `support/fabrique.ts` (états de

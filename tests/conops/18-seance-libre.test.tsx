@@ -54,6 +54,9 @@ describe('ConOps 18 — la séance libre', () => {
       await boot();
       await app.recharger();
       await app.attendre('Ajoutez votre premier exercice');
+      // La barre des muscles est bord a bord, comme dans l'arene : dans la marge, ses
+      // libelles se touchaient.
+      expect(app.racine.querySelector('.muscle-progress')?.closest('.pad-x')).toBeNull();
       await add('Dips', true);
       // La jauge valide aussi en libre, sans crochet : rien n'est prescrit.
       expect(app.racine.querySelector('.rir-gauge')).not.toBeNull();

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import {
+  WEEK_TARGET,
+  plannedVolume,
+  repsWeight,
+  setWeight,
+  volumeOf,
+  weekVolume,
+  zoneOf,
+} from '../../../src/store/volume';
+import type { Exercise } from '../../../src/types';
+import { item, journal, seance, serie } from '../../support/fabrique';
+
+const exercises: Exercise[] = [
+  { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs', secondary: ['triceps'] },
+  { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
+  { id: 'gainage', name: 'Gainage', muscle: 'abdos', tracking: 'duration' },
+  { id: 'curl-libre', name: 'Curl libre' },
+];
+
+describe(repsWeight, () => {
+  it('pese une serie selon sa zone de repetitions', () => {
+    expect([0, 1, 5, 6, 12, 30, 31, 50].map((reps) => repsWeight(reps))).toStrictEqual([
+      0, 0.75, 0.75, 1, 1, 1, 0.5, 0.5,
+    ]);
+  });
+});
+
+describe(setWeight, () => {
+  it("compte une serie pres de l'echec, pas celle qui en est trop loin ni un abandon", () => {
+    expect(setWeight(serie('squat-barre', 1, 100, 8, 2), false, 100)).toBe(1);
+    expect(setWeight(serie('squat-barre', 1, 100, 8, 3), false, 100)).toBe(1);
+    expect(setWeight(serie('squat-barre', 1, 100, 8, 4), false, 100)).toBe(0);
+    expect(setWeight(serie('squat-barre', 1, 100, 0, 2), false, 100)).toBe(0);
+    expect(setWeight(serie('squat-barre', 1, 140, 3, 1), false, 140)).toBe(0.75);
+  });
+
+  it("dans un journal d'avant, sans RIR, ecarte l'echauffement plus leger que la charge de travail", () => {
+    expect(setWeight(serie('squat-barre', 1, 60, 8), false, 100)).toBe(0);
+    expect(setWeight(serie('squat-barre', 3, 100, 8), false, 100)).toBe(1);
+    // Au poids du corps, sans charge : rien ne la distingue d'une serie de travail.
+    expect(setWeight(serie('traction', 1, null, 8), false, 0)).toBe(1);
+  });
+
+  it('compte pour une une serie chronometree jouee', () => {
+    expect(setWeight({ ...serie('gainage', 1, null, null), seconds: 45 }, true, 0)).toBe(1);
+  });
+});
+
+describe(volumeOf, () => {
+  it('credite le muscle principal pour une serie et chaque secondaire pour une demie', () => {
+    const log = journal({
+      date: '2026-09-15',
+      series: [
+        serie('developpe-couche', 1, 40, 10, 4), // Echauffement : rien
+        serie('developpe-couche', 2, 60, 10, 2),
+        serie('developpe-couche', 3, 60, 9, 1),
+        serie('squat-barre', 1, 60, 8), // Ancien journal : plus leger, echauffement
+        serie('squat-barre', 2, 100, 8),
+        serie('curl-libre', 1, null, 12, 1), // Sans muscle connu : nulle part
+        serie('dips', 1, 20, 0), // Un abandon : rien
+        { ...serie('gainage', 1, null, null), seconds: 60 },
+      ],
+    });
+    expect(Object.fromEntries(volumeOf([log], exercises))).toStrictEqual({
+      pecs: 2,
+      triceps: 1,
+      quadriceps: 1,
+      abdos: 1,
+    });
+  });
+});
+
+describe(weekVolume, () => {
+  it('ne compte que les seances terminees du joueur, du lundi a la date', () => {
+    const pecs = (date: string, user = 'u-1') =>
+      journal({ date, user, series: [serie('developpe-couche', 1, 60, 10, 2)] });
+    const ouverte = { ...pecs('2026-09-17'), endedAt: null };
+    const logs = [
+      pecs('2026-09-13'), // Dimanche d'avant
+      pecs('2026-09-14'),
+      pecs('2026-09-16', 'u-2'),
+      ouverte,
+      pecs('2026-09-18'),
+      pecs('2026-09-19'), // Apres la date
+    ];
+    expect(weekVolume(logs, exercises, 'u-1', '2026-09-18').get('pecs')).toBe(2);
+  });
+});
+
+describe(plannedVolume, () => {
+  it('compte les series prevues au poids de leur fourchette, la cible de RIR tenue', () => {
+    const session = seance('A', [
+      item('developpe-couche', { sets: 4, repMin: 8, repMax: 12 }),
+      item('squat-barre', { sets: 4, repMin: 3, repMax: 5 }),
+      item('gainage', { sets: 2, repMin: null, repMax: null }),
+      item('curl-libre', { sets: 3 }),
+    ]);
+    expect(Object.fromEntries(plannedVolume(session, exercises))).toStrictEqual({
+      pecs: 4,
+      triceps: 2,
+      quadriceps: 3,
+      abdos: 2,
+    });
+    // Sans fourchette, une serie prevue compte pour une.
+    const ouverte = seance('C', [item('squat-barre', { sets: 2, repMin: null, repMax: null })]);
+    expect(plannedVolume(ouverte, exercises).get('quadriceps')).toBe(2);
+    const leger = seance('B', [item('squat-barre', { sets: 3, targetRirMin: 4 })]);
+    expect(plannedVolume(leger, exercises).size).toBe(0);
+  });
+});
+
+describe(zoneOf, () => {
+  it('construction sous la cible, cible de 10 a 20 inclus, au-dela ensuite', () => {
+    expect(WEEK_TARGET).toStrictEqual({ min: 10, max: 20 });
+    expect([0, 9.5, 10, 20, 20.5].map((sets) => zoneOf(sets))).toStrictEqual([
+      'build',
+      'build',
+      'target',
+      'target',
+      'beyond',
+    ]);
+  });
+});

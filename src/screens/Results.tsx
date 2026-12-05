@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { KeyButton, MainAction } from '../components/Buttons';
 import { Sprite } from '../components/Sprite';
+import { WeekVolume } from '../components/WeekVolume';
 import { useFrame } from '../fx/frame';
 import { kg } from '../format';
 import { sfx } from '../fx/audio';
@@ -11,6 +12,7 @@ import { navigate } from '../router';
 import { abandonedCount } from '../../shared/entries.mjs';
 import { doneEntries, recentLogs, tonnage } from '../store/selectors';
 import { useStore } from '../store/state';
+import { weekVolume } from '../store/volume';
 import type { SessionLog, UserView } from '../types';
 
 /**
@@ -101,6 +103,11 @@ export function Results() {
   const { state, loaded } = useStore();
   const log = useMemo(() => recentLogs(state)[0] ?? null, [state]);
   const breath = useFrame(2, 2.5);
+  // La semaine du joueur, cette seance comprise : ce qu'elle a apporte a chaque muscle.
+  const week = useMemo(
+    () => (log ? weekVolume(state.logs, state.exercises, log.userId, log.date) : null),
+    [state.logs, state.exercises, log],
+  );
 
   useEffect(() => {
     if (loaded && !log) navigate('/', { replace: true });
@@ -190,6 +197,17 @@ export function Results() {
             </div>
           </motion.div>
         </div>
+
+        {week && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.45 }}
+            className="bevel-sm bg-ink-2 p-3"
+          >
+            <WeekVolume volume={week} />
+          </motion.div>
+        )}
 
         {beaten.length > 0 && (
           <motion.div

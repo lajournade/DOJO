@@ -21,7 +21,7 @@ import {
   item,
   journal,
   programme,
-  programmeForce,
+  programmeCourt,
   seance,
   seanceEnCours,
   serie,
@@ -93,10 +93,10 @@ describe('previewSession — le briefing', () => {
   });
 
   it('compte les transpositions', () => {
-    const force = programmeForce();
+    const court = programmeCourt();
     const p = previewSession(
-      vue(etat({ programs: [programme(), force], logs: historiqueCycle() })),
-      force.sessions[0],
+      vue(etat({ programs: [programme(), court], logs: historiqueCycle() })),
+      court.sessions[0],
     );
     expect(p.shifts).toBe(1);
     expect(p.steps[0]).toMatchObject({ first: 62.5, work: 107.5, trend: 'shift', gain: '+7,5 kg' });

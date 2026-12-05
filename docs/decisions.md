@@ -84,6 +84,13 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   `BigStepper`) : le compteur s'intitule `répétitions (8–12)`, là où le pouce règle la valeur.
   En séance libre, sur un exercice chronométré ou sans fourchette, il reste `répétitions` ou
   `durée`.
+- **La barre des muscles est toujours bord à bord.** Elle porte sa propre marge (zone sûre
+  comprise) ; posée dans le `pad-x` de la séance libre et de « compléter la séance », elle
+  perdait 2 × 16 px et les huit libellés se touchaient (`DELTSBICEPSTRICEP`).
+- **Les jauges de la semaine défilent avec la liste du briefing.** Fixes sous les plaques, elles
+  ne laissaient qu'un exercice et demi visible dans la zone utile de Safari (664 px sur un
+  iPhone 12 Pro) ; en tête de la liste, elles se lisent en arrivant et cèdent la place au
+  défilement.
 
 ## Conseils et volume
 
@@ -101,6 +108,20 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   `muscle` et `secondary` sont plats sur l'exercice, pour que la fusion partielle
   d'`exercise.upsert` reste simple. Les pictogrammes s'écrivent en clair (`#` et `.`), comme
   les combattants, plutôt qu'en masques hexadécimaux.
+- **Le volume se compte en séries efficaces, pas en tonnage ni en densité.** Le tonnage
+  avantage les charges lourdes et les exercices polyarticulaires, alors que l'hypertrophie est à
+  peu près la même entre 6 et 30 répétitions près de l'échec. Les poids (0,75 / 1 / 0,5, 0 à
+  RIR 4 et plus) sont une heuristique assumée. Pas de densité (séries par minute) : il aurait
+  fallu horodater chaque série, pour un indicateur qui ne dit rien du stimulus.
+- **Les jauges de la semaine ne sont jamais rouges.** Cyan sous 10, vert de 10 à 20, jaune
+  au-delà : un muscle peu travaillé est un choix de programme, pas une faute, et le rouge est
+  réservé à l'action et à l'alerte dans le dojo.
+- **Le rang de fin de séance reste au tonnage.** Il compare la séance à la précédente du même
+  programme, ce que les séries efficaces font mal (deux séances identiques font le même compte) ;
+  le volume de la semaine a ses propres jauges, sous le bilan.
+- **Une série de travail à RIR 4 et plus fait monter la charge tout de suite**, dès le bas de
+  la fourchette : elle ne compte pas dans le volume, la répéter ne sert à rien. Comme les autres
+  conseils, c'est une proposition au bandeau, jamais écrite au journal.
 
 ## Profil
 

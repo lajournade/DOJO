@@ -22,16 +22,18 @@ export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => is
 export const muscleIndex = (exercises: Exercise[]) =>
   new Map(exercises.map(({ id, muscle }) => [id, muscle]));
 
+/** Les journaux du joueur dans la semaine d'une date : du lundi jusqu'a ce jour, inclus. */
+export const weekLogs = (logs: SessionLog[], userId: string, date: string) => {
+  const monday = weekStart(date);
+  return logs.filter((log) => log.userId === userId && log.date >= monday && log.date <= date);
+};
+
 /**
  * Les journaux du joueur dans la semaine de la seance, avant elle : du lundi jusqu'a la
- * seance, celle-ci exclue. La barre des muscles et le volume de la semaine partent des memes.
+ * seance, celle-ci exclue — elle est deja montree par la barre des muscles.
  */
-export const weekLogsBefore = (logs: SessionLog[], live: SessionLog) => {
-  const monday = weekStart(live.date);
-  return logs.filter(
-    (log) => log.userId === live.userId && log.date >= monday && compareLogs(log, live) < 0,
-  );
-};
+const weekLogsBefore = (logs: SessionLog[], live: SessionLog) =>
+  weekLogs(logs, live.userId, live.date).filter((log) => compareLogs(log, live) < 0);
 
 /**
  * Les muscles deja travailles par le joueur dans la semaine de la seance : au moins une

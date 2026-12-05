@@ -1,0 +1,73 @@
+.week-volume-tiles {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(3px, 1.2vw, 8px);
+  margin: 6px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.week-volume-tile {
+  --zone: var(--color-cyan);
+  display: grid;
+  grid-template-rows: 20px 48px 12px;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--color-ash);
+}
+
+.week-volume-tile[data-zone='target'] {
+  --zone: var(--color-jade);
+}
+
+.week-volume-tile[data-zone='beyond'] {
+  --zone: var(--color-impact);
+}
+
+.week-volume-icon {
+  color: var(--zone);
+}
+
+/* La jauge : la plage cible en fond, l'acquis plein, la part prevue en hachures. */
+.week-volume-gauge {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--color-line);
+  background: var(--color-dim);
+}
+
+.week-volume-band {
+  position: absolute;
+  inset-inline: 0;
+  border-block: 1px dashed var(--color-lit);
+  background: color-mix(in srgb, var(--color-jade) 12%, transparent);
+}
+
+.week-volume-done,
+.week-volume-coming {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--zone);
+}
+
+.week-volume-coming {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--zone) 0 2px,
+    color-mix(in srgb, var(--zone) 30%, transparent) 2px 4px
+  );
+}
+
+.week-volume-figure {
+  display: flex;
+  gap: 1px;
+  font-size: clamp(7px, 2.2vw, 10px);
+  white-space: nowrap;
+  color: var(--color-bone);
+}
+
+.week-volume-plus {
+  color: var(--zone);
+}

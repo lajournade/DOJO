@@ -5,8 +5,10 @@
  * indefiniment.
  *
  * Double progression : on remplit d'abord la fourchette de repetitions, puis on
- * monte la charge et on repart en bas de fourchette. Jamais de baisse
- * automatique : sous la cible, on maintient, et decharger reste un geste manuel.
+ * monte la charge et on repart en bas de fourchette. Une serie de travail trop loin
+ * de l'echec (RIR 4 et plus) ne compte pas : elle monte la charge sans attendre le
+ * haut de la fourchette. Jamais de baisse automatique : sous la cible, on maintient,
+ * et decharger reste un geste manuel.
  *
  * Un cas echappe a cette mecanique : le changement de fourchette (un nouveau
  * programme, ou une fourchette corrigee dans l'editeur). Il ne se joue pas d'une
@@ -161,30 +163,44 @@ export function advise(view: UserView, step: PlanStep, setIndex: number): Advice
   // le cas courant, et une seance difficile n'a pas besoin d'etre commentee.
   if (step.targetRirMin !== null && ref.rir < step.targetRirMin) return plain;
 
+  return climb(step, { rir: ref.rir, reps: ref.reps }, previous.weight) ?? plain;
+}
+
+/**
+ * La double progression, une fois la serie de travail retenue a la reserve demandee : la
+ * charge monte si la fourchette est remplie — ou si la serie etait trop legere pour compter —,
+ * sinon une repetition de plus. `null` sans fourchette : rien a remplir, on reconduit.
+ */
+function climb(step: PlanStep, ref: { rir: number; reps: number }, weight: number): Advice | null {
+  const { repMin } = step;
+  const repMax = step.repMax ?? repMin;
+  if (repMin === null || repMax === null) return null;
+
   // Cible de RIR absente : la progression se joue alors aux seules repetitions.
   const rirText =
     step.targetRirMin === null ? '' : `rir ${ref.rir} ≥ cible ${step.targetRirMin} · `;
+  const up = (reason: string): Advice => ({
+    weight: weight + STEP_KG,
+    reps: repMin,
+    trend: 'up',
+    reason,
+    from: weight,
+  });
 
-  const { repMin } = step;
-  const repMax = step.repMax ?? repMin;
-  if (repMin === null || repMax === null) return plain;
+  if (ref.reps >= repMax) return up(`${rirText}${ref.reps} reps atteintes`);
 
-  if (ref.reps >= repMax) {
-    return {
-      weight: previous.weight + STEP_KG,
-      reps: repMin,
-      trend: 'up',
-      reason: `${rirText}${ref.reps} reps atteintes`,
-      from: previous.weight,
-    };
+  // Trop loin de l'echec, la serie ne compte pas pour l'hypertrophie (`store/volume.ts`) :
+  // remplir la fourchette a cette charge ne servirait a rien, on monte tout de suite.
+  if (ref.rir >= LIGHT_RIR && ref.reps >= repMin) {
+    return up(`rir ${LIGHT_RIR}+ · trop léger, la série ne compte pas`);
   }
 
   return {
-    weight: previous.weight,
+    weight,
     reps: Math.min(ref.reps + 1, repMax),
     trend: 'reps',
     reason: `${rirText}encore une rep avant la charge`,
-    from: previous.weight,
+    from: weight,
   };
 }
 

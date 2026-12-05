@@ -399,6 +399,36 @@ Les fichiers d'avant portaient des familles de mouvements (poussée horizontale,
 vertical…) : au chargement, chaque exercice reçoit ses muscles de la table, à défaut ceux que
 disait sa famille, et la famille disparaît.
 
+### Volume de la semaine
+
+L'hypertrophie est la seule référence du dojo, et son indicateur est le nombre de **séries
+efficaces** reçues par chaque muscle dans la semaine (`src/store/volume.ts`), face à une cible
+de **10 à 20**. Une série compte pour une sur le muscle principal de l'exercice et pour une
+demie sur chacun de ses secondaires, pondérée selon ce qu'elle a été :
+
+| Série | Poids |
+|---|---|
+| non jouée, ou abandon (0 répétition) | 0 |
+| RIR 4 ou plus : trop loin de l'échec (l'échauffement) | 0 |
+| 1 à 5 répétitions | 0,75 |
+| 6 à 30 répétitions | 1 |
+| plus de 30 répétitions | 0,5 |
+| chronométrée | 1 |
+
+C'est une heuristique tirée de la tendance des études — entre 6 et 30 répétitions près de
+l'échec, l'hypertrophie est à peu près la même —, pas un coefficient scientifique. Les journaux
+d'avant ne portent le RIR que sur la dernière série : une série sans RIR compte comme près de
+l'échec, sauf si elle est plus légère que la série la plus lourde de l'exercice dans la séance
+(c'était l'échauffement).
+
+La semaine va du lundi jusqu'au jour, séances terminées du seul joueur. Le **briefing** montre
+huit jauges, une par muscle : l'acquis de la semaine en plein, et en hachures ce que la séance
+ajoutera si elle est jouée comme prévue (les séries de chaque exercice au poids du bas de sa
+fourchette, la cible de RIR supposée tenue ; une cible de RIR 4 ou plus n'ajoute rien). Les
+**résultats** montrent la semaine, séance comprise. Une jauge est cyan en construction (sous
+10), verte dans la cible, jaune au-delà de 20 — jamais rouge : moins de séries est un choix,
+pas un retard. Le rang de fin de séance reste au tonnage.
+
 **Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.
 Seul **terminer** clôt la séance : elle rejoint l’historique et le CSV sous `LIBRE`,
@@ -477,8 +507,13 @@ il a été pratiqué et applique une double progression, en trois cas :
 |---|---|
 | RIR au moins égal à la cible, et haut de fourchette de reps atteint | **+ 2,5 kg**, reps ramenées en bas de fourchette |
 | RIR au moins égal à la cible, fourchette pas encore remplie | même charge, **une répétition de plus** |
+| RIR au moins égal à la cible, **RIR 4 ou plus**, bas de fourchette atteint | **+ 2,5 kg** tout de suite : trop léger, la série ne compte pas |
 | RIR sous la cible | à l'identique |
 | jouée **hors de la fourchette prescrite** | charge **transposée** par le 1RM estimé |
+
+La troisième ligne suit le volume de la semaine (ci-dessous) : une série de travail menée à
+4 répétitions ou plus de l'échec n'apporte rien à l'hypertrophie, remplir la fourchette à cette
+charge ne servirait à rien.
 
 Jamais de baisse automatique — mais plus jamais en silence non plus. Quand la série de
 travail passe **trois séances** à la même charge sans gagner une répétition, le dojo le

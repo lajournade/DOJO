@@ -1,5 +1,5 @@
 /** Secousse d'ecran, dosee sur la puissance du coup (0 a 1). */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 export function useShake() {
@@ -11,6 +11,10 @@ export function useShake() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState((s) => ({ ...s, intensity: 0 })), 440);
   }, []);
+
+  // Demonte pendant la secousse (fin de seance, changement d'ecran) : le retour au calme
+  // ne doit pas viser un composant disparu.
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const props = {
     className: state.intensity ? 'shaking' : undefined,

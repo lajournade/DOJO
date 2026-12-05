@@ -4,23 +4,25 @@
  * L'Arena ne montre qu'un exercice a la fois — la seance se decouvrait donc serie
  * apres serie. Ici, tout est pose d'un coup : l'ordre des exercices, la charge que
  * le dojo proposera pour chacun, les montees du jour, la duree. On sait quoi
- * charger sur la barre avant de commencer.
+ * charger sur la barre avant de commencer, et ou en est la semaine de chaque muscle.
  *
  * L'ecran ne fait que lire (`previewSession`) : ouvrir le briefing ne demarre
  * aucune seance, seul le bouton `fight` engage le combat.
  */
 import { useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { decimal, kg } from '../format';
+import { decimal, kg, todayIso } from '../format';
 import { sfx } from '../fx/audio';
 import { costume, fighter } from '../fx/sprites';
 import { previewSession, repRange, rirTarget } from '../store/session';
 import type { StepPreview } from '../store/session';
 import { useStore } from '../store/state';
+import { plannedVolume, weekVolume } from '../store/volume';
 import type { ProgramSession } from '../types';
 import { MainAction } from './Buttons';
 import { useFrame } from '../fx/frame';
 import { Sprite } from './Sprite';
+import { WeekVolume } from './WeekVolume';
 
 interface Props {
   session: ProgramSession;
@@ -32,6 +34,15 @@ export function PreFight({ session, onFight, onBack }: Props) {
   const { state } = useStore();
   const { sprite, bust } = fighter(state.user.palette);
   const preview = useMemo(() => previewSession(state, session), [state, session]);
+  // La semaine jusqu'ici, et ce que cette seance y ajoutera si elle est jouee comme prevue.
+  const week = useMemo(
+    () => weekVolume(state.logs, state.exercises, state.user.id, todayIso()),
+    [state.logs, state.exercises, state.user.id],
+  );
+  const planned = useMemo(
+    () => plannedVolume(session, state.exercises),
+    [session, state.exercises],
+  );
   const breath = useFrame(2, 2.5);
 
   // Le briefing *est* le moment VS : c'est ici que le gong tombe, et `FightIntro`
@@ -107,8 +118,12 @@ export function PreFight({ session, onFight, onBack }: Props) {
         )}
       </div>
 
-      {/* ---- la carte du combat : seule cette zone defile ---- */}
+      {/* ---- la carte du combat : seule cette zone defile, la semaine en tete ---- */}
+      {/* Fixe, la semaine ecrasait la liste dans la zone visible de Safari (664 px). */}
       <main className="pad-x min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-2">
+        <div className="pb-2">
+          <WeekVolume volume={week} planned={planned} />
+        </div>
         <div className="grid gap-1.5">
           {preview.steps.map((step, i) => (
             <Line key={step.step.id} preview={step} rank={i + 1} delay={i * 0.05} />

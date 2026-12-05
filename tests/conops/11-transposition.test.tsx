@@ -4,22 +4,22 @@ import { demarrerServeur } from '../support/serveur';
 import type { ServeurDeTest } from '../support/serveur';
 import { demarrerAppareil } from '../support/appareil';
 import type { Appareil } from '../support/appareil';
-import { etat, historiqueCycle, joueur, programme, programmeForce } from '../support/fabrique';
+import { etat, historiqueCycle, joueur, programme, programmeCourt } from '../support/fabrique';
 
 /**
  * ConOps 11 — le passage d'un cycle a l'autre. 100 kg × 8 a RIR 2 valent un 1RM
  * de 133 kg, donc 107,5 kg pour 5 repetitions a RIR 2 (l'exemple du README, dont
- * la fourchette de force commence a 5). La rampe garde sa forme, et sans RIR rien
+ * la nouvelle fourchette commence a 5). La rampe garde sa forme, et sans RIR rien
  * ne se transpose.
  */
-describe('la transposition entre cycles', () => {
+describe('la transposition entre fourchettes', () => {
   let serveur: ServeurDeTest;
   let app: Appareil;
 
   beforeAll(async () => {
     serveur = await demarrerServeur(
       etat({
-        programs: [programme(), programmeForce()],
+        programs: [programme(), programmeCourt()],
         users: [joueur({ activeProgramId: 'prog-p2' })],
         logs: [
           ...historiqueCycle(),
@@ -37,7 +37,7 @@ describe('la transposition entre cycles', () => {
   });
 
   it('le briefing compte les exercices transposes et annonce la rampe transposee', async () => {
-    expect(app.texte()).toContain('Force');
+    expect(app.texte()).toContain('Cinq reps');
     await app.clic('A');
     await app.attendre('fight');
     expect(app.texte()).toContain('1transposé');

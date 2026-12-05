@@ -26,59 +26,64 @@ export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const names = useExerciseNames(exercises);
   return (
-    <div className="min-h-dvh bg-ink pad-top pad-x pad-bottom">
-      <KeyButton size="sm" onClick={() => navigate('/history')}>
-        ← historique
-      </KeyButton>
+    <div className="min-h-dvh bg-ink pad-top pad-bottom">
+      <div className="pad-x pb-3">
+        <KeyButton size="sm" onClick={() => navigate('/history')}>
+          ← historique
+        </KeyButton>
+      </div>
+      {/* La barre est bord a bord, comme dans l'arene : dans la marge, ses libelles se touchent. */}
       <MuscleProgress live={live} exercises={exercises} week={week} />
-      <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
-      <p className="my-3 text-p2 text-ash">
-        {live.programCode} · {doneEntries(live.entries).length} séries réalisées
-      </p>
-      <div className="grid gap-2">
-        {live.entries.length > 0 && (
-          <KeyButton size="sm" onClick={() => undoLastSet(live)}>
-            annuler la dernière
+      <div className="pad-x">
+        <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
+        <p className="my-3 text-p2 text-ash">
+          {live.programCode} · {doneEntries(live.entries).length} séries réalisées
+        </p>
+        <div className="grid gap-2">
+          {live.entries.length > 0 && (
+            <KeyButton size="sm" onClick={() => undoLastSet(live)}>
+              annuler la dernière
+            </KeyButton>
+          )}
+          {live.plan.map(
+            (item, i) =>
+              stepStatus(live, i) !== 'abandoned' && (
+                <KeyButton key={item.id} size="sm" onClick={() => extendStep(live, i)}>
+                  + série · {item.exerciseName}
+                </KeyButton>
+              ),
+          )}
+          {draft === null ? (
+            <KeyButton size="sm" onClick={() => setDraft('')}>
+              + exercice
+            </KeyButton>
+          ) : (
+            <ExerciseInput
+              value={draft}
+              names={names}
+              onChange={setDraft}
+              onCancel={() => setDraft(null)}
+              onSubmit={() => {
+                appendStep(live, draft);
+                setDraft(null);
+              }}
+            />
+          )}
+          <KeyButton size="sm" onClick={onEnd}>
+            terminer
           </KeyButton>
-        )}
-        {live.plan.map(
-          (item, i) =>
-            stepStatus(live, i) !== 'abandoned' && (
-              <KeyButton key={item.id} size="sm" onClick={() => extendStep(live, i)}>
-                + série · {item.exerciseName}
-              </KeyButton>
-            ),
-        )}
-        {draft === null ? (
-          <KeyButton size="sm" onClick={() => setDraft('')}>
-            + exercice
-          </KeyButton>
-        ) : (
-          <ExerciseInput
-            value={draft}
-            names={names}
-            onChange={setDraft}
-            onCancel={() => setDraft(null)}
-            onSubmit={() => {
-              appendStep(live, draft);
-              setDraft(null);
+          <KeyButton
+            size="sm"
+            onClick={() => {
+              if (confirmAction(CLOSE_RESUME)) {
+                abortSession();
+                navigate('/history', { replace: true });
+              }
             }}
-          />
-        )}
-        <KeyButton size="sm" onClick={onEnd}>
-          terminer
-        </KeyButton>
-        <KeyButton
-          size="sm"
-          onClick={() => {
-            if (confirmAction(CLOSE_RESUME)) {
-              abortSession();
-              navigate('/history', { replace: true });
-            }
-          }}
-        >
-          clôturer la reprise
-        </KeyButton>
+          >
+            clôturer la reprise
+          </KeyButton>
+        </div>
       </div>
     </div>
   );

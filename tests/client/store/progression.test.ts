@@ -45,6 +45,21 @@ describe('advise — la double progression', () => {
     expect(advise(presque, dev, 1)).toMatchObject({ reps: 12, trend: 'reps' });
   });
 
+  it('monte tout de suite quand la serie de travail etait trop legere (RIR 4 et plus)', () => {
+    const leger = avec([
+      journal({ date: '2026-09-11', series: [serie('squat-barre', 1, 100, 9, 4)] }),
+    ]);
+    const a = advise(leger, squat, 1);
+    expect(a).toMatchObject({ weight: 102.5, reps: 8, trend: 'up', from: 100 });
+    expect(a?.reason).toBe('rir 4+ · trop léger, la série ne compte pas');
+    // Sous le bas de la fourchette (et trop loin de l'echec pour transposer), pas de montee.
+    const dix = etape(item('squat-barre', { repMin: 10, repMax: 12 }));
+    const court = avec([
+      journal({ date: '2026-09-11', series: [serie('squat-barre', 1, 100, 9, 4)] }),
+    ]);
+    expect(advise(court, dix, 1)).toMatchObject({ weight: 100, reps: 10, trend: 'reps' });
+  });
+
   it('maintient sans commentaire quand le RIR est sous la cible', () => {
     const s = avec([
       journal({ date: '2026-09-11', series: [serie('squat-barre', 1, 100, 12, 1)] }),
@@ -87,36 +102,36 @@ describe('advise — la double progression', () => {
   });
 });
 
-describe('advise — la transposition entre cycles', () => {
-  const force = etape(item('squat-barre', { repMin: 5, repMax: 6 }));
+describe('advise — la transposition entre fourchettes', () => {
+  const courte = etape(item('squat-barre', { repMin: 5, repMax: 6 }));
 
   it("reporte 100 kg × 8 a RIR 2 sur 107,5 kg pour 5 repetitions (l'exemple du README)", () => {
-    const a = advise(avec(historiqueCycle()), force, 3);
+    const a = advise(avec(historiqueCycle()), courte, 3);
     expect(a).toMatchObject({ weight: 107.5, reps: 5, trend: 'shift', from: 100 });
     expect(a?.reason).toBe('8 reps → 5 · 1rm est. 133 kg');
   });
 
   it("applique le meme rapport a la rampe d'echauffement, arrondi en dessous", () => {
     const s = avec(historiqueCycle());
-    expect(advise(s, force, 1)).toMatchObject({ weight: 62.5, trend: 'shift', from: 60 });
-    expect(advise(s, force, 2)).toMatchObject({ weight: 85, trend: 'shift', from: 80 });
+    expect(advise(s, courte, 1)).toMatchObject({ weight: 62.5, trend: 'shift', from: 60 });
+    expect(advise(s, courte, 2)).toMatchObject({ weight: 85, trend: 'shift', from: 80 });
   });
 
-  it("peut descendre, en passant de la force a l'endurance", () => {
-    const endurance = etape(item('squat-barre', { repMin: 15, repMax: 20, targetRirMin: 3 }));
-    const a = advise(avec(historiqueCycle()), endurance, 3)!;
+  it('peut descendre, vers une fourchette plus longue', () => {
+    const longue = etape(item('squat-barre', { repMin: 15, repMax: 20, targetRirMin: 3 }));
+    const a = advise(avec(historiqueCycle()), longue, 3)!;
     expect(a.trend).toBe('shift');
     expect(a.weight).toBeLessThan(100);
     expect(gainLabel(a)).toMatch(/^−[\d,]+ kg$/u);
   });
 
   it("ne transpose ni sans RIR, ni au-dela de douze repetitions a l'echec, ni sans fourchette", () => {
-    expect(advise(avec(historiqueCycle(false)), force, 3)?.trend).toBe('hold');
+    expect(advise(avec(historiqueCycle(false)), courte, 3)?.trend).toBe('hold');
     // 12 reps a RIR 4 : seize a l'echec, Epley extrapole — la double progression reprend la main.
     const long = avec([
       journal({ date: '2026-09-11', series: [serie('squat-barre', 1, 100, 12, 4)] }),
     ]);
-    expect(advise(long, force, 1)?.trend).toBe('up');
+    expect(advise(long, courte, 1)?.trend).toBe('up');
     const sans = etape(item('squat-barre', { repMin: null, repMax: null }));
     expect(advise(avec(historiqueCycle()), sans, 3)?.trend).toBe('hold');
   });
@@ -132,7 +147,7 @@ describe('advise — la transposition entre cycles', () => {
       journal({ date: '2026-09-11', series: [serie('squat-barre', 1, 0, 8, 2)] }),
     ]);
     // Au poids du corps (charge nulle), rien a transposer : la double progression parle.
-    expect(advise(zero, force, 1)).toMatchObject({ weight: 2.5, trend: 'up' });
+    expect(advise(zero, courte, 1)).toMatchObject({ weight: 2.5, trend: 'up' });
   });
 });
 
@@ -217,8 +232,8 @@ describe('les cas limites de la montee en charge', () => {
   });
 
   it('transpose sans cible de RIR comme si la reserve visee etait nulle', () => {
-    const force = etape(item('squat-barre', { repMin: 3, repMax: 5, targetRirMin: null }));
-    const a = advise(avec(historiqueCycle()), force, 3)!;
+    const courte = etape(item('squat-barre', { repMin: 3, repMax: 5, targetRirMin: null }));
+    const a = advise(avec(historiqueCycle()), courte, 3)!;
     expect(a.trend).toBe('shift');
     // 100 kg × 8 a RIR 2 : 1RM estime 133,3 kg ; a 3 repetitions sans reserve, 121,2 kg,
     // arrondi au cran du compteur en dessous.
@@ -227,10 +242,10 @@ describe('les cas limites de la montee en charge', () => {
 
   it('ne transpose pas vers une charge nulle : la double progression reprend la main', () => {
     const logs = [journal({ date: '2026-09-01', series: [serie('squat-barre', 1, 1, 8, 2)] })];
-    const force = etape(item('squat-barre', { repMin: 3, repMax: 5 }));
+    const courte = etape(item('squat-barre', { repMin: 3, repMax: 5 }));
     // 1 kg × 8 transpose a 3–5 repetitions tomberait a 0 : pas de transposition. Huit
     // repetitions depassent le haut de la fourchette : la charge monte d'un cran.
-    expect(advise(avec(logs), force, 1)).toMatchObject({ trend: 'up', weight: 3.5, reps: 3 });
+    expect(advise(avec(logs), courte, 1)).toMatchObject({ trend: 'up', weight: 3.5, reps: 3 });
   });
 
   it('un palier sans repetitions notees reste un palier', () => {
