@@ -70,8 +70,7 @@ describe("changer d'avis devant une confirmation", () => {
   });
 
   it('garde une séance du programme et le programme lui-même', async () => {
-    await app.clic('programme');
-    await app.attendre('créer un programme');
+    await app.ouvrirProgrammes();
     refuserLaProchaine();
     await app.appuyerLong('P1');
     expect(app.texte()).toContain('Programme test');
@@ -91,6 +90,7 @@ describe("changer d'avis devant une confirmation", () => {
   it('garde un joueur, et supprimer un autre que soi ne change pas de profil', async () => {
     await app.clicContenant('← ');
     await app.clic('← programmes');
+    await app.clic('← profil');
     await app.clic('← dojo');
     await app.clic('changer');
     await app.attendre('select player');

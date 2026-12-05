@@ -62,18 +62,20 @@ Le son est coupé au premier lancement ; l'icône de haut-parleur du dojo le ral
 ### Votre profil [21]
 
 Depuis le dojo, touchez le bandeau à votre nom (`profil`). C'est le **seul endroit** où se
-choisissent le thème et le programme en cours.
+choisissent le thème et le programme en cours, et le seul chemin vers la bibliothèque de
+programmes.
 
 <p>
-  <img src="manuel/31-profil.png" width="260" alt="Le profil de Ludo : nom, thème bleu choisi, programme Full body en cours, taille 178 cm, poids 76,5 kg, date de naissance et âge">
+  <img src="manuel/31-profil.png" width="260" alt="Le profil de Ludo : nom, thème bleu choisi, section programmes avec Full body et le bouton changer, taille 178 cm, poids 76,5 kg, date de naissance et âge">
 </p>
 
 - **Nom** : tapez le nouveau nom, il est enregistré au fil de la frappe. Un nom vide n'est pas
   accepté (`un nom est requis`) : l'ancien reste en place tant que le champ est vide.
 - **Thème** : `bleu` ou `rose` change les couleurs de l'application pour vous seul. Le choix vous
   suit d'un téléphone à l'autre.
-- **Programme en cours** : touchez un programme de la bibliothèque pour le suivre ; il passe en jaune,
-  marqué `en cours`, et le dojo affiche ses séances. Les autres joueurs gardent le leur.
+- **Programmes** : votre programme en cours, seul, avec à sa droite `changer`, qui ouvre la
+  bibliothèque ([§ 14](#14-les-programmes)). Choisir un programme là-bas vous ramène ici ; le dojo
+  affiche alors ses séances. Les autres joueurs gardent le leur.
 - **Mensurations** : taille (cm), poids (kg, virgule acceptée) et date de naissance, dont l'âge se
   déduit à côté. Une valeur hors de portée (taille hors de 100 à 250 cm, poids hors de 20 à 300 kg,
   date à venir) est signalée en jaune et n'est pas enregistrée ; vider un champ efface le
@@ -95,10 +97,10 @@ Le dojo affiche votre **programme en cours** et ses séances.
 - **Séance libre** démarre une séance sans programme (voir [§ 10](#10-la-séance-libre)).
 - Le bandeau à votre nom ouvre votre **profil** ; la touche `changer`, à côté, ramène au
   *select player*.
-- En bas : **historique**, **statistiques** et **programme**.
+- En bas : **historique** et **statistiques**. Les programmes s'ouvrent depuis votre profil.
 
 Sans programme en cours, le dojo affiche `aucun programme` et invite à lancer une séance libre ou
-à en créer un depuis l'écran **Programme** **[08]**.
+à en choisir un depuis votre profil **[08]**.
 
 ## 4. Le briefing
 
@@ -440,18 +442,19 @@ période : par défaut les trente derniers jours.
 
 ## 14. Les programmes
 
-**[08]** **programme**, depuis le dojo, ouvre la **bibliothèque**, rangée par famille : **force**
+**[08]** `changer`, dans la section **programmes** de votre profil, ouvre la **bibliothèque**
+(`← profil` y ramène), rangée par famille : **force**
 (3 à 5 reps, RIR 2), **hypertrophie** (8 à 12 reps, RIR 2) et **endurance** (15 à 20 reps, RIR 3).
 
 <p>
-  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5, P1 Full body en cours, boutons de création par famille">
+  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5 avec choisir ce programme, P1 Full body en cours, boutons de création par famille">
   <img src="manuel/26-editeur-programme.png" width="260" alt="L'éditeur du programme Full body : nom, code, famille, séances A et B, ajouter une séance, dupliquer">
 </p>
 
 - **Créer** : `+ force`, `+ hypertrophie` ou `+ endurance`. La famille pré-remplit les fourchettes
   des exercices qu'on y ajoute ; tout se corrige ensuite ligne à ligne.
-- Votre programme en cours porte `en cours`. Il se choisit depuis votre **profil**
-  ([§ 2](#votre-profil-21)), pas ici : la bibliothèque est commune, le choix est personnel.
+- **choisir ce programme** en fait votre programme en cours (celui du joueur, pas celui des autres)
+  et vous ramène au profil. Le programme suivi porte `en cours`.
 - **Éditer** : touchez un programme pour changer son nom, son code et sa famille, ajouter une
   séance (`+ ajouter une séance`) ou le **dupliquer**.
 - **Supprimer** : appui long sur un programme, puis confirmation.

@@ -78,10 +78,15 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 
 ## Profil
 
-- **Thème et programme en cours se choisissent dans le profil, et nulle part ailleurs.** Les
-  touches `bleu`/`rose` du *select player* et `choisir ce programme` de la bibliothèque (carte et
-  éditeur) disparaissent : un réglage personnel a une seule place, l'écran du joueur. La
-  bibliothèque garde l'étiquette `en cours`, qui renseigne sans choisir.
+- **Thème et programme en cours se règlent depuis le profil, et nulle part ailleurs.** Les
+  touches `bleu`/`rose` quittent le *select player* : un réglage personnel a une seule place,
+  l'écran du joueur.
+- **La bibliothèque ne s'ouvre que depuis le profil.** Le bouton *programme* de l'accueil
+  disparaît ; la section **programmes** du profil montre le seul programme en cours, et `changer`
+  ouvre la bibliothèque. Une première version listait toute la bibliothèque dans le profil et
+  retirait `choisir ce programme` de la bibliothèque : trop long sur un téléphone, et deux écrans
+  pour un même catalogue. `choisir ce programme` (carte et éditeur) y revient donc, et ramène au
+  profil, comme le retour `← profil`.
 - **Le nom ouvre le profil, `changer` devient une touche à part.** Le bandeau du dojo menait au
   *select player* ; le nom mène désormais au profil, et `changer` garde son libellé et sa cible.
 - **Pas de nouvelle opération** : taille (`heightCm`), poids (`weightKg`) et date de naissance

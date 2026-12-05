@@ -126,8 +126,8 @@ figé : modifier un programme ne réécrit pas l'historique. Relations logiques 
 
 - `src/router.ts` : routeur maison sur l'History API (`navigate`, `useRoute`), routes typées.
 - `src/screens/` : Players (choix du profil) → Roster → PreFight/Arena (la séance) → Results ;
-  History, Statistics, Program (bibliothèque et éditeurs), Profile (nom, thème, programme en
-  cours, mensurations — seul endroit où se choisissent thème et programme). Un écran trop gros se découpe dans
+  History, Statistics, Program (bibliothèque et éditeurs, ouverte seulement depuis le profil),
+  Profile (nom, thème, programme en cours, mensurations). Un écran trop gros se découpe dans
   un dossier à son nom : `arena/` (en-tête, bandeau, carte d'exercice, compteurs, actions,
   vues « séance libre » et « compléter une reprise », brouillon par joueur `scratch.ts`,
   calculs purs `figures.ts`) et `program/` (bibliothèque, éditeurs, champs).

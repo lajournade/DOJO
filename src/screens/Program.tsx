@@ -6,11 +6,13 @@
  * sobre — on l'ouvre quelques fois par mois, pas pendant l'effort. L'edition se
  * fait sur un brouillon, enregistre explicitement.
  *
- * La bibliotheque est commune a tous les joueurs ; le programme en cours, non : il se
- * choisit depuis le profil du joueur, et la bibliotheque ne fait que le signaler.
+ * La bibliotheque est commune a tous les joueurs ; le programme en cours, non. On y
+ * arrive depuis le profil (`changer`), et l'on y revient : c'est la que le joueur
+ * regle ce qui le concerne, la bibliotheque n'en est que le catalogue.
  */
 import { activeProgram, exerciseName } from '../store/selectors';
 import { blankProgram, duplicateProgram, findExercise, nextCode } from '../store/programs';
+import { navigate } from '../router';
 import { dispatch, useStore } from '../store/state';
 import { useExerciseNames } from '../store/useExerciseNames';
 import { useState } from 'react';
@@ -19,6 +21,15 @@ import { Frame } from './program/fields';
 import { Library } from './program/Library';
 import { ProgramEditor } from './program/ProgramEditor';
 import { SessionEditor } from './program/SessionEditor';
+
+/**
+ * Le programme en cours d'un joueur : un choix personnel, la bibliotheque restant commune.
+ * Le choix fait, on retourne au profil d'ou l'on venait le changer.
+ */
+function choose(userId: string, programId: string) {
+  dispatch('user.upsert', { user: { id: userId, activeProgramId: programId } });
+  navigate('/profile');
+}
 
 /** La bibliotheque est partagee : l'editeur envoie toujours le programme entier. */
 function saveProgram(next: ProgramType) {
@@ -91,7 +102,9 @@ export function Program() {
         <ProgramEditor
           key={program.id}
           program={program}
+          current={program.id === state.user.activeProgramId}
           onSave={saveProgram}
+          onChoose={() => choose(state.user.id, program.id)}
           onDuplicate={() => {
             const copy = duplicateProgram(program, nextCode(state.programs));
             saveProgram(copy);
@@ -104,11 +117,12 @@ export function Program() {
   }
 
   return (
-    <Frame title="programmes">
+    <Frame onBack={() => navigate('/profile')} back="profil" title="programmes">
       <Library
         programs={state.programs}
         activeId={activeProgram(state)?.id ?? null}
         onOpen={setProgramId}
+        onChoose={(id) => choose(state.user.id, id)}
         onCreate={(goal) => {
           const created = blankProgram(goal, nextCode(state.programs));
           saveProgram(created);

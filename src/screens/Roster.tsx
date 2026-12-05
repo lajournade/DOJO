@@ -196,19 +196,16 @@ export function Roster() {
 
       {!program && (
         <p className="pad-x text-p2 text-ash">
-          Lancez une séance libre ou créez un programme depuis l’écran Programme.
+          Lancez une séance libre ou choisissez un programme depuis votre profil.
         </p>
       )}
 
-      <nav className="pad-x pad-bottom mt-4 grid grid-cols-3 gap-2">
+      <nav className="pad-x pad-bottom mt-4 grid grid-cols-2 gap-2">
         <KeyButton size="lg" arcade onClick={() => navigate('/history')}>
           historique
         </KeyButton>
         <KeyButton size="lg" arcade onClick={() => navigate('/stats')}>
           statistiques
-        </KeyButton>
-        <KeyButton size="lg" arcade onClick={() => navigate('/program')}>
-          programme
         </KeyButton>
       </nav>
     </div>

@@ -2,16 +2,18 @@
  * Le profil du joueur : son nom, son theme, son programme en cours, et ce qu'il dit de
  * lui — taille, date de naissance, poids.
  *
- * C'est le seul endroit ou se choisissent le theme et le programme en cours : le
- * select player ne fait que designer qui joue, la bibliotheque reste commune et
- * s'edite depuis l'ecran Programme. Chaque saisie part des qu'elle est retenue
- * (`user.upsert`, fusion partielle), sans bouton enregistrer, comme l'editeur de
- * programme ; une saisie qu'on ne retient pas reste dans son champ, signalee.
+ * C'est le seul endroit ou se reglent le theme et le programme en cours : le select
+ * player ne fait que designer qui joue ; la bibliotheque, commune, ne s'ouvre que d'ici
+ * (`changer`), et y choisir un programme ramene au profil. Chaque saisie part des
+ * qu'elle est retenue (`user.upsert`, fusion partielle), sans bouton enregistrer, comme
+ * l'editeur de programme ; une saisie qu'on ne retient pas reste dans son champ, signalee.
  */
 import { useState } from 'react';
+import { KeyButton } from '../components/Buttons';
 import { Sprite } from '../components/Sprite';
 import { decimal, todayIso } from '../format';
 import { useFrame } from '../fx/frame';
+import { navigate } from '../router';
 import { costume, fighter } from '../fx/sprites';
 import { MEASURES, ageOn, parseBirthDate, parseMeasure } from '../store/profile';
 import type { Measure } from '../store/profile';
@@ -25,10 +27,6 @@ const THEMES: Array<{ id: Theme; label: string }> = [
   { id: 'blue', label: 'bleu' },
   { id: 'pink', label: 'rose' },
 ];
-
-/** La touche d'un choix exclusif : jaune quand elle est prise, comme la famille d'un programme. */
-const choiceClass = (chosen: boolean) =>
-  `bevel-sm keycap label-text text-p2 ${chosen ? 'bg-impact text-line' : 'bg-ink-2 text-ash'}`;
 
 export function Profile() {
   const { state } = useStore();
@@ -47,25 +45,27 @@ export function Profile() {
         <section>
           <p className="label-text mb-1.5 text-p2 text-ash">thème</p>
           <div className="grid grid-cols-2 gap-1.5">
-            {THEMES.map((theme) => (
-              <button
-                key={theme.id}
-                type="button"
-                aria-pressed={(user.theme ?? 'blue') === theme.id}
-                onClick={() => update({ theme: theme.id })}
-                className={`${choiceClass((user.theme ?? 'blue') === theme.id)} py-3`}
-              >
-                {theme.label}
-              </button>
-            ))}
+            {THEMES.map((theme) => {
+              // Jaune quand il est pris, comme la famille d'un programme dans son editeur.
+              const chosen = (user.theme ?? 'blue') === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => update({ theme: theme.id })}
+                  className={`bevel-sm keycap label-text py-3 text-p2 ${
+                    chosen ? 'bg-impact text-line' : 'bg-ink-2 text-ash'
+                  }`}
+                >
+                  {theme.label}
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        <ProgramPicker
-          programs={state.programs}
-          activeId={activeProgram(state)?.id ?? null}
-          onChoose={(activeProgramId) => update({ activeProgramId })}
-        />
+        <CurrentProgram program={activeProgram(state)} />
 
         <section className="grid grid-cols-1 gap-2">
           <p className="label-text text-p2 text-ash">mensurations</p>
@@ -137,46 +137,38 @@ function Identity({ user, onRename }: { user: User; onRename: (name: string) => 
   );
 }
 
-/** Le programme en cours, pris dans la bibliotheque commune. */
-function ProgramPicker({
-  programs,
-  activeId,
-  onChoose,
-}: {
-  programs: Program[];
-  activeId: string | null;
-  onChoose: (id: string) => void;
-}) {
+/**
+ * Le programme en cours, seul : la bibliotheque entiere vit sur l'ecran Programmes, ou
+ * `changer` mene pour en choisir un autre (ou en creer un).
+ */
+function CurrentProgram({ program }: { program: Program | null }) {
   return (
     <section>
-      <p className="label-text mb-1.5 text-p2 text-ash">programme en cours</p>
-      {programs.length === 0 ? (
-        <p className="text-p2 text-ash">
-          La bibliothèque est vide : créez un programme depuis l’écran Programme.
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 gap-1.5">
-          {programs.map((program) => {
-            const chosen = program.id === activeId;
-            return (
-              <button
-                key={program.id}
-                type="button"
-                aria-pressed={chosen}
-                onClick={() => onChoose(program.id)}
-                className={`${choiceClass(chosen)} flex items-center gap-3 p-3 text-left`}
-              >
-                <span className="fight-text shrink-0 text-p2">{program.code}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold uppercase">{program.name}</span>
-                  <span className="block">{GOALS[program.goal].label}</span>
+      <p className="label-text mb-1.5 text-p2 text-ash">programmes</p>
+      <div className="flex items-center gap-1.5">
+        <div className="bevel-sm flex min-w-0 flex-1 items-center gap-3 bg-ink-2 p-3">
+          {program ? (
+            <>
+              <span className="fight-text fight-shadow shrink-0 text-p3 text-impact">
+                {program.code}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-p2 font-bold uppercase text-bone">
+                  {program.name}
                 </span>
-                {chosen && <span className="shrink-0">en cours</span>}
-              </button>
-            );
-          })}
+                <span className="label-text block text-p2 text-ash">
+                  {GOALS[program.goal].label}
+                </span>
+              </span>
+            </>
+          ) : (
+            <span className="text-p2 text-ash">aucun programme</span>
+          )}
         </div>
-      )}
+        <KeyButton size="sm" onClick={() => navigate('/program')}>
+          changer
+        </KeyButton>
+      </div>
     </section>
   );
 }

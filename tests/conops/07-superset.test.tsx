@@ -30,8 +30,7 @@ describe('le superset', () => {
   });
 
   it("se lie et se delie dans l'editeur", async () => {
-    await app.clic('programme');
-    await app.attendre('créer un programme');
+    await app.ouvrirProgrammes();
     await app.clic('P1');
     await app.attendre('nom du programme');
     await app.clic('A');
@@ -54,6 +53,7 @@ describe('le superset', () => {
 
   it("s'annonce au briefing et alterne les series dans l'arene", async () => {
     await app.clic('← programmes');
+    await app.clic('← profil');
     await app.clic('← dojo');
     await app.attendre('choisis ton combat');
     await app.clic('A');

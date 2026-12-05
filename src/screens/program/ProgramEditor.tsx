@@ -1,17 +1,21 @@
 /** Un programme : son nom, son code, sa famille, ses seances. */
-import { KeyButton } from '../../components/Buttons';
+import { KeyButton, PrimaryButton } from '../../components/Buttons';
 import { GOALS, GOAL_ORDER, blankItem } from '../../store/programs';
 import type { Program as ProgramType, ProgramSession } from '../../types';
 import { Field } from './fields';
 
 export function ProgramEditor({
   program,
+  current,
   onSave,
+  onChoose,
   onDuplicate,
   onOpenSession,
 }: {
   program: ProgramType;
+  current: boolean;
   onSave: (program: ProgramType) => void;
+  onChoose: () => void;
   onDuplicate: () => void;
   onOpenSession: (id: string) => void;
 }) {
@@ -91,6 +95,8 @@ export function ProgramEditor({
           + ajouter une séance
         </KeyButton>
       </div>
+
+      {!current && <PrimaryButton onClick={onChoose}>choisir ce programme</PrimaryButton>}
 
       <button type="button" onClick={onDuplicate} className="py-2 text-p2 text-ash underline">
         dupliquer ce programme

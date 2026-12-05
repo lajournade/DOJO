@@ -10,7 +10,7 @@ import { etat, joueur } from '../support/fabrique';
 /**
  * ConOps 8 — la bibliotheque de programmes : creer dans une famille, qui
  * pre-remplit les exercices, composer une seance, la choisir comme programme en
- * cours (depuis le profil), dupliquer, supprimer.
+ * cours (la bibliotheque s'ouvre depuis le profil, et y ramene), dupliquer, supprimer.
  */
 describe('la bibliotheque de programmes', () => {
   let serveur: ServeurDeTest;
@@ -28,10 +28,14 @@ describe('la bibliotheque de programmes', () => {
     await serveur.fermer();
   });
 
-  it("sans programme, le dojo renvoie a l'ecran Programme", async () => {
+  it('sans programme, le dojo renvoie au profil, qui ouvre la bibliotheque', async () => {
     await app.attendre('aucun programme');
-    expect(app.texte()).toContain('Lancez une séance libre ou créez un programme');
-    await app.clic('programme');
+    expect(app.texte()).toContain('choisissez un programme depuis votre profil');
+    // L'accueil n'a plus d'acces direct a la bibliotheque.
+    expect(
+      [...app.racine.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'programme'),
+    ).toBe(false);
+    await app.ouvrirProgrammes();
     await app.attendre('La bibliothèque est vide');
   });
 
@@ -94,14 +98,10 @@ describe('la bibliotheque de programmes', () => {
     expect(items[2]).toMatchObject({ sets: 4, repMin: 6, targetRirMax: 3, notes: 'coude fixe' });
   });
 
-  it("le choisit comme programme en cours depuis le profil : le dojo l'affiche", async () => {
-    await app.clic('← programmes');
-    await app.attendre('1 séance · 3 exercices');
-    await app.clic('← dojo');
-    await app.attendre('choisis ton combat');
-    await app.clic('profil');
-    await app.attendre('programme en cours');
-    await app.clicContenant('Push pull');
+  it("le choisit comme programme en cours : retour au profil, et le dojo l'affiche", async () => {
+    await app.clic('choisir ce programme');
+    await app.attendre('mensurations');
+    expect(app.texte()).toContain('Push pull');
     await app.clic('← dojo');
     await app.attendre('choisis ton combat');
     expect(app.texte()).toContain('Push pull');
@@ -113,8 +113,7 @@ describe('la bibliotheque de programmes', () => {
   });
 
   it('duplique un programme, supprime une seance, supprime un programme', async () => {
-    await app.clic('programme');
-    await app.attendre('créer un programme');
+    await app.ouvrirProgrammes();
     await app.clic('PP');
     await app.attendre('nom du programme');
     await app.clic('dupliquer ce programme');
@@ -223,28 +222,24 @@ describe('la bibliotheque de programmes', () => {
     expect(app.texte()).not.toContain('Jamais enregistrée');
   });
 
-  it('choisit un autre programme depuis le profil, et la bibliotheque le signale', async () => {
+  it('choisit un autre programme depuis la bibliotheque, et revient au profil', async () => {
     await app.clic('← programmes');
     await app.attendre('créer un programme');
     await app.clic('+ force');
     await app.attendre('nom du programme');
     await app.clic('← programmes');
-    await app.attendre('créer un programme');
-    await app.clic('← dojo');
-    await app.attendre('choisis ton combat');
-    await app.clic('profil');
-    await app.attendre('programme en cours');
-    await app.clicContenant('Nouveau programme');
-    await app.clic('← dojo');
-    await app.attendre('choisis ton combat');
-    await app.clic('programme');
+    await app.attendre('choisir ce programme');
+    await app.clic('choisir ce programme');
+    await app.attendre('mensurations');
+    expect(app.texte()).toContain('Nouveau programme');
+    await app.clic('changer');
     await app.attendre('créer un programme');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     const force = json.programs.find((p) => p.goal === 'force');
     expect(force).toBeDefined();
     expect(json.users[0].activeProgramId).toBe(force?.id);
-    // Seule la carte choisie porte « en cours » : la bibliotheque signale, elle ne choisit plus.
+    // La carte choisie porte maintenant « en cours » ; l'autre propose a son tour d'etre choisie.
     expect(app.texte().split('en cours')).toHaveLength(2);
   });
 });

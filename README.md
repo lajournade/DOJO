@@ -325,9 +325,10 @@ le dojo, le portrait n'est qu'un dessin.
 
 Le nom du joueur, en tête du dojo, ouvre son **profil** : son nom, son thème (`bleu` ou `rose`),
 son programme en cours, et ce qu'il dit de lui — taille, poids, date de naissance (l'âge s'en
-déduit). C'est le seul endroit où se choisissent le thème et le programme en cours : le *select
-player* ne fait que désigner qui joue, la bibliothèque ne fait que signaler le programme suivi. Tout
-passe par `user.upsert` (fusion partielle), au fil de la saisie, sans bouton enregistrer. Une saisie
+déduit). Le thème ne se choisit que là ; le *select player* ne fait que désigner qui joue. La section
+**programmes** ne montre que le programme en cours, avec `changer` à sa droite : c'est le seul accès
+à la bibliothèque (l'accueil n'a plus de bouton *programme*), où `choisir ce programme` ramène au
+profil, comme son retour `← profil`. Tout passe par `user.upsert` (fusion partielle), au fil de la saisie, sans bouton enregistrer. Une saisie
 implausible — taille hors de 100 à 250 cm, poids hors de 20 à 300 kg, date de naissance à venir ou
 d'avant 1900, nom vide — est signalée et ne s'écrit pas ; un champ vidé efface le renseignement
 (`null`). Ces champs sont optionnels : un état d'avant le profil se lit sans migration. Rien dans la
@@ -371,8 +372,9 @@ programme n'en sait rien : le rab vaut pour cette séance, et entre au journal c
 Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs de la
 famille du programme, à corriger au compteur.
 
-Choisir un programme, depuis le profil, le pose comme **programme en cours** — celui du joueur, pas
-celui du dojo : deux personnes peuvent suivre le même sans partager une seule charge.
+Choisir un programme, dans la bibliothèque ouverte depuis le profil, le pose comme **programme en
+cours** — celui du joueur, pas celui du dojo : deux personnes peuvent suivre le même sans partager
+une seule charge.
 
 ### Séance libre
 

@@ -10,8 +10,9 @@ import type { ServeurDeTest } from '../support/serveur';
 
 /**
  * ConOps 21 — le profil. Depuis le dojo, le nom du joueur ouvre son profil : on s'y
- * renomme, on y choisit son theme et son programme en cours — nulle part ailleurs —, et
- * l'on y renseigne sa taille, sa date de naissance et son poids. Tout est retenu par le
+ * renomme, on y choisit son theme, on y voit son programme en cours — `changer` ouvre la
+ * bibliotheque, qui y ramene une fois le choix fait —, et l'on y renseigne sa taille, sa
+ * date de naissance et son poids. Tout est retenu par le
  * serveur ; une saisie implausible est signalee et ne s'ecrit pas.
  */
 describe('le profil du joueur', () => {
@@ -42,7 +43,7 @@ describe('le profil du joueur', () => {
     await app.clic('profil');
     await app.attendre('mensurations');
     expect(app.champ('nom').value).toBe('Ludo');
-    expect(app.texte()).toContain('programme en cours');
+    expect(app.texte()).toContain('programmes');
   });
 
   it('renomme le joueur, sans jamais accepter un nom vide', async () => {
@@ -70,15 +71,24 @@ describe('le profil du joueur', () => {
     expect((await serveur.lireJson()).users[1].theme).toBeUndefined();
   });
 
-  it('choisit le programme en cours dans la bibliotheque commune', async () => {
-    const enCours = () =>
-      [...app.racine.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent);
-    expect(enCours().some((t) => t?.includes('Programme test'))).toBe(true);
-    await app.clicContenant('Force 5x5');
-    expect(enCours().some((t) => t?.includes('Force 5x5'))).toBe(true);
-    expect(enCours().some((t) => t?.includes('Programme test'))).toBe(false);
+  it('montre le seul programme en cours, et `changer` mene a la bibliotheque', async () => {
+    expect(app.texte()).toContain('Programme test');
+    expect(app.texte()).not.toContain('Force 5x5');
+    await app.clic('changer');
+    await app.attendre('créer un programme');
+    expect(app.texte()).toContain('Force 5x5');
+    // Le programme choisi, la bibliotheque ramene au profil, qui l'affiche seul.
+    await app.clic('choisir ce programme');
+    await app.attendre('mensurations');
+    expect(app.texte()).toContain('Force 5x5');
+    expect(app.texte()).not.toContain('Programme test');
     await app.attendreSynchro();
     expect((await ludo())?.activeProgramId).toBe('prog-p2');
+    // Et la bibliotheque, ouverte d'ici, y revient aussi par son retour.
+    await app.clic('changer');
+    await app.attendre('créer un programme');
+    await app.clic('← profil');
+    await app.attendre('mensurations');
   });
 
   it('renseigne taille, poids et date de naissance, et en deduit l’age', async () => {
@@ -123,18 +133,14 @@ describe('le profil du joueur', () => {
     expect(app.texte()).toContain('Ludovic');
   });
 
-  it('ni le select player ni la bibliotheque ne choisissent plus theme ou programme', async () => {
+  it("le select player ne choisit plus de theme, et l'accueil n'ouvre plus la bibliotheque", async () => {
     await app.clic('changer');
     await app.attendre('select player');
     expect(app.texte()).not.toMatch(/bleu|rose/u);
     await app.clic('Ludovic');
     await app.attendre('choisis ton combat');
-    await app.clic('programme');
-    await app.attendre('créer un programme');
-    expect(app.texte()).not.toContain('choisir ce programme');
-    expect(app.texte()).toContain('votre programme se choisit dans le profil');
-    await app.clic('P1');
-    await app.attendre('nom du programme');
-    expect(app.texte()).not.toContain('choisir ce programme');
+    const boutons = [...app.racine.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(boutons).toContain('historique');
+    expect(boutons).not.toContain('programme');
   });
 });
