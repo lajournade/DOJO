@@ -8,7 +8,6 @@ import type {
   LiveSession,
   PlanStep,
   Program,
-  ProgramGoal,
   ProgramSession,
   SetEntry,
   UserView,
@@ -362,22 +361,11 @@ export function replaceStep(
 }
 
 /**
- * La famille du programme d'ou vient la seance, pour pre-remplir ce qu'on y ajoute. Un
- * programme supprime en cours de route retombe sur l'hypertrophie, la famille du milieu.
- */
-function sessionGoal(state: UserView, live: LiveSession): ProgramGoal {
-  return (
-    state.programs.find((p) => p.sessions.some((s) => s.id === live.sessionId))?.goal ??
-    'hypertrophie'
-  );
-}
-
-/**
  * Un exercice de plus, en fin de plan — pour cette seance seulement, le programme n'en sait
  * rien. L'ordre prevu ne bouge pas : il vient apres tout le reste, et l'on y va tout de
  * suite, comme `jumpTo` ; ce qu'on quitte reviendra de lui-meme. Un exercice deja joue
  * apporte son nombre de series et `advise` retrouvera sa charge ; un inconnu prend les
- * valeurs de la famille, et entre au catalogue pour etre propose la prochaine fois.
+ * valeurs par defaut, et entre au catalogue pour etre propose la prochaine fois.
  */
 export function appendStep(live: LiveSession, name: string) {
   const label = name.trim();
@@ -397,7 +385,7 @@ export function appendStep(live: LiveSession, name: string) {
     jumpTo(live, prior);
     return;
   }
-  const item = blankItem(sessionGoal(state, live));
+  const item = blankItem();
   const step: PlanStep = {
     ...item,
     exerciseId,

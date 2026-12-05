@@ -82,7 +82,6 @@ export const programme = (patch: Partial<Program> = {}): Program => ({
   id: 'prog-p1',
   code: 'P1',
   name: 'Programme test',
-  goal: 'hypertrophie',
   sessions: [
     seance('A', [item('squat-barre'), item('developpe-couche')]),
     seance('B', [item('traction'), item('presse-a-cuisses')]),
@@ -235,7 +234,6 @@ export const programmeForce = (): Program =>
     id: 'prog-p2',
     code: 'P2',
     name: 'Force',
-    goal: 'force',
     sessions: [
       seance('A', [
         item('squat-barre', { repMin: 5, repMax: 6 }),

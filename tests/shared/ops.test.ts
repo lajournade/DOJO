@@ -159,6 +159,15 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
     expect(s.programs).toHaveLength(2);
   });
 
+  it("program.save efface la famille qu'une file d'avant porte encore", () => {
+    const s = etat();
+    const p2 = programme({ id: 'prog-p2', code: 'P2' });
+    // Une file d'avant : le programme porte encore sa famille, que le type ne connait plus.
+    const ancien = { ...p2, goal: 'force' };
+    applyOp(s, op('program.save', { program: ancien }));
+    expect(s.programs[1]).toStrictEqual(p2);
+  });
+
   it('program.remove retire le programme et le lache de la main des joueurs', () => {
     const s = etat();
     applyOp(s, op('program.remove', { programId: 'prog-p1' }));

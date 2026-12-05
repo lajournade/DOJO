@@ -1,10 +1,9 @@
-/** La bibliotheque : les programmes ranges par famille, et de quoi en creer. */
+/** La bibliotheque : les programmes, et de quoi en creer. */
 import { KeyButton } from '../../components/Buttons';
 import { confirmAction } from '../../fx/confirm';
 import { useHold } from '../../fx/hold';
-import { GOALS, GOAL_ORDER } from '../../store/programs';
 import { dispatch } from '../../store/state';
-import type { Program as ProgramType, ProgramGoal } from '../../types';
+import type { Program as ProgramType } from '../../types';
 
 export function Library({
   programs,
@@ -17,50 +16,27 @@ export function Library({
   activeId: string | null;
   onOpen: (id: string) => void;
   onChoose: (id: string) => void;
-  onCreate: (goal: ProgramGoal) => void;
+  onCreate: () => void;
 }) {
   return (
     <div className="grid gap-4">
-      {GOAL_ORDER.map((goal) => {
-        const group = programs.filter((p) => p.goal === goal);
-        if (group.length === 0) return null;
-
-        return (
-          <section key={goal}>
-            <p className="fight-text mb-1.5 text-p1 tracking-[0.2em] text-cyan">
-              {GOALS[goal].label}
-            </p>
-            <div className="grid gap-2">
-              {group.map((program) => (
-                <ProgramCard
-                  key={program.id}
-                  program={program}
-                  current={program.id === activeId}
-                  onOpen={() => onOpen(program.id)}
-                  onChoose={() => onChoose(program.id)}
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
-
-      {programs.length === 0 && (
-        <p className="text-p2 text-ash">
-          La bibliothèque est vide. Créez un programme dans la famille qui vous convient.
-        </p>
-      )}
-
-      <section>
-        <p className="label-text mb-1.5 text-p2 text-ash">créer un programme</p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {GOAL_ORDER.map((goal) => (
-            <KeyButton key={goal} onClick={() => onCreate(goal)}>
-              + {GOALS[goal].label}
-            </KeyButton>
+      {programs.length > 0 ? (
+        <div className="grid gap-2">
+          {programs.map((program) => (
+            <ProgramCard
+              key={program.id}
+              program={program}
+              current={program.id === activeId}
+              onOpen={() => onOpen(program.id)}
+              onChoose={() => onChoose(program.id)}
+            />
           ))}
         </div>
-      </section>
+      ) : (
+        <p className="text-p2 text-ash">La bibliothèque est vide. Créez votre premier programme.</p>
+      )}
+
+      <KeyButton onClick={onCreate}>+ créer un programme</KeyButton>
 
       {programs.length > 0 && (
         <p className="text-center text-p2 text-ash/70">

@@ -193,8 +193,7 @@ interface se charge depuis le serveur, seule la saisie survit hors ligne.
 | `scripts/p5-sara-saffari.ops.json` | le programme P5 inspiré de Sara Saffari : deux séances full body de ~60 min, priorité fessiers/jambes ; rejouable de la même façon |
 
 Un fichier antérieur aux profils est converti au premier démarrage : tout ce qu'il contenait
-revient à un joueur nommé *Joueur 1*, les programmes rejoignent la famille *hypertrophie*, et
-le fichier d'origine est archivé sous `sport-v1-<date>.json` avant la moindre écriture.
+revient à un joueur nommé *Joueur 1*, et le fichier d'origine est archivé sous `sport-v1-<date>.json` avant la moindre écriture.
 
 Le journal `logs` contient toutes les séances dès leur démarrage. La séance en cours est
 le dernier journal du joueur dont `endedAt` est nul (tri par `date`, puis `startedAt`).
@@ -335,16 +334,9 @@ d'avant 1900, nom vide — est signalée et ne s'écrit pas ; un champ vidé eff
 (`null`). Ces champs sont optionnels : un état d'avant le profil se lit sans migration. Rien dans la
 progression n'en dépend encore.
 
-Un programme appartient à une famille — **force**, **hypertrophie** ou **endurance** — qui
-range la bibliothèque et pré-remplit les exercices qu'on y ajoute :
-
-| Famille | Répétitions | RIR visé |
-|---|---|---|
-| force | 3 – 5 | 2 |
-| hypertrophie | 8 – 12 | 2 |
-| endurance | 15 – 20 | 3 |
-
-Rien n'y est imposé : ces valeurs se corrigent ligne à ligne dans l'éditeur.
+L'**hypertrophie** est la seule référence du dojo : il n'y a pas de programme « force » ou
+« endurance ». Un exercice ajouté à un programme part sur **8 à 12 répétitions à RIR 2** ;
+rien n'y est imposé, ces valeurs se corrigent ligne à ligne dans l'éditeur.
 
 Deux exercices voisins peuvent être **enchaînés en superset** — un bouton entre les deux
 lignes de l'éditeur, et la lettre du groupe se pose toute seule. L'arène alterne alors leurs
@@ -370,8 +362,8 @@ main, et entre au catalogue pour être proposé la prochaine fois.
 Et un exercice de plus se glisse en fin de séance depuis la carte : `+ exercice`, un nom, et
 l'arène y va tout de suite — ce qu'on quittait reste `entamé` et revient à son tour. Là aussi le
 programme n'en sait rien : le rab vaut pour cette séance, et entre au journal comme le reste.
-Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs de la
-famille du programme, à corriger au compteur.
+Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs par
+défaut (8 à 12 répétitions, RIR 2), à corriger au compteur.
 
 Choisir un programme, dans la bibliothèque ouverte depuis le profil, le pose comme **programme en
 cours** — celui du joueur, pas celui du dojo : deux personnes peuvent suivre le même sans partager
@@ -476,9 +468,9 @@ qui portaient cette charge, jamais sur son échauffement, et rien n'en est écri
 Les séances où le RIR a été oublié ne comptent pas : sans lui, une séance ne dit rien, ni
 dans un sens ni dans l'autre.
 
-La dernière ligne est le passage d'un cycle à l'autre. Changer de programme pour de la force
-ne se règle pas d'une séance sur l'autre : la charge d'un travail à huit répétitions ne vaut
-rien pour cinq. Le RIR déjà saisi donne les répétitions restantes, donc un 1RM estimé par la
+La dernière ligne est le changement de fourchette — un nouveau programme, ou une fourchette
+corrigée dans l'éditeur. Il ne se règle pas d'une séance sur l'autre : la charge d'un travail à
+douze répétitions ne vaut rien pour six. Le RIR déjà saisi donne les répétitions restantes, donc un 1RM estimé par la
 formule d'Epley, qu'on renverse vers la nouvelle fourchette — 100 kg × 8 à RIR 2 valent un
 1RM de 133 kg, donc **107,5 kg pour 5 répétitions à RIR 2**. Le rapport obtenu s'applique à
 toutes les séries de l'exercice, si bien que la rampe d'échauffement garde sa forme au lieu

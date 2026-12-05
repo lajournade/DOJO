@@ -21,9 +21,7 @@ describe('ajouter un exercice depuis la carte', () => {
       date: '2026-09-10',
       series: [serie('dips', 1, 10, 8), serie('dips', 2, 10, 8, 2)],
     });
-    serveur = await demarrerServeur(
-      etat({ programs: [programme({ goal: 'force' })], logs: [dips] }),
-    );
+    serveur = await demarrerServeur(etat({ programs: [programme()], logs: [dips] }));
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');
     await app.clic('A');
@@ -60,7 +58,7 @@ describe('ajouter un exercice depuis la carte', () => {
     expect(json.programs[0].sessions[0].items).toHaveLength(2);
   });
 
-  it('un inconnu prend les valeurs de la famille du programme et entre au catalogue', async () => {
+  it('un inconnu prend les valeurs par defaut et entre au catalogue', async () => {
     await app.clic('carte →');
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé'); // Le squat, laisse a sa deuxieme serie
@@ -69,15 +67,15 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('✓');
     await app.attendre('exo 4/4');
     expect(app.texte()).toContain('Soulevé de terre');
-    expect(app.texte()).toContain('répétitions (3–5)'); // La famille force
+    expect(app.texte()).toContain('répétitions (8–12)'); // Les valeurs par defaut
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.map((e) => e.id)).toContain('souleve-de-terre');
     expect(currentSession(json, 'u-1')!.plan[3]).toMatchObject({
       exerciseId: 'souleve-de-terre',
       sets: 3,
-      repMin: 3,
-      repMax: 5,
+      repMin: 8,
+      repMax: 12,
     });
   });
 

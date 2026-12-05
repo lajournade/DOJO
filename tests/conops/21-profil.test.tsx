@@ -23,10 +23,7 @@ describe('le profil du joueur', () => {
   beforeAll(async () => {
     serveur = await demarrerServeur(
       etat({
-        programs: [
-          programme(),
-          programme({ id: 'prog-p2', code: 'P2', name: 'Force 5x5', goal: 'force' }),
-        ],
+        programs: [programme(), programme({ id: 'prog-p2', code: 'P2', name: 'Force 5x5' })],
         users: [joueur(), joueur({ id: 'u-2', name: 'Marie', palette: 1 })],
       }),
     );

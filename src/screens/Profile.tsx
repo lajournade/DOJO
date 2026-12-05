@@ -16,7 +16,6 @@ import { navigate } from '../router';
 import { costume, fighter } from '../fx/sprites';
 import { MEASURES, ageOn, parseBirthDate, parseMeasure } from '../store/profile';
 import type { Measure } from '../store/profile';
-import { GOALS } from '../store/programs';
 import { activeProgram } from '../store/selectors';
 import { dispatch, useStore } from '../store/state';
 import type { Program, Theme, User } from '../types';
@@ -45,7 +44,7 @@ export function Profile() {
           <p className="label-text mb-1.5 text-p2 text-ash">thème</p>
           <div className="grid grid-cols-2 gap-1.5">
             {THEMES.map((theme) => {
-              // Jaune quand il est pris, comme la famille d'un programme dans son editeur.
+              // Jaune quand il est pris, comme le programme en cours dans la bibliotheque.
               const chosen = (user.theme ?? 'blue') === theme.id;
               return (
                 <button
@@ -159,7 +158,9 @@ function CurrentProgram({ program }: { program: Program | null }) {
               <span className="block truncate text-p2 font-bold uppercase text-bone">
                 {program.name}
               </span>
-              <span className="label-text block text-p2 text-ash">{GOALS[program.goal].label}</span>
+              <span className="label-text block text-p2 text-ash">
+                {program.sessions.length} séance{program.sessions.length > 1 ? 's' : ''}
+              </span>
             </span>
           </>
         ) : (

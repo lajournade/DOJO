@@ -76,6 +76,15 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   En séance libre, sur un exercice chronométré ou sans fourchette, il reste `répétitions` ou
   `durée`.
 
+## Conseils et volume
+
+- **L'hypertrophie est la seule référence.** Les familles de programme (force, hypertrophie,
+  endurance) ne faisaient que pré-remplir les fourchettes d'un exercice neuf, et un indicateur
+  unique ne peut pas servir trois objectifs. Elles disparaissent : un exercice neuf part sur
+  8–12 répétitions à RIR 2, et `goal` s'efface des fichiers et des files d'appareil
+  (`withoutGoal`). La transposition reste : elle suit un changement de fourchette, quel qu'en soit
+  le motif.
+
 ## Profil
 
 - **Thème et programme en cours se règlent depuis le profil, et nulle part ailleurs.** Les

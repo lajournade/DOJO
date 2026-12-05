@@ -6,7 +6,7 @@ import { KeyButton, PrimaryButton } from '../../components/Buttons';
 import { Fragment, useState } from 'react';
 import { confirmAction } from '../../fx/confirm';
 import { blankItem, slug } from '../../store/programs';
-import type { ProgramGoal, ProgramItem, ProgramSession, Tracking } from '../../types';
+import type { ProgramItem, ProgramSession, Tracking } from '../../types';
 import { Field, IconButton, Num } from './fields';
 
 const isTracking = (value: string): value is Tracking => value === 'reps' || value === 'duration';
@@ -44,7 +44,6 @@ function regroup(items: ProgramItem[], links: boolean[]): ProgramItem[] {
 
 export function SessionEditor({
   session,
-  goal,
   names,
   resolveName,
   resolveTracking,
@@ -53,7 +52,6 @@ export function SessionEditor({
   onDelete,
 }: {
   session: ProgramSession;
-  goal: ProgramGoal;
   names: string[];
   resolveName: (id: string) => string;
   resolveTracking: (id: string) => Tracking;
@@ -223,7 +221,7 @@ export function SessionEditor({
 
       <KeyButton
         onClick={() => {
-          const item = blankItem(goal);
+          const item = blankItem();
           setDraft({ ...draft, items: [...draft.items, item] });
           setLabels({ ...labels, [item.id]: '' });
         }}

@@ -39,20 +39,18 @@ describe('la bibliotheque de programmes', () => {
     await app.attendre('La bibliothèque est vide');
   });
 
-  it('cree un programme dans une famille et le decrit', async () => {
-    await app.clic('+ hypertrophie');
+  it('cree un programme, sans famille, et le decrit', async () => {
+    await app.clic('+ créer un programme');
     await app.attendre('nom du programme');
     expect(app.champ('nom du programme').value).toBe('Nouveau programme');
     expect(app.champ('code').value).toBe('P1');
-    expect(app.texte()).toContain('8–12 reps · rir 2');
+    // L'hypertrophie est la seule reference : plus de famille a choisir.
+    expect(app.texte()).not.toContain('famille');
+    expect(app.texte()).not.toContain('force');
 
     await app.saisirChamp('nom du programme', 'Push pull');
     await app.saisirChamp('code', 'pp');
     expect(app.champ('code').value).toBe('PP');
-    await app.clic('force');
-    await app.attendre('3–5 reps · rir 2');
-    await app.clic('hypertrophie');
-    await app.attendre('8–12 reps');
   });
 
   it("compose une seance : les exercices, leurs valeurs, l'ordre", async () => {
@@ -225,7 +223,7 @@ describe('la bibliotheque de programmes', () => {
   it('choisit un autre programme depuis la bibliotheque, et revient au profil', async () => {
     await app.clic('← programmes');
     await app.attendre('créer un programme');
-    await app.clic('+ force');
+    await app.clic('+ créer un programme');
     await app.attendre('nom du programme');
     await app.clic('← programmes');
     await app.attendre('choisir ce programme');
@@ -236,9 +234,10 @@ describe('la bibliotheque de programmes', () => {
     await app.attendre('créer un programme');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    const force = json.programs.find((p) => p.goal === 'force');
-    expect(force).toBeDefined();
-    expect(json.users[0].activeProgramId).toBe(force?.id);
+    const created = json.programs.find((p) => p.name === 'Nouveau programme');
+    expect(created).toBeDefined();
+    expect(created).not.toHaveProperty('goal');
+    expect(json.users[0].activeProgramId).toBe(created?.id);
     // La carte choisie porte maintenant « en cours » ; l'autre propose a son tour d'etre choisie.
     expect(app.texte().split('en cours')).toHaveLength(2);
   });

@@ -32,7 +32,7 @@ describe('le fichier d’état', () => {
         { id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0 },
       ]);
       for (const program of state.programs) {
-        expect(program.goal).toBe('hypertrophie');
+        expect(program).not.toHaveProperty('goal');
         expect(program).not.toHaveProperty('active');
       }
       expect(state.logs.every((l: { userId?: string }) => l.userId === 'u-1')).toBe(true);
@@ -73,7 +73,7 @@ describe('le fichier d’état', () => {
       const store = createStore({ file: fichier, log: () => {} });
       const state = await store.load();
       expect(state.users[0]).toMatchObject({ id: 'u-1', activeProgramId: 'prog-p1' });
-      expect(state.programs[0].goal).toBe('hypertrophie');
+      expect(state.programs[0]).not.toHaveProperty('goal');
       expect(state.programs[0]).not.toHaveProperty('active');
       expect(state.logs[0].userId).toBe('u-1');
       expect(currentSession(state, 'u-1')).toMatchObject({ id: 'log-2026-08-31-a', userId: 'u-1' });
@@ -84,15 +84,17 @@ describe('le fichier d’état', () => {
       expect(await lire()).toStrictEqual(state);
     });
 
-    it('classe un catalogue existant et enregistre les familles une seule fois', async () => {
+    it('classe un catalogue existant, retire la famille des programmes, une seule fois', async () => {
       await cp(new URL('sport-v2.json', FIXTURES), fichier);
       // La migration retire `liveSessions` (la cle disparait, elle ne vaut pas `undefined`).
       const { liveSessions, ...avant } = await lire();
       expect(liveSessions).toBeDefined();
+      expect(avant.programs[0].goal).toBe('hypertrophie');
       const state = await createStore({ file: fichier, log: () => {} }).load();
       expect(state).toStrictEqual({
         ...avant,
         exercises: [{ id: 'squat-barre', name: 'Squat barre', family: 'quads' }],
+        programs: [{ id: 'prog-p1', code: 'P1', name: 'Programme', sessions: [] }],
       });
       expect(await lire()).toStrictEqual(state);
 

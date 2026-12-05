@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GOALS,
-  GOAL_ORDER,
+  ITEM_DEFAULTS,
   blankItem,
   blankProgram,
   duplicateProgram,
@@ -30,31 +29,26 @@ describe(findExercise, () => {
   });
 });
 
-describe('les familles', () => {
-  it('pre-remplissent un exercice neuf', () => {
-    for (const goal of GOAL_ORDER) {
-      const ligne = blankItem(goal);
-      expect(ligne).toMatchObject({
-        exerciseId: '',
-        sets: 3,
-        repMin: GOALS[goal].repMin,
-        repMax: GOALS[goal].repMax,
-        targetRirMin: GOALS[goal].rir,
-        supersetGroup: null,
-      });
-      expect(ligne.id).toMatch(/^it-/u);
-    }
-    expect(GOALS.force).toMatchObject({ repMin: 3, repMax: 5, rir: 2 });
-    expect(GOALS.endurance).toMatchObject({ repMin: 15, repMax: 20, rir: 3 });
+describe('les valeurs par defaut', () => {
+  it("pre-remplissent un exercice neuf a la fourchette de l'hypertrophie", () => {
+    const ligne = blankItem();
+    expect(ITEM_DEFAULTS).toStrictEqual({ repMin: 8, repMax: 12, rir: 2 });
+    expect(ligne).toMatchObject({
+      exerciseId: '',
+      sets: 3,
+      repMin: 8,
+      repMax: 12,
+      targetRirMin: 2,
+      targetRirMax: 2,
+      supersetGroup: null,
+    });
+    expect(ligne.id).toMatch(/^it-/u);
   });
 
-  it('blankProgram part vide, avec le code donne', () => {
-    expect(blankProgram('force', 'P3')).toMatchObject({
-      code: 'P3',
-      goal: 'force',
-      sessions: [],
-      name: 'Nouveau programme',
-    });
+  it('blankProgram part vide, avec le code donne, et sans famille', () => {
+    const program = blankProgram('P3');
+    expect(program).toMatchObject({ code: 'P3', sessions: [], name: 'Nouveau programme' });
+    expect(program).not.toHaveProperty('goal');
   });
 });
 

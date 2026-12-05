@@ -1,7 +1,7 @@
 /**
  * La bibliotheque de programmes, et leurs editeurs.
  *
- * Trois niveaux, du general au particulier : les programmes ranges par famille,
+ * Trois niveaux, du general au particulier : la liste des programmes,
  * un programme et ses seances, une seance et ses exercices. Ecran volontairement
  * sobre — on l'ouvre quelques fois par mois, pas pendant l'effort. L'edition se
  * fait sur un brouillon, enregistre explicitement.
@@ -62,7 +62,6 @@ export function Program() {
           // brouillon en cours doit y survivre.
           key={JSON.stringify(session)}
           session={session}
-          goal={program.goal}
           names={catalogNames}
           resolveName={(id) => exerciseName(state, id)}
           resolveTracking={(id) => state.exercises.find((e) => e.id === id)?.tracking ?? 'reps'}
@@ -123,8 +122,8 @@ export function Program() {
         activeId={activeProgram(state)?.id ?? null}
         onOpen={setProgramId}
         onChoose={(id) => choose(state.user.id, id)}
-        onCreate={(goal) => {
-          const created = blankProgram(goal, nextCode(state.programs));
+        onCreate={() => {
+          const created = blankProgram(nextCode(state.programs));
           saveProgram(created);
           setProgramId(created.id);
         }}

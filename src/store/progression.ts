@@ -8,9 +8,9 @@
  * monte la charge et on repart en bas de fourchette. Jamais de baisse
  * automatique : sous la cible, on maintient, et decharger reste un geste manuel.
  *
- * Un cas echappe a cette mecanique : le changement de fourchette. Passer d'un
- * cycle d'hypertrophie a un cycle de force ne se joue pas d'une seance sur
- * l'autre — la charge d'un travail a huit repetitions ne vaut rien pour cinq.
+ * Un cas echappe a cette mecanique : le changement de fourchette (un nouveau
+ * programme, ou une fourchette corrigee dans l'editeur). Il ne se joue pas d'une
+ * seance sur l'autre — la charge d'un travail a douze repetitions ne vaut rien pour six.
  * `transpose` la reporte alors par le 1RM estime, une fois, et la double
  * progression reprend la main des la seance suivante.
  */
@@ -75,7 +75,7 @@ const onGrid = (weight: number) => Math.max(0, Math.floor(weight / STEP_KG) * ST
  * Le passage d'une fourchette a l'autre.
  *
  * Quand la derniere seance a ete jouee hors du `[repMin, repMax]` prescrit, c'est
- * que le programme a change de famille. La charge se reporte alors par le 1RM
+ * que la fourchette a change. La charge se reporte alors par le 1RM
  * estime : 100 kg x 8 a RIR 2 valent un 1RM de 133 kg, donc 107,5 kg pour 5
  * repetitions a RIR 2. Comme le reste du module, le verdict se calcule sur la
  * serie de travail puis s'applique aux autres par le meme rapport — la rampe
@@ -90,7 +90,7 @@ function transpose(step: PlanStep, ref: WorkSet, previousWeight: number): Advice
   if (repMin === null || repMax === null) return null;
   if (ref.reps === null || ref.weight <= 0) return null;
 
-  // Toujours dans la fourchette prescrite : rien n'a change de famille.
+  // Toujours dans la fourchette prescrite : rien n'a change.
   if (ref.reps >= repMin && ref.reps <= repMax) return null;
 
   const effort = ref.reps + ref.rir;
@@ -121,7 +121,7 @@ function transpose(step: PlanStep, ref: WorkSet, previousWeight: number): Advice
  * series qui portaient deja le poids de travail : la rampe d'echauffement
  * (40 / 60 / 80) garde ses valeurs, seule la serie lourde monte. Seule exception,
  * la transposition : changer de fourchette deplace l'exercice entier, rampe
- * comprise, sans quoi l'echauffement d'un cycle servirait dans l'autre.
+ * comprise, sans quoi l'echauffement d'une fourchette servirait dans l'autre.
  */
 export function advise(view: UserView, step: PlanStep, setIndex: number): Advice | null {
   if (step.tracking === 'duration') return null;

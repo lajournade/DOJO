@@ -1,27 +1,15 @@
 /**
- * Les trois familles de programme : leurs libelles, et ce qu'elles pre-remplissent.
+ * La bibliotheque de programmes : creation, copie, et les valeurs d'un exercice neuf.
  *
- * C'est le seul endroit ou la categorie agit. Elle ne pilote pas la montee en
- * charge : elle pose les fourchettes de repetitions, et ce sont elles que
- * `progression.ts` relit pour transposer les charges d'un cycle a l'autre.
+ * L'hypertrophie est la seule reference du dojo : un exercice neuf part sur la fourchette
+ * qui la sert le mieux. Rien n'y est impose, chaque ligne se corrige dans l'editeur, et
+ * c'est la fourchette ainsi reglee que `progression.ts` relit — y compris pour transposer
+ * une charge quand elle change.
  */
-import type { Exercise, Program, ProgramGoal, ProgramItem } from '../types';
+import type { Exercise, Program, ProgramItem } from '../types';
 
-export interface GoalPreset {
-  label: string;
-  repMin: number;
-  repMax: number;
-  rir: number;
-}
-
-export const GOALS: Record<ProgramGoal, GoalPreset> = {
-  force: { label: 'force', repMin: 3, repMax: 5, rir: 2 },
-  hypertrophie: { label: 'hypertrophie', repMin: 8, repMax: 12, rir: 2 },
-  endurance: { label: 'endurance', repMin: 15, repMax: 20, rir: 3 },
-};
-
-/** Du plus lourd au plus long : l'ordre des touches, et celui de la bibliotheque. */
-export const GOAL_ORDER: ProgramGoal[] = ['force', 'hypertrophie', 'endurance'];
+/** Ce que pre-remplit un exercice neuf : 8 a 12 repetitions, deux en reserve. */
+export const ITEM_DEFAULTS = { repMin: 8, repMax: 12, rir: 2 } as const;
 
 /** Identifiant lisible et stable derive du nom, aligne sur celui de l'import du classeur. */
 export function slug(text: string): string {
@@ -47,9 +35,9 @@ export function findExercise(exercises: Exercise[], name: string): Exercise | nu
 const uid = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-/** Un exercice neuf, aux valeurs de la famille. Elles restent modifiables ligne a ligne. */
-export function blankItem(goal: ProgramGoal): ProgramItem {
-  const preset = GOALS[goal];
+/** Un exercice neuf, aux valeurs par defaut. Elles restent modifiables ligne a ligne. */
+export function blankItem(): ProgramItem {
+  const preset = ITEM_DEFAULTS;
   return {
     id: uid('it'),
     exerciseId: '',
@@ -63,8 +51,8 @@ export function blankItem(goal: ProgramGoal): ProgramItem {
   };
 }
 
-export function blankProgram(goal: ProgramGoal, code: string): Program {
-  return { id: uid('prog'), code, name: 'Nouveau programme', goal, sessions: [] };
+export function blankProgram(code: string): Program {
+  return { id: uid('prog'), code, name: 'Nouveau programme', sessions: [] };
 }
 
 /**

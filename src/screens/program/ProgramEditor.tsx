@@ -1,6 +1,6 @@
-/** Un programme : son nom, son code, sa famille, ses seances. */
+/** Un programme : son nom, son code, ses seances. */
 import { KeyButton, PrimaryButton } from '../../components/Buttons';
-import { GOALS, GOAL_ORDER, blankItem } from '../../store/programs';
+import { blankItem } from '../../store/programs';
 import type { Program as ProgramType, ProgramSession } from '../../types';
 import { Field } from './fields';
 
@@ -38,30 +38,6 @@ export function ProgramEditor({
         />
       </Field>
 
-      {/* La famille pose les fourchettes des exercices a venir — et par elles, la
-          transposition des charges depuis les cycles deja joues. */}
-      <div>
-        <p className="label-text mb-1.5 text-p2 text-ash">famille</p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {GOAL_ORDER.map((goal) => (
-            <button
-              key={goal}
-              type="button"
-              onClick={() => onSave({ ...program, goal })}
-              className={`bevel-sm keycap label-text px-1 py-3 text-p2 ${
-                program.goal === goal ? 'bg-impact text-line' : 'bg-ink-2 text-ash'
-              }`}
-            >
-              {GOALS[goal].label}
-            </button>
-          ))}
-        </div>
-        <p className="label-text mt-1 text-p2 text-ash/70">
-          {GOALS[program.goal].repMin}–{GOALS[program.goal].repMax} reps · rir{' '}
-          {GOALS[program.goal].rir}
-        </p>
-      </div>
-
       <div className="grid gap-2">
         {program.sessions.map((session) => (
           <button
@@ -86,7 +62,7 @@ export function ProgramEditor({
               id: `ses-${Date.now().toString(36)}`,
               code,
               name: `Séance ${code}`,
-              items: [blankItem(program.goal)],
+              items: [blankItem()],
             };
             onSave({ ...program, sessions: [...program.sessions, session] });
             onOpenSession(session.id);

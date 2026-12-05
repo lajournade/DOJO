@@ -230,8 +230,8 @@ la série suivante et la charge reste la même.
 
 ### Le nouveau cycle [11]
 
-Quand vous changez de programme (par exemple de l'hypertrophie à la force), la charge d'un travail
-à 8 répétitions ne vaut rien pour 5. DOJO **transpose** alors la charge à partir de votre dernier
+Quand la fourchette de répétitions d'un exercice change (un nouveau programme, ou une fourchette
+corrigée dans l'éditeur), la charge d'un travail à 8 répétitions ne vaut rien pour 5. DOJO **transpose** alors la charge à partir de votre dernier
 RIR : 100 kg × 8 à RIR 2 donnent un maximum estimé de 133 kg, donc 107,5 kg pour 5 répétitions à
 RIR 2. Le briefing compte ces exercices comme `transposés` et l'arène les annonce par
 `nouveau cycle`. Toute la rampe d'échauffement est ajustée dans la même proportion. Dès la séance
@@ -273,8 +273,8 @@ catalogue le complète, puis `✓` (ou Entrée). `✕` ou Échap annule.
 ### Un exercice de plus [06]
 
 Dans la carte, `+ exercice` ajoute un exercice en fin de séance, et l'arène y va tout de suite ; ce
-que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu prend les valeurs de
-la famille du programme (par exemple 3 à 5 répétitions en force). Là encore, le programme n'est pas
+que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu prend les valeurs par
+défaut : 8 à 12 répétitions, RIR 2. Là encore, le programme n'est pas
 modifié, mais le rab entre au journal comme le reste.
 
 ### Abandonner un exercice [17]
@@ -445,19 +445,19 @@ période : par défaut les trente derniers jours.
 
 **[08]** La carte du programme, dans la section **programmes** de votre profil, ouvre la
 **bibliothèque**
-(`← profil` y ramène), rangée par famille : **force**
-(3 à 5 reps, RIR 2), **hypertrophie** (8 à 12 reps, RIR 2) et **endurance** (15 à 20 reps, RIR 3).
+(`← profil` y ramène) : la liste des programmes. L'hypertrophie est la seule référence du dojo, il
+n'y a pas de famille de programme à choisir.
 
 <p>
-  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5 avec choisir ce programme, P1 Full body en cours, boutons de création par famille">
-  <img src="manuel/26-editeur-programme.png" width="260" alt="L'éditeur du programme Full body : nom, code, famille, séances A et B, ajouter une séance, dupliquer">
+  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5 avec choisir ce programme, P1 Full body en cours, bouton créer un programme">
+  <img src="manuel/26-editeur-programme.png" width="260" alt="L'éditeur du programme Full body : nom, code, séances A et B, ajouter une séance, dupliquer">
 </p>
 
-- **Créer** : `+ force`, `+ hypertrophie` ou `+ endurance`. La famille pré-remplit les fourchettes
-  des exercices qu'on y ajoute ; tout se corrige ensuite ligne à ligne.
+- **Créer** : `+ créer un programme`. Chaque exercice qu'on y ajoute part sur 8 à 12 répétitions à
+  RIR 2 ; tout se corrige ensuite ligne à ligne.
 - **choisir ce programme** en fait votre programme en cours (celui du joueur, pas celui des autres)
   et vous ramène au profil. Le programme suivi porte `en cours`.
-- **Éditer** : touchez un programme pour changer son nom, son code et sa famille, ajouter une
+- **Éditer** : touchez un programme pour changer son nom et son code, ajouter une
   séance (`+ ajouter une séance`) ou le **dupliquer**.
 - **Supprimer** : appui long sur un programme, puis confirmation.
 

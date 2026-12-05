@@ -17,6 +17,7 @@ import { isAbandoned, isDone } from './entries.mjs';
 import { withExerciseFamily } from './exercise-families.mjs';
 import { compareLogs, currentSession, latestTodayLog } from './journal.mjs';
 import { endCursor, groupCursor, resumeCursor } from './plan.mjs';
+import { withoutGoal } from './programs.mjs';
 
 /**
  * Nombre d'identifiants d'operations retenus pour l'idempotence. Un telephone qui
@@ -148,8 +149,12 @@ const handlers = {
     else s.logs = s.logs.filter((log) => log !== live);
   },
 
-  /** L'editeur envoie le programme entier : plus simple et sans risque de divergence. */
-  'program.save': (s, { program }) => {
+  /**
+   * L'editeur envoie le programme entier : plus simple et sans risque de divergence. Une
+   * file d'avant peut encore porter la famille du programme (`goal`) : elle s'efface.
+   */
+  'program.save': (s, { program: sent }) => {
+    const program = withoutGoal(sent);
     const i = s.programs.findIndex((p) => p.id === program.id);
     if (i === -1) s.programs.push(program);
     else s.programs[i] = program;

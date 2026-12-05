@@ -14,13 +14,6 @@ export interface Exercise {
   tracking?: Tracking;
 }
 
-/**
- * Les trois familles de programme. La categorie ne pilote rien directement : elle
- * pre-remplit les fourchettes de repetitions, et ce sont elles qui commandent la
- * transposition des charges d'un cycle a l'autre (voir store/progression.ts).
- */
-export type ProgramGoal = 'force' | 'hypertrophie' | 'endurance';
-
 /** Un exercice tel que prescrit dans une seance du programme. */
 export interface ProgramItem {
   id: string;
@@ -55,7 +48,6 @@ export interface Program {
   id: string;
   code: string;
   name: string;
-  goal: ProgramGoal;
   sessions: ProgramSession[];
 }
 

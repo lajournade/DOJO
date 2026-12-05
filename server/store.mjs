@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { migrateJournal } from '../shared/journal.mjs';
 import { withExerciseFamily } from '../shared/exercise-families.mjs';
+import { withoutGoal } from '../shared/programs.mjs';
 
 const ROOT = dirname(import.meta.dirname);
 
@@ -82,8 +83,7 @@ async function settled(promise) {
  *
  * L'etat d'origine n'avait ni `users` ni `liveSessions`, et le programme en cours
  * etait marque sur le programme lui-meme. Tout ce qui existait appartient au
- * premier joueur ; les programmes rejoignent la categorie la plus courante, a
- * corriger d'un geste dans l'editeur. Renvoie vrai si quelque chose a bouge.
+ * premier joueur. Renvoie vrai si quelque chose a bouge.
  * @param {StoredState} s
  */
 function migrate(s) {
@@ -108,10 +108,7 @@ function migrate(s) {
   }
   delete s.liveSession;
 
-  for (const program of s.programs) {
-    program.goal ||= 'hypertrophie';
-    delete program.active;
-  }
+  for (const program of s.programs) delete program.active;
 
   return true;
 }
@@ -183,7 +180,11 @@ export function createStore({
       current.exercises[index] = classifiedExercise;
       classified = true;
     }
-    if (converted || unified || fresh || classified) await persist(current);
+    // La famille des programmes (`goal`) a disparu : un fichier qui en porte encore est reecrit.
+    const programs = current.programs.map((program) => withoutGoal(program));
+    const ungrouped = programs.some((program, index) => program !== current.programs[index]);
+    current.programs = programs;
+    if (converted || unified || fresh || classified || ungrouped) await persist(current);
 
     state = current;
     return state;
