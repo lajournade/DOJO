@@ -76,6 +76,21 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   En séance libre, sur un exercice chronométré ou sans fourchette, il reste `répétitions` ou
   `durée`.
 
+## Profil
+
+- **Thème et programme en cours se choisissent dans le profil, et nulle part ailleurs.** Les
+  touches `bleu`/`rose` du *select player* et `choisir ce programme` de la bibliothèque (carte et
+  éditeur) disparaissent : un réglage personnel a une seule place, l'écran du joueur. La
+  bibliothèque garde l'étiquette `en cours`, qui renseigne sans choisir.
+- **Le nom ouvre le profil, `changer` devient une touche à part.** Le bandeau du dojo menait au
+  *select player* ; le nom mène désormais au profil, et `changer` garde son libellé et sa cible.
+- **Pas de nouvelle opération** : taille (`heightCm`), poids (`weightKg`) et date de naissance
+  (`birthDate`) sont des champs optionnels de `User`, écrits par `user.upsert`. Absents ou `null` :
+  inconnus — pas de migration.
+- **Enregistré au fil de la saisie, sans bouton**, comme l'éditeur de programme. Une saisie qu'on
+  ne retient pas (hors bornes, nom vide) reste affichée et signalée, sans rien écrire ; vider un
+  champ efface la mesure. Le poids est un renseignement unique, pas encore un suivi dans le temps.
+
 ## Déploiement
 
 - **La prod est la pile Compose du dépôt** (projet `dojo`, proxy publié sur 5180), démarrée par

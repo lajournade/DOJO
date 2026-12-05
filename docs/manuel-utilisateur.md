@@ -46,7 +46,7 @@ séries.
 compte ni mot de passe.
 
 <p>
-  <img src="manuel/01-select-player.png" width="260" alt="L'écran select player : les portraits de Ludo et Marie, leurs touches bleu et rose, et le bouton nouveau joueur">
+  <img src="manuel/01-select-player.png" width="260" alt="L'écran select player : les portraits de Ludo et Marie, et le bouton nouveau joueur">
   <img src="manuel/02-nouveau-joueur.png" width="260" alt="La saisie du nom d'un nouveau joueur, avec les boutons annuler et entrer">
 </p>
 
@@ -54,13 +54,32 @@ compte ni mot de passe.
   dojo s'ouvre directement sur votre profil.
 - **Créer un joueur** : `+ nouveau joueur`, tapez un nom, puis `entrer`. `annuler` referme la
   saisie ; un nom vide n'est pas accepté.
-- **Choisir sa couleur** : les touches `bleu` et `rose` sous chaque portrait changent le thème de
-  l'application pour ce joueur. Le choix est enregistré sur le serveur et vous suit d'un téléphone à
-  l'autre.
 - **Supprimer un joueur** : appui long sur son portrait, puis confirmation. Son journal est supprimé
   avec lui.
 
 Le son est coupé au premier lancement ; l'icône de haut-parleur du dojo le rallume (et le recoupe).
+
+### Votre profil [21]
+
+Depuis le dojo, touchez le bandeau à votre nom (`profil`). C'est le **seul endroit** où se
+choisissent le thème et le programme en cours.
+
+<p>
+  <img src="manuel/31-profil.png" width="260" alt="Le profil de Ludo : nom, thème bleu choisi, programme Full body en cours, taille 178 cm, poids 76,5 kg, date de naissance et âge">
+</p>
+
+- **Nom** : tapez le nouveau nom, il est enregistré au fil de la frappe. Un nom vide n'est pas
+  accepté (`un nom est requis`) : l'ancien reste en place tant que le champ est vide.
+- **Thème** : `bleu` ou `rose` change les couleurs de l'application pour vous seul. Le choix vous
+  suit d'un téléphone à l'autre.
+- **Programme en cours** : touchez un programme de la bibliothèque pour le suivre ; il passe en jaune,
+  marqué `en cours`, et le dojo affiche ses séances. Les autres joueurs gardent le leur.
+- **Mensurations** : taille (cm), poids (kg, virgule acceptée) et date de naissance, dont l'âge se
+  déduit à côté. Une valeur hors de portée (taille hors de 100 à 250 cm, poids hors de 20 à 300 kg,
+  date à venir) est signalée en jaune et n'est pas enregistrée ; vider un champ efface le
+  renseignement.
+
+`← dojo` ramène au dojo : il n'y a rien à valider.
 
 ## 3. Le dojo : choisir son combat
 
@@ -74,7 +93,8 @@ Le dojo affiche votre **programme en cours** et ses séances.
   (`il y a 4 j`, `jamais joué`) et le tonnage soulevé ce jour-là. La tuile encadrée (elle clignote) est
   la séance jouée le moins récemment : la suggestion du jour, pas une obligation.
 - **Séance libre** démarre une séance sans programme (voir [§ 10](#10-la-séance-libre)).
-- Le bandeau à votre nom porte `changer`, qui ramène au *select player*.
+- Le bandeau à votre nom ouvre votre **profil** ; la touche `changer`, à côté, ramène au
+  *select player*.
 - En bas : **historique**, **statistiques** et **programme**.
 
 Sans programme en cours, le dojo affiche `aucun programme` et invite à lancer une séance libre ou
@@ -303,7 +323,7 @@ perdue. Au retour, le dojo affiche **CONTINUE ?** avec le nombre de séries déj
 vous ramène à la série exacte où vous en étiez.
 
 <p>
-  <img src="manuel/18-continuer.png" width="260" alt="Le dojo avec le bandeau CONTINUE ? P1-B · 1 série en cours">
+  <img src="manuel/18-continuer.png" width="260" alt="Le dojo avec le bandeau CONTINUE ? P1 · 1 série en cours">
 </p>
 
 ### Abandonner une séance [03]
@@ -359,7 +379,7 @@ l'arène) devient un bouton : un appui passe au joueur suivant, sans écran inte
 - Chaque arène se retrouve telle qu'on l'a laissée : la charge réglée mais pas encore validée, le
   combo, la série en cours.
 - L'en-tête affiche `1P` ou `2P`, comme sur une borne.
-- Le nom du joueur, lui, ouvre toujours le *select player*. Le téléphone retient le dernier joueur
+- La touche `changer`, elle, ouvre toujours le *select player*. Le téléphone retient le dernier joueur
   affiché.
 
 Seul dans le dojo, le portrait n'est qu'un dessin.
@@ -424,13 +444,14 @@ période : par défaut les trente derniers jours.
 (3 à 5 reps, RIR 2), **hypertrophie** (8 à 12 reps, RIR 2) et **endurance** (15 à 20 reps, RIR 3).
 
 <p>
-  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5 avec choisir ce programme, P1 Full body en cours, boutons de création par famille">
+  <img src="manuel/25-bibliotheque.png" width="260" alt="La bibliothèque : P2 Force 5x5, P1 Full body en cours, boutons de création par famille">
   <img src="manuel/26-editeur-programme.png" width="260" alt="L'éditeur du programme Full body : nom, code, famille, séances A et B, ajouter une séance, dupliquer">
 </p>
 
 - **Créer** : `+ force`, `+ hypertrophie` ou `+ endurance`. La famille pré-remplit les fourchettes
   des exercices qu'on y ajoute ; tout se corrige ensuite ligne à ligne.
-- **choisir ce programme** en fait votre programme en cours (celui du joueur, pas celui des autres).
+- Votre programme en cours porte `en cours`. Il se choisit depuis votre **profil**
+  ([§ 2](#votre-profil-21)), pas ici : la bibliothèque est commune, le choix est personnel.
 - **Éditer** : touchez un programme pour changer son nom, son code et sa famille, ajouter une
   séance (`+ ajouter une séance`) ou le **dupliquer**.
 - **Supprimer** : appui long sur un programme, puis confirmation.

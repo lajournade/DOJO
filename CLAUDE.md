@@ -126,7 +126,8 @@ figé : modifier un programme ne réécrit pas l'historique. Relations logiques 
 
 - `src/router.ts` : routeur maison sur l'History API (`navigate`, `useRoute`), routes typées.
 - `src/screens/` : Players (choix du profil) → Roster → PreFight/Arena (la séance) → Results ;
-  History, Statistics, Program (bibliothèque et éditeurs). Un écran trop gros se découpe dans
+  History, Statistics, Program (bibliothèque et éditeurs), Profile (nom, thème, programme en
+  cours, mensurations — seul endroit où se choisissent thème et programme). Un écran trop gros se découpe dans
   un dossier à son nom : `arena/` (en-tête, bandeau, carte d'exercice, compteurs, actions,
   vues « séance libre » et « compléter une reprise », brouillon par joueur `scratch.ts`,
   calculs purs `figures.ts`) et `program/` (bibliothèque, éditeurs, champs).
@@ -156,7 +157,7 @@ Vitest hérite de `vite.config.ts`. Environnement Node par défaut ; les tests d
 - `tests/shared/`, `tests/server/`, `tests/client/store/` : logique, persistance, migrations,
   routes. `tests/server/index.test.ts` lance le vrai `node server/index.mjs` (port, fichier,
   SIGTERM). `tests/client/screens|components|fx/` : écrans et composants isolés.
-- `tests/conops/` : un scénario métier par cas d'usage (01 à 19) ; monte `<App/>` sous jsdom
+- `tests/conops/` : un scénario métier par cas d'usage (01 à 21) ; monte `<App/>` sous jsdom
   contre le **vrai serveur** sur un port libre avec un `sport.json` temporaire. Utilitaires :
   `support/appareil.ts` (gestes : `clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…), `support/serveur.ts` (relit le fichier), `support/fabrique.ts` (états de

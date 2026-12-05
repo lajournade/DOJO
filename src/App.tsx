@@ -4,6 +4,7 @@ import { useRoute } from './router';
 import { Arena } from './screens/Arena';
 import { History } from './screens/History';
 import { Players } from './screens/Players';
+import { Profile } from './screens/Profile';
 import { Program } from './screens/Program';
 import { Results } from './screens/Results';
 import { Statistics } from './screens/Statistics';
@@ -56,6 +57,9 @@ function screen(route: string, userId: string | null) {
     }
     case '/program': {
       return <Program key={userId} />;
+    }
+    case '/profile': {
+      return <Profile key={userId} />;
     }
     case '/players': {
       return <Players />;

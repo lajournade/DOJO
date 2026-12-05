@@ -4,7 +4,16 @@
  */
 import { useSyncExternalStore } from 'react';
 
-const ROUTES = ['/', '/arena', '/history', '/stats', '/program', '/players', '/results'] as const;
+const ROUTES = [
+  '/',
+  '/arena',
+  '/history',
+  '/stats',
+  '/program',
+  '/players',
+  '/profile',
+  '/results',
+] as const;
 
 export type Route = (typeof ROUTES)[number];
 

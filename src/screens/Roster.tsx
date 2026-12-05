@@ -99,21 +99,22 @@ export function Roster() {
 
         {/* Qui joue, et de quoi en changer : l'application se partage a plusieurs. Le
             portrait passe au joueur suivant d'un appui — le relais sur un meme telephone —,
-            le nom ouvre le select player. */}
+            le nom ouvre le profil, `changer` le select player. */}
         <div className="mt-2 flex gap-2">
           <div className="bevel-sm keycap flex items-center bg-ink-2 p-1.5">
             <QuickSwitch scale={1} frame={frame} />
           </div>
           <button
             type="button"
-            onClick={() => navigate('/players')}
+            onClick={() => navigate('/profile')}
             className="bevel-sm keycap flex min-w-0 flex-1 items-center gap-2 bg-ink-2 p-1.5 text-left"
           >
             <span className="min-w-0 flex-1 truncate text-p2 font-bold uppercase text-bone">
               {state.user.name}
             </span>
-            <span className="label-text shrink-0 text-p2 text-ash">changer</span>
+            <span className="label-text shrink-0 text-p2 text-ash">profil</span>
           </button>
+          <KeyButton onClick={() => navigate('/players')}>changer</KeyButton>
         </div>
       </header>
 

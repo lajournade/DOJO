@@ -265,7 +265,7 @@ Les tests tournent sous Node ; ceux qui rendent l'interface le disent en tête d
   complète, reprise et abandon, machine prise, remplacer, ajouter un exercice, superset,
   bibliothèque, montée en charge, bloqué et décharge, transposition, réseau coupé, historique et
   export, multi-joueurs, deux joueurs sur un téléphone, reprendre depuis l'historique, abandon d'un
-  exercice, séance libre, statistiques, changer d'avis devant une confirmation. Chacun monte `<App/>` dans jsdom et parle au **vrai
+  exercice, séance libre, statistiques, changer d'avis devant une confirmation, profil. Chacun monte `<App/>` dans jsdom et parle au **vrai
   serveur**, lancé sur un port libre avec un `sport.json` temporaire ; `tests/support/appareil.ts`
   fait les gestes du pouce (`clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…) et `tests/support/serveur.ts` relit le fichier pour vérifier ce qui a
@@ -287,7 +287,8 @@ shared/     ce que client et serveur exécutent à l'identique :
 public/     icône, manifeste, et les deux polices bitmap embarquées
 src/        application React
   screens/     Players (le choix du profil), Roster (sélection de la séance), Arena (la
-               séance), Results, History, Statistics, Program (la bibliothèque et ses éditeurs)
+               séance), Results, History, Statistics, Program (la bibliothèque et ses éditeurs),
+               Profile (nom, thème, programme en cours, mensurations)
     arena/       les morceaux de l'arène, son brouillon par joueur et ses calculs purs
     program/     la bibliothèque, l'éditeur de programme, l'éditeur de séance, leurs champs
   components/  PreFight (le briefing d'avant-combat), FightIntro, barres de vie, compteurs,
@@ -318,9 +319,19 @@ Deux personnes qui s'entraînent ensemble n'ont souvent qu'un téléphone : un a
 suivant, sans écran intermédiaire, et mène là où il en est : son arène s'il a une séance en cours,
 le choix de la séance sinon. L'arène de chacun attend son retour telle qu'elle a été laissée —
 la charge réglée mais pas encore validée, le combo, la décharge consentie, les annonces déjà
-faites —, et le rang s'affiche en tête, `1P` ou `2P`, comme sur une borne. Le nom du joueur, lui,
-ouvre toujours le *select player* ; et l'appareil retient le dernier joueur affiché. Seul dans le
-dojo, le portrait n'est qu'un dessin.
+faites —, et le rang s'affiche en tête, `1P` ou `2P`, comme sur une borne. La touche `changer`,
+elle, ouvre toujours le *select player* ; et l'appareil retient le dernier joueur affiché. Seul dans
+le dojo, le portrait n'est qu'un dessin.
+
+Le nom du joueur, en tête du dojo, ouvre son **profil** : son nom, son thème (`bleu` ou `rose`),
+son programme en cours, et ce qu'il dit de lui — taille, poids, date de naissance (l'âge s'en
+déduit). C'est le seul endroit où se choisissent le thème et le programme en cours : le *select
+player* ne fait que désigner qui joue, la bibliothèque ne fait que signaler le programme suivi. Tout
+passe par `user.upsert` (fusion partielle), au fil de la saisie, sans bouton enregistrer. Une saisie
+implausible — taille hors de 100 à 250 cm, poids hors de 20 à 300 kg, date de naissance à venir ou
+d'avant 1900, nom vide — est signalée et ne s'écrit pas ; un champ vidé efface le renseignement
+(`null`). Ces champs sont optionnels : un état d'avant le profil se lit sans migration. Rien dans la
+progression n'en dépend encore.
 
 Un programme appartient à une famille — **force**, **hypertrophie** ou **endurance** — qui
 range la bibliothèque et pré-remplit les exercices qu'on y ajoute :
@@ -360,8 +371,8 @@ programme n'en sait rien : le rab vaut pour cette séance, et entre au journal c
 Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs de la
 famille du programme, à corriger au compteur.
 
-Choisir un programme le pose comme **programme en cours** — celui du joueur, pas celui du dojo : deux
-personnes peuvent suivre le même sans partager une seule charge.
+Choisir un programme, depuis le profil, le pose comme **programme en cours** — celui du joueur, pas
+celui du dojo : deux personnes peuvent suivre le même sans partager une seule charge.
 
 ### Séance libre
 

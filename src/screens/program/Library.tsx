@@ -10,13 +10,11 @@ export function Library({
   programs,
   activeId,
   onOpen,
-  onChoose,
   onCreate,
 }: {
   programs: ProgramType[];
   activeId: string | null;
   onOpen: (id: string) => void;
-  onChoose: (id: string) => void;
   onCreate: (goal: ProgramGoal) => void;
 }) {
   return (
@@ -37,7 +35,6 @@ export function Library({
                   program={program}
                   current={program.id === activeId}
                   onOpen={() => onOpen(program.id)}
-                  onChoose={() => onChoose(program.id)}
                 />
               ))}
             </div>
@@ -64,7 +61,7 @@ export function Library({
 
       {programs.length > 0 && (
         <p className="text-center text-p2 text-ash/70">
-          appui long sur un programme pour le supprimer
+          appui long sur un programme pour le supprimer · votre programme se choisit dans le profil
         </p>
       )}
     </div>
@@ -75,12 +72,10 @@ function ProgramCard({
   program,
   current,
   onOpen,
-  onChoose,
 }: {
   program: ProgramType;
   current: boolean;
   onOpen: () => void;
-  onChoose: () => void;
 }) {
   const hold = useHold(() => {
     if (confirmAction(`Supprimer le programme ${program.name} ?`)) {
@@ -118,16 +113,6 @@ function ProgramCard({
           <span className="text-ash">›</span>
         )}
       </button>
-
-      {!current && (
-        <button
-          type="button"
-          onClick={onChoose}
-          className="keycap label-text w-full border-t-2 border-line py-2 text-p2 text-cyan"
-        >
-          choisir ce programme
-        </button>
-      )}
 
       <div aria-hidden {...hold.gauge} />
     </div>

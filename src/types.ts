@@ -71,8 +71,16 @@ export interface User {
   /** Rang de couleur du costume, passe a `costume`. */
   palette: number;
   /** Theme visuel personnel du joueur. Absent dans les anciens états = bleu. */
-  theme?: 'blue' | 'pink';
+  theme?: Theme;
+  /** Taille en centimetres, renseignee depuis le profil. Absente ou nulle : inconnue. */
+  heightCm?: number | null;
+  /** Poids de corps en kilogrammes. Absent ou nul : inconnu. */
+  weightKg?: number | null;
+  /** Date de naissance au format du journal (`1990-04-12`), d'ou se deduit l'age. */
+  birthDate?: string | null;
 }
+
+export type Theme = 'blue' | 'pink';
 
 /** Une série enregistrée : reps === 0 marque l’abandon de cette occurrence de l’exercice. Le RIR n'est renseigne que sur la derniere serie d'un exercice. */
 export interface SetEntry {
