@@ -62,6 +62,11 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   une place fixe au bout de la ligne de l'historique ; le segment de la barre qui tombera au
   prochain coup bat. Le voyant en cours est blanc, pas seulement battant : sans mouvement
   (réglage système), il se distingue encore des séries passées.
+- **Le round et ses voyants quittent la carte d'exercice.** `ROUND 2` et ses voyants
+  redisaient ce que montre déjà la barre « exercice » du bandeau (un segment par série prévue,
+  celui en cours battant). La touche `historique ↗`, seule sur sa ligne, rejoint la rangée
+  d'étiquettes, en tête. Le lecteur d'écran entend toujours « série 2 sur 3 », désormais porté
+  par le bandeau.
 - **Le titre de l'exercice tient sur une ligne, seul.** Le compteur `good hits` à sa droite lui
   volait de la largeur et le renvoyait à la ligne sur les noms longs (« Extension triceps corde
   nuque poulie haute »). Il disparaît de la carte : le combo reste annoncé par le libellé qui

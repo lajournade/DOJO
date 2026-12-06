@@ -138,7 +138,7 @@ On y lit :
 
 <p>
   <img src="manuel/05-intro.png" width="260" alt="L'intro du combat : le combattant face à la séance A, Round 1, FIGHT!">
-  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, muscles, round 1 et ses trois voyants, compteurs de charge et de répétitions, jauge IMPACT du RIR">
+  <img src="manuel/06-arene.png" width="260" alt="L'arène sur le squat barre : barres de vie, chrono, muscles, compteurs de charge et de répétitions, jauge IMPACT du RIR">
 </p>
 
 De haut en bas :
@@ -146,9 +146,9 @@ De haut en bas :
 | Zone | Ce qu'elle montre |
 |---|---|
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
-| Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), puis la séance (`P1-A`) — et le **chrono** de la séance |
+| Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), un segment par série, puis la séance (`P1-A`) — et le **chrono** de la séance |
 | Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Le muscle en cours est encadré de blanc ; dessous, un segment par exercice de la séance |
-| Carte d'exercice | le nom, la touche `historique ↗` et le **round** (la série en cours), puis votre record et la touche `conseil` |
+| Carte d'exercice | le nom, puis la touche `historique ↗`, votre record et la touche `conseil` |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Jauge de puissance | **IMPACT** : cinq segments, de `4+` à `0` répétitions en réserve ; en toucher un valide la série avec ce RIR. Le crochet `cible` marque le RIR visé |
 
@@ -160,9 +160,8 @@ De haut en bas :
    ci-dessous). La série est enregistrée, les barres de vie descendent, et l'arène passe à la
    série suivante avec les mêmes valeurs.
 
-Chaque série est un **round** : `ROUND 2` est suivi d'un voyant par série prévue — jaune pour
-une série passée, blanc et battant pour celle en cours, creux pour celles qui restent. Dans la
-barre de vie de l'exercice, le segment qui tombera au prochain coup bat lui aussi.
+La série en cours se lit sur la barre de vie de l'exercice, dans le bandeau : un segment par
+série prévue, et celui qui tombera au prochain coup bat.
 
 Les séries enchaînées font monter un **combo**, annoncé par le libellé qui s'envole à chaque
 coup (`good`, `great`, `perfect`), pour le plaisir. Le nom de l'exercice tient toujours sur une
@@ -310,7 +309,7 @@ séance compte les exercices abandonnés à part. `annuler la dernière` revient
 séries (traction, dips, traction, dips…) au lieu de les jouer bloc par bloc.
 
 <p>
-  <img src="manuel/17-superset.png" width="260" alt="L'arène sur la traction : round 1 et ses voyants, étiquettes superset A et puis Dips">
+  <img src="manuel/17-superset.png" width="260" alt="L'arène sur la traction : étiquettes superset A et puis Dips">
   <img src="manuel/27-editeur-seance.png" width="260" alt="L'éditeur de la séance B : la barre jaune superset A relie traction et dips">
 </p>
 
@@ -511,7 +510,7 @@ est enregistrée sur le téléphone, et un badge **HORS LIGNE N** indique combie
 attendent d'être envoyées.
 
 <p>
-  <img src="manuel/14-hors-ligne.png" width="260" alt="L'arène avec le badge HORS LIGNE 4 dans l'en-tête">
+  <img src="manuel/14-hors-ligne.png" width="260" alt="L'arène avec le badge HORS LIGNE 2 dans l'en-tête">
 </p>
 
 - Tout part au serveur dès le retour du réseau, dans l'ordre, sans doublon. Toucher le badge relance

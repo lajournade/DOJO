@@ -1,12 +1,12 @@
 /**
- * L'exercice en cours : son titre (ou la cellule du remplacant), le round et ses voyants, la rangee d'etiquettes, le conseil d'execution, et l'annonce du jour — montee
- * ou palier.
+ * L'exercice en cours : son titre (ou la cellule du remplacant), la rangee d'etiquettes —
+ * l'historique en tete —, le conseil d'execution, et l'annonce du jour — montee ou palier.
+ * La serie en cours se lit dans le bandeau, sur la barre « exercice ».
  */
 import { motion } from 'motion/react';
 import { ExerciseInput } from '../../components/ExerciseInput';
 import { Plateau } from '../../components/Plateau';
 import { PowerUp } from '../../components/PowerUp';
-import { RoundMeter } from '../../components/RoundMeter';
 import { fitLineRef } from '../../fx/fit';
 import { kg } from '../../format';
 import { STEP_KG, deloadWeight, gainLabel } from '../../store/progression';
@@ -48,23 +48,6 @@ export function StepCard(props: Props) {
       {/* Le titre prend toute la largeur, sur une seule ligne. */}
       <Title {...props} />
 
-      {/* Le round a une place fixe, au bout de la ligne de l'historique. */}
-      <div className="mt-2 flex items-center justify-end gap-2">
-        {props.draftName === null && (
-          <button
-            type="button"
-            onClick={props.onHistory}
-            className="bevel-sm keycap mr-auto bg-ink-3 px-2 py-1.5 text-p1 text-impact"
-          >
-            historique ↗
-          </button>
-        )}
-        <RoundMeter
-          round={props.live.cursor.setIndex}
-          total={props.live.mode === 'free' ? null : step.sets}
-        />
-      </div>
-
       <StepTags {...props} />
 
       {showNotes && step.notes && (
@@ -76,11 +59,23 @@ export function StepCard(props: Props) {
   );
 }
 
-/** La rangee d'etiquettes : superset, record, montee ou palier. La cible de RIR est sur la jauge. */
+/**
+ * La rangee d'etiquettes : l'historique, superset, record, montee ou palier. La cible de RIR
+ * est sur la jauge.
+ */
 function StepTags({ step, figures, record, stall, banner, deloaded, ...props }: Props) {
   const { bump, upcoming } = figures;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {props.draftName === null && (
+        <button
+          type="button"
+          onClick={props.onHistory}
+          className="bevel-sm keycap bg-ink-3 px-2 py-1 text-p1 text-impact"
+        >
+          historique ↗
+        </button>
+      )}
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}

@@ -2,6 +2,8 @@
  * Le bandeau de combat, a la Street Fighter : le portrait du combattant, ses deux barres
  * de vie empilees — l'exercice, puis la seance —, le chrono de la seance au bout. Frais
  * jusqu'a la moitie de la seance, fatigue ensuite ; chaque serie validee le fait flasher.
+ * La barre « exercice » dit aussi la serie en cours : un segment par serie prevue, celui
+ * qui tombera au prochain coup bat ; le lecteur d'ecran l'entend en toutes lettres.
  */
 import { HealthBar, RoundClock } from '../../components/HealthBar';
 import { QuickSwitch } from '../../components/QuickSwitch';
@@ -31,6 +33,11 @@ export function CombatBanner({ live, step, figures, breath, striking, flash, ela
         flash={striking}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="sr-only">
+          {free
+            ? `série ${live.cursor.setIndex}`
+            : `série ${live.cursor.setIndex} sur ${step.sets}`}
+        </span>
         {free ? (
           <p className="label-text text-p2 text-impact">Séance libre · {done} séries réalisées</p>
         ) : (

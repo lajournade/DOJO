@@ -7,7 +7,6 @@ import type { Root } from 'react-dom/client';
 import { BigStepper } from '../../../src/components/BigStepper';
 import { FightIntro } from '../../../src/components/FightIntro';
 import { HealthBar, RoundClock } from '../../../src/components/HealthBar';
-import { RoundMeter } from '../../../src/components/RoundMeter';
 import { comboLabel } from '../../../src/fx/combo';
 import { useElapsed } from '../../../src/fx/elapsed';
 import { MuscleProgress } from '../../../src/components/MuscleProgress';
@@ -411,22 +410,6 @@ describe('les composants à horloge et la progression par muscle', () => {
         createElement(HealthBar, { name: 'exo', total: 4, done: 1, side: 'left', flash: 0 }),
       );
       expect(battant()).toBe(-1);
-    });
-
-    it('affiche le round et un voyant par serie : passe, en cours, a venir', async () => {
-      await rendre(createElement(RoundMeter, { round: 2, total: 3 }));
-      expect(racine.textContent).toContain('série 2 sur 3');
-      expect(racine.textContent).toContain('round 2');
-      const voyants = [...racine.querySelectorAll('[aria-hidden="true"] > span')];
-      const teinte = (v: Element) =>
-        ['impact', 'bone', 'ink-3'].find((t) => v.classList.contains(`bg-${t}`));
-      expect(voyants.map((v) => teinte(v))).toStrictEqual(['impact', 'bone', 'ink-3']);
-      expect(voyants[1]?.classList.contains('pulsing')).toBe(true);
-      // En seance libre, rien n'est prevu : le round seul, sans voyant.
-      await rendre(createElement(RoundMeter, { round: 4, total: null }));
-      expect(racine.textContent).toContain('série 4');
-      expect(racine.textContent).not.toContain('sur');
-      expect(racine.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(0);
     });
 
     it('nomme les combos', () => {
