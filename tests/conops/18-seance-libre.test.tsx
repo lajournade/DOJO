@@ -69,7 +69,7 @@ describe('ConOps 18 — la séance libre', () => {
       await app.valider(2);
       await app.clic('annuler la dernière');
       await app.valider(1);
-      await app.clic('carte →');
+      await app.clic('exos →');
       await app.clic('Dips');
       await app.attendre('série 3');
       await app.valider(0);
@@ -151,7 +151,7 @@ describe('ConOps 18 — la séance libre', () => {
       await add('Curl libre');
       await app.valider(2);
       // L'exercice joue reste sur la carte : un appui y ramene, a la serie suivante.
-      await app.clic('carte →');
+      await app.clic('exos →');
       await app.clic('Dips');
       await app.attendre('série 2');
       expect(app.texte()).toContain('Dips');

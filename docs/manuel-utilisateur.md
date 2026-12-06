@@ -145,11 +145,12 @@ De haut en bas :
 
 | Zone | Ce qu'elle montre |
 |---|---|
-| En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `carte →` |
-| Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), un segment par série, puis la séance (`P1-A`) — et le **chrono** de la séance |
+| En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `exos →` (la liste des exercices de la séance) |
+| Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), un segment par série, puis la séance (`P1-A`) — et le **chrono** de la séance, aussi haut que le portrait |
 | Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Le muscle en cours est encadré de blanc ; dessous, un segment par exercice de la séance |
-| Carte d'exercice | le nom, puis la touche `historique ↗`, votre record et la touche `conseil` |
+| Exercice | le nom, en grand, puis des étiquettes à lire (votre record, `superset`, `montée`, `bloqué`) |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
+| Touches | toutes sous les compteurs et de la même hauteur : `+ série`, `remplacer`, `historique ↗`, `conseil`, deux par rangée, puis `annuler la dernière` et `terminer` sur toute la largeur. Cette zone défile ; la jauge reste en place |
 | Jauge de puissance | **IMPACT** : cinq segments, de `4+` à `0` répétitions en réserve ; en toucher un valide la série avec ce RIR. Le crochet `cible` marque le RIR visé |
 
 ### Valider une série
@@ -165,16 +166,17 @@ série prévue, et celui qui tombera au prochain coup bat.
 
 Les séries enchaînées font monter un **combo**, annoncé par le libellé qui s'envole à chaque
 coup (`good`, `great`, `perfect`), pour le plaisir. Le nom de l'exercice tient toujours sur une
-ligne : plus il est long, plus il est écrit petit.
+ligne, à la plus grande taille possible : plus il est long, plus il est écrit petit.
 
 ### Le conseil et l'historique de l'exercice
 
 <p>
-  <img src="manuel/07-conseil.png" width="260" alt="Le conseil d'exécution du squat affiché sous la carte : dos droit, talons au sol">
+  <img src="manuel/07-conseil.png" width="260" alt="Le conseil d'exécution du squat ouvert sous les touches de l'exercice, avant terminer : dos droit, talons au sol">
   <img src="manuel/08-historique-exercice.png" width="260" alt="L'historique du squat ouvert pendant la séance : courbe de charge maximale et séances précédentes">
 </p>
 
-- `conseil` affiche la consigne d'exécution saisie dans le programme ; `masquer` la referme.
+- `conseil` affiche, juste sous sa touche, la consigne d'exécution saisie dans le programme ;
+  `masquer` la referme.
 - `historique ↗` ouvre la courbe et les séances précédentes de l'exercice, par-dessus l'arène ;
   `← retour` vous ramène exactement où vous en étiez.
 
@@ -201,7 +203,7 @@ Sur la toute dernière série de la séance, **IMPACT** devient **FINISH HIM**.
 
 - **+ série** ajoute une série à l'exercice en cours, pour cette séance seulement.
 - **annuler la dernière** retire la dernière série validée et y ramène, pour la refaire.
-- **remplacer**, **carte →** : voir [§ 7](#7-les-imprévus-en-salle).
+- **remplacer**, **exos →** : voir [§ 7](#7-les-imprévus-en-salle).
 - **terminer** clôt la séance avec ce qui a été fait (voir [§ 9](#9-terminer-reprendre-abandonner)).
 
 ## 6. La progression : montée, blocage, nouveau cycle
@@ -255,13 +257,13 @@ Sans RIR, rien n'est transposé ; l'arrondi se fait toujours vers le bas.
 
 ## 7. Les imprévus en salle
 
-### La machine est prise : la carte [04]
+### La machine est prise : la liste des exercices [04]
 
-`carte →` montre la séance entière : les exercices dans l'ordre prévu, une coche sur ce qui est
+`exos →` montre la séance entière : les exercices dans l'ordre prévu, une coche sur ce qui est
 fini, `en cours`, `entamé` sur ce qu'on a laissé en route, et le compte des exercices restants.
 
 <p>
-  <img src="manuel/12-carte.png" width="260" alt="La carte de la séance : squat fini, développé couché en cours, rowing barre à faire, bouton + exercice">
+  <img src="manuel/12-carte.png" width="260" alt="La liste des exercices de la séance : squat fini, développé couché en cours, rowing barre à faire, bouton + exercice">
 </p>
 
 - Touchez un exercice pour y aller. Un exercice entamé reprend à la série où vous l'aviez laissé.
@@ -286,7 +288,7 @@ catalogue le complète, puis `✓` (ou Entrée). `✕` ou Échap annule.
 
 ### Un exercice de plus [06]
 
-Dans la carte, `+ exercice` ajoute un exercice en fin de séance, et l'arène y va tout de suite ; ce
+Dans la liste des exercices (`exos →`), `+ exercice` ajoute un exercice en fin de séance, et l'arène y va tout de suite ; ce
 que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu prend les valeurs par
 défaut : 8 à 12 répétitions, RIR 2. Là encore, le programme n'est pas
 modifié, mais le rab entre au journal comme le reste.
@@ -300,7 +302,7 @@ Une douleur, un exercice impossible ? Mettez les **répétitions à 0** (touchez
   <img src="manuel/30-abandon-exercice.png" width="260" alt="Répétitions à zéro : le bouton principal devient ABANDONNER L'EXERCICE">
 </p>
 
-L'exercice est marqué `abandonné` sur la carte, l'arène passe au suivant, et le bilan de fin de
+L'exercice est marqué `abandonné` dans la liste des exercices, l'arène passe au suivant, et le bilan de fin de
 séance compte les exercices abandonnés à part. `annuler la dernière` revient sur l'abandon.
 
 ## 8. Le superset
@@ -372,8 +374,8 @@ exercices au fur et à mesure.
 - La jauge **valider la série** enregistre avec son RIR, comme en séance programmée, mais sans
   crochet `cible` ; il n'y a ni nombre de séries prévu ni proposition de charge.
 - L'exercice continue tant que vous validez : pour passer au suivant, **Ajouter un exercice** ou
-  la **carte**.
-- **Ajouter un exercice** poursuit la séance ; la **carte** ou la liste des exercices déjà joués
+  **exos →**.
+- **Ajouter un exercice** poursuit la séance ; **exos →** ou la liste des exercices déjà joués
   permettent d'y revenir (la numérotation des séries continue). Ressaisir le même nom le reprend
   aussi, sans doublon.
 - **terminer** clôt la séance : elle rejoint l'historique et l'export sous le code `LIBRE`. Une

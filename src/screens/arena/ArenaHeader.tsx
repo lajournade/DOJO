@@ -1,4 +1,4 @@
-/** L'en-tete de l'arene : quitter, qui joue, l'etat du reseau, et la carte de la seance. */
+/** L'en-tete de l'arene : quitter, qui joue, l'etat du reseau, et la liste des exercices de la seance. */
 import { HeaderButton } from '../../components/Buttons';
 import { confirmAction } from '../../fx/confirm';
 import { navigate } from '../../router';
@@ -36,12 +36,14 @@ export function ArenaHeader({ live, users, user, status, pending, onMap }: Props
       <div className="flex items-center gap-2">
         {/* Le reseau peut tomber en pleine seance : on le signale sans jamais interrompre. */}
         {status === 'offline' && (
-          <span className="bevel-sm numeric fight-text bg-blood/30 px-1.5 py-0.5 text-p1 text-impact">
+          <span className="bevel-sm numeric fight-text whitespace-nowrap bg-blood/30 px-1.5 py-0.5 text-p1 text-impact">
             hors ligne {pending}
           </span>
         )}
-        {/* La seance entiere, et le saut vers un autre exercice quand la machine est prise. */}
-        <HeaderButton onClick={onMap}>carte →</HeaderButton>
+        {/* La liste des exercices de la seance, et le saut vers un autre quand la machine est
+            prise. `exos`, comme le `EXO 1/7` du bandeau : `exercices` ne laissait plus la
+            place au nom du joueur a cote du badge hors ligne. */}
+        <HeaderButton onClick={onMap}>exos →</HeaderButton>
       </div>
     </header>
   );

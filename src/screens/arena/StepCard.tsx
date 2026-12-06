@@ -1,7 +1,8 @@
 /**
- * L'exercice en cours : son titre (ou la cellule du remplacant), la rangee d'etiquettes —
- * l'historique en tete —, le conseil d'execution, et l'annonce du jour — montee ou palier.
- * La serie en cours se lit dans le bandeau, sur la barre « exercice ».
+ * L'exercice en cours : son titre (ou la cellule du remplacant), la rangee d'etiquettes, et
+ * l'annonce du jour — montee ou palier. Rien ici ne se touche, hors l'annonce : les touches
+ * (historique, conseil) sont sous les compteurs. La serie en cours se lit dans le bandeau,
+ * sur la barre « exercice ».
  */
 import { motion } from 'motion/react';
 import { ExerciseInput } from '../../components/ExerciseInput';
@@ -29,14 +30,11 @@ interface Props {
   draftName: string | null;
   onDraftName: (name: string | null) => void;
   onReplace: (name: string) => void;
-  showNotes: boolean;
-  onToggleNotes: () => void;
-  onHistory: () => void;
   onDeload: (stall: Stall) => void;
 }
 
 export function StepCard(props: Props) {
-  const { step, showNotes } = props;
+  const { step } = props;
   return (
     <motion.section
       key={step.id}
@@ -50,32 +48,20 @@ export function StepCard(props: Props) {
 
       <StepTags {...props} />
 
-      {showNotes && step.notes && (
-        <p className="bevel-sm mt-2 bg-ink-2 p-2.5 text-p2 text-ash">{step.notes}</p>
-      )}
-
       <Announce {...props} />
     </motion.section>
   );
 }
 
 /**
- * La rangee d'etiquettes : l'historique, superset, record, montee ou palier. La cible de RIR
- * est sur la jauge.
+ * La rangee d'etiquettes : superset, record, montee ou palier. La cible de RIR est sur la
+ * jauge. Vide (premiere seance, sans superset), elle garde la hauteur d'une etiquette :
+ * les compteurs ne sautent pas d'un exercice a l'autre.
  */
-function StepTags({ step, figures, record, stall, banner, deloaded, ...props }: Props) {
+function StepTags({ step, figures, record, stall, banner, deloaded }: Props) {
   const { bump, upcoming } = figures;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {props.draftName === null && (
-        <button
-          type="button"
-          onClick={props.onHistory}
-          className="bevel-sm keycap bg-ink-3 px-2 py-1 text-p1 text-impact"
-        >
-          historique ↗
-        </button>
-      )}
+    <div className="mt-2 flex min-h-7 flex-wrap items-center gap-1.5">
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}
@@ -89,15 +75,6 @@ function StepTags({ step, figures, record, stall, banner, deloaded, ...props }: 
         <Tag tone="jade">déchargé −{kg(STEP_KG)}</Tag>
       ) : (
         stall && !banner && <Tag tone="warn">bloqué {stall.sessions} séances</Tag>
-      )}
-      {step.notes && (
-        <button
-          type="button"
-          onClick={props.onToggleNotes}
-          className="bevel-sm keycap fight-text bg-ink-3 px-2 py-1 text-p1 text-ash"
-        >
-          {props.showNotes ? 'masquer' : 'conseil'}
-        </button>
       )}
     </div>
   );
@@ -151,7 +128,7 @@ function FittedTitle({ name }: { name: string }) {
   return (
     <h1
       ref={fitLineRef}
-      className="fight-shadow-fit truncate text-p3 font-bold uppercase leading-8 text-bone"
+      className="fight-shadow-fit truncate text-p4 font-bold uppercase leading-10 text-bone"
     >
       {name}
     </h1>

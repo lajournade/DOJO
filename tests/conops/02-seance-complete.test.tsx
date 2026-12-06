@@ -66,6 +66,14 @@ describe('une seance complete', () => {
     expect(app.texte()).toContain('temps');
     expect(app.texte()).toMatch(/\d{2}:\d{2}/u);
 
+    // Toutes les touches de l'arene sont sous les compteurs, aucune entre le titre et eux.
+    const boutons = [...app.racine.querySelectorAll('button')].map((b) => b.textContent);
+    const compteurs = boutons.indexOf('+');
+    expect(compteurs).toBeGreaterThan(0);
+    expect(boutons.indexOf('historique ↗')).toBeGreaterThan(compteurs);
+    expect(boutons.indexOf('+ série')).toBeGreaterThan(compteurs);
+    expect(boutons.indexOf('terminer')).toBeGreaterThan(compteurs);
+
     // En pleine serie, l'historique de l'exercice s'ouvre par-dessus l'arene, et la referme
     // telle qu'elle etait.
     await app.clic('historique ↗');
@@ -161,6 +169,10 @@ describe("le conseil d'execution", () => {
     expect(app.texte()).not.toContain('dos droit');
     await app.clic('conseil');
     await app.attendre('dos droit, talons au sol');
+    // Il s'ouvre sous sa touche, avant celles de la seance : pas sous `terminer`, hors champ.
+    const ecran = app.texte();
+    expect(ecran.indexOf('dos droit')).toBeGreaterThan(ecran.indexOf('masquer'));
+    expect(ecran.indexOf('dos droit')).toBeLessThan(ecran.indexOf('terminer'));
     await app.clic('masquer');
     await app.attendreAbsence('dos droit, talons au sol');
   });

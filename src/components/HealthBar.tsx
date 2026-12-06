@@ -74,9 +74,10 @@ export function HealthBar({ name, total, done, side, flash, marked = false }: Pr
 
 /**
  * La boite centrale du bandeau : le chrono de la seance, minutes et secondes
- * ecoulees depuis le premier round.
+ * ecoulees depuis le premier round. `fill` lui donne la hauteur de sa rangee — celle du
+ * portrait, dans le bandeau de l'arene — plutot que sa hauteur propre.
  */
-export function RoundClock({ seconds }: { seconds: number }) {
+export function RoundClock({ seconds, fill = false }: { seconds: number; fill?: boolean }) {
   const total = Math.max(0, Math.floor(seconds));
   // Deux chiffres de minutes tant que possible ; au-dela de 99, la boite s'elargit
   // plutot que de plafonner sur un nombre faux.
@@ -84,7 +85,11 @@ export function RoundClock({ seconds }: { seconds: number }) {
   const ss = String(total % 60).padStart(2, '0');
 
   return (
-    <div className="bevel-in flex h-14 min-w-14 shrink-0 flex-col items-center justify-center bg-line px-1 opacity-90">
+    <div
+      className={`bevel-in flex min-w-14 shrink-0 flex-col items-center justify-center bg-line px-1 opacity-90 ${
+        fill ? 'self-stretch' : 'h-14'
+      }`}
+    >
       {/* Silkscreen plutot que Press Start 2P : un cadratin par glyphe ne tiendrait
           pas cinq caracteres dans la boite. */}
       <span className="label-text numeric text-p2 text-bone">

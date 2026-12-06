@@ -6,7 +6,7 @@
  */
 
 /** Les paliers essayes, du plus grand au plus petit. */
-export const FIT_SIZES = ['p3', 'p2', 'p1'] as const;
+export const FIT_SIZES = ['p4', 'p3', 'p2', 'p1'] as const;
 
 /** Pose sur `el` le premier palier ou son texte tient sans deborder ; rend ce palier. */
 export function fitLine(el: HTMLElement): (typeof FIT_SIZES)[number] {

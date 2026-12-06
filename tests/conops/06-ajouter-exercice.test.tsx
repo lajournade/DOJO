@@ -38,7 +38,7 @@ describe('ajouter un exercice depuis la carte', () => {
   });
 
   it("un exercice connu arrive avec ses series et sa charge, et l'arene y va", async () => {
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('exercice');
     await app.saisir('input[list="exercices-carte"]', 'dips');
@@ -59,7 +59,7 @@ describe('ajouter un exercice depuis la carte', () => {
   });
 
   it('un inconnu prend les valeurs par defaut et entre au catalogue', async () => {
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé'); // Le squat, laisse a sa deuxieme serie
     await app.clic('exercice');
@@ -91,7 +91,7 @@ describe('ajouter un exercice depuis la carte', () => {
   });
 
   it('ferme la cellule sans rien ajouter sur un nom vide', async () => {
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('exercice');
     await app.clic('✓');

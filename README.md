@@ -345,13 +345,13 @@ séries au lieu de les jouer bloc par bloc : traction, dips, traction, dips. Sé
 exercices défait le superset : la lettre ne survit pas à la rupture, elle ne décrit rien
 d'autre que le voisinage.
 
-Une machine prise n'arrête pas la séance : dans l'arène, `carte` ouvre la séance entière —
+Une machine prise n'arrête pas la séance : dans l'arène, `exos →` ouvre la liste des exercices de la séance —
 les exercices dans l'ordre prévu, une coche sur ce qui est fini, `entamé` sur ce qu'on a
 laissé en route — et un appui sur un exercice y mène. L'ordre du plan ne bouge jamais : un
 exercice terminé, le combat reprend sur le premier non terminé dans l'ordre prévu, c'est ce
 qui ramène de lui-même sur ce qu'on a sauté. Un superset s'entre d'un bloc, un exercice entamé
 reprend à la série où on l'avait laissé, et si la machine est toujours prise en y revenant, la
-carte est là pour en choisir un autre. Un exercice qu'on ne fera pas se laisse simplement de
+liste est là pour en choisir un autre. Un exercice qu'on ne fera pas se laisse simplement de
 côté : `terminer` clôt la séance avec ce qui a été joué.
 
 Et si la machine ne se libérera pas, `remplacer` met un autre exercice à sa place — pour
@@ -360,7 +360,7 @@ tape un nom, le catalogue le complète. Un exercice déjà joué ramène son nom
 sa charge de l'historique ; un nom nouveau garde ce qui était au compteur, à corriger à la
 main, et entre au catalogue pour être proposé la prochaine fois.
 
-Et un exercice de plus se glisse en fin de séance depuis la carte : `+ exercice`, un nom, et
+Et un exercice de plus se glisse en fin de séance depuis cette liste : `+ exercice`, un nom, et
 l'arène y va tout de suite — ce qu'on quittait reste `entamé` et revient à son tour. Là aussi le
 programme n'en sait rien : le rab vaut pour cette séance, et entre au journal comme le reste.
 Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs par
@@ -378,7 +378,7 @@ saisie reprend la dernière série connue du joueur (sinon 0 kg et 8 répétitio
 chaque série reprend les valeurs de la précédente. Aucune progression automatique ni
 nombre de séries prévu. Chaque série se valide par la jauge de RIR, sans crochet `cible`,
 et l'exercice continue tant qu'on valide : on passe au suivant par **Ajouter un exercice** ou
-la carte. Comme en séance
+`exos →`. Comme en séance
 programmée, la barre des muscles affiche toujours les huit muscles, même ceux qui n’ont
 encore aucun exercice.
 
@@ -436,7 +436,7 @@ l'arène : sans couleur sous 6, jaune au maintien, vert en progression (et au-de
 jamais rouge : moins de séries est un choix, pas un retard. La bande de fond marque 12 à 20, un
 trait le seuil de 6. Le rang de fin de séance reste au tonnage.
 
-**Ajouter un exercice** poursuit la séance ; la **carte** permet de revenir à un exercice
+**Ajouter un exercice** poursuit la séance ; **exos →** permet de revenir à un exercice
 et de continuer sa numérotation. Sélectionner à nouveau le même nom le reprend aussi.
 Seul **terminer** clôt la séance : elle rejoint l’historique et le CSV sous `LIBRE`,
 et nourrit l’historique de chaque exercice. Une séance vide ne crée aucun journal.

@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 
-/** Retour, quitter, carte : un libelle court en Press Start 2P, sans accent. */
+/** Retour, quitter, exos : un libelle court en Press Start 2P, sans accent. */
 export function HeaderButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button

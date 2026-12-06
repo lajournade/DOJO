@@ -7,10 +7,11 @@ import { fitLine, fitLineRef } from '../../../src/fx/fit';
 
 /**
  * Le titre tenu sur une ligne. jsdom ne mesure rien : la largeur du texte est simulee a
- * partir de son nombre de caracteres et de la taille posee (20, 12 ou 6 px par caractere
- * pour p3, p2, p1), dans une boite de `boite.largeur` px.
+ * partir de son nombre de caracteres et de la taille posee (26, 20, 12 ou 6 px par
+ * caractere pour p4, p3, p2, p1), dans une boite de `boite.largeur` px.
  */
 const AVANCE: Record<string, number> = {
+  'var(--text-p4)': 26,
   'var(--text-p3)': 20,
   'var(--text-p2)': 12,
   'var(--text-p1)': 6,
@@ -46,8 +47,9 @@ describe('un titre sur une ligne', () => {
 
   describe('la mesure', () => {
     it('garde la plus grande taille ou le texte tient, et descend de palier en palier', () => {
-      expect(fitLine(titre('SQUAT BARRE'))).toBe('p3'); // 220 px
-      expect(fitLine(titre('Élévations latérales'))).toBe('p2'); // 400 px, puis 240
+      expect(fitLine(titre('SQUAT BARRE'))).toBe('p4'); // 286 px
+      expect(fitLine(titre('Rowing barre T'))).toBe('p3'); // 364 px, puis 280
+      expect(fitLine(titre('Élévations latérales'))).toBe('p2'); // 520, 400, puis 240
       const long = titre('Extension triceps corde nuque poulie haute');
       expect(fitLine(long)).toBe('p1'); // 504 px en p2, 252 en p1
       expect(long.style.fontSize).toBe('var(--text-p1)');
@@ -97,7 +99,7 @@ describe('un titre sur une ligne', () => {
 
     it('ajuste au montage et quand le texte change, sans ResizeObserver ni polices', async () => {
       await monter('SQUAT BARRE');
-      expect(taille()).toBe('var(--text-p3)');
+      expect(taille()).toBe('var(--text-p4)');
       await monter('Élévations latérales');
       expect(taille()).toBe('var(--text-p2)');
       act(() => root.unmount());
@@ -118,7 +120,7 @@ describe('un titre sur une ligne', () => {
       const charger = policesEnAttente();
 
       await monter('SQUAT BARRE');
-      expect(taille()).toBe('var(--text-p3)');
+      expect(taille()).toBe('var(--text-p4)');
 
       // La boite retrecit : le titre descend d'un palier.
       boite.largeur = 200;
@@ -131,7 +133,7 @@ describe('un titre sur une ligne', () => {
         charger();
         await Promise.resolve();
       });
-      expect(taille()).toBe('var(--text-p3)');
+      expect(taille()).toBe('var(--text-p4)');
 
       act(() => root.unmount());
       expect(observateur.disconnect).toHaveBeenCalledWith();
@@ -147,7 +149,7 @@ describe('un titre sur une ligne', () => {
         charger();
         await Promise.resolve();
       });
-      expect(h1?.style.fontSize).toBe('var(--text-p3)');
+      expect(h1?.style.fontSize).toBe('var(--text-p4)');
     });
   });
 });

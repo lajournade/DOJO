@@ -9,7 +9,10 @@ const SKINS = {
   warn: 'pulsing bg-blood-hot text-bone',
 } as const;
 
-/** Une etiquette de la rangee sous le titre de l'exercice. */
+/**
+ * Une etiquette de la rangee sous le titre de l'exercice. A plat, sans le relief des
+ * touches : elle se lit, elle ne se touche pas.
+ */
 export function Tag({
   children,
   tone = 'neutral',
@@ -17,5 +20,5 @@ export function Tag({
   children: ReactNode;
   tone?: keyof typeof SKINS;
 }) {
-  return <span className={`bevel-sm label-text px-2 py-1 text-p2 ${SKINS[tone]}`}>{children}</span>;
+  return <span className={`label-text px-2 py-0.5 text-p2 ${SKINS[tone]}`}>{children}</span>;
 }

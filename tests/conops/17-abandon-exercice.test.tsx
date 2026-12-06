@@ -43,7 +43,7 @@ describe('ConOps 17 — abandonner un exercice', () => {
     await serveur.arreter();
     await zero();
     await app.attendre('Dips');
-    await app.clic('carte →');
+    await app.clic('exos →');
     expect(app.texte()).toContain('abandonné');
     expect(app.texte()).toContain('1/3 séries');
     await app.clic('← retour');

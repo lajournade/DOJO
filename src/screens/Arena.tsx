@@ -70,7 +70,7 @@ export function Arena() {
   const [flash, setFlash] = useState(0);
   const [striking, setStriking] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
-  // La carte de la seance, par-dessus l'arene : pour aller jouer un autre exercice.
+  // La liste des exercices de la seance, par-dessus l'arene : pour aller en jouer un autre.
   const [showMap, setShowMap] = useState(false);
   const [adding, setAdding] = useState(false);
   // Monte la vue couteuse de progression uniquement a la demande.
@@ -331,9 +331,6 @@ export function Arena() {
             setDraftName(null);
             sfx.select();
           }}
-          showNotes={showNotes}
-          onToggleNotes={() => setShowNotes((v) => !v)}
-          onHistory={() => setShowHistory(true)}
           onDeload={deload}
         />
         <Counters
@@ -348,7 +345,11 @@ export function Arena() {
 
         <SecondaryActions
           live={live}
+          step={step}
           replacing={draftName !== null}
+          showNotes={showNotes}
+          onToggleNotes={() => setShowNotes((v) => !v)}
+          onHistory={() => setShowHistory(true)}
           onAddExercise={() => openMap(true)}
           onReplace={() => setDraftName('')}
           onUndo={() => {

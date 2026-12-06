@@ -76,6 +76,29 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   8 px. Ce qui déborde encore à 8 px finit en points de suspension. La hauteur de ligne reste
   celle de 24 px, pour que rien ne bouge en dessous d'un exercice à l'autre, et l'ombre suit la
   taille (`fight-shadow-fit`, 1/8 d'em) : fixe à 3 px, elle doublait chaque lettre à 8 px.
+- **Toutes les touches de l'arène sous les compteurs, de la même hauteur.** `historique ↗` et
+  `conseil` vivaient dans la rangée d'étiquettes, au-dessus des compteurs, en 8 px sur 20 px de
+  haut, quand `+ série`, `remplacer` et `terminer` étaient dessous, en 16 px sur 40 : deux
+  endroits et deux tailles pour un même genre de geste. Elles rejoignent la grille sous les
+  compteurs, toutes à 48 px (la hauteur des touches d'en-tête) : l'exercice deux par rangée
+  (`+ série`, `remplacer`, `historique ↗`, `conseil`), une touche seule prenant sa rangée
+  entière, puis la séance sur toute la largeur (`annuler la dernière`, `terminer`) — à deux par
+  rangée, `annuler la dernière` ne tient pas en 16 px. Le conseil s'ouvre entre les deux
+  groupes, sous sa touche : sous `terminer`, il tombait hors de l'écran dans Safari. Les
+  étiquettes (record, superset, montée, bloqué) perdent leur relief : à plat, elles se lisent
+  et ne se prennent plus pour des touches. Leur rangée garde sa hauteur vide, pour que les
+  compteurs ne sautent pas d'un exercice à l'autre.
+- **Le titre monte jusqu'à 32 px.** Plafonné à 24 px, « Squat barre » n'occupait que la moitié
+  de la largeur. Le palier 32 px (`p4`) s'ajoute en tête de `FIT_SIZES` ; la hauteur de ligne
+  suit le plus grand palier (40 px). 48 px aurait rendu les noms courts démesurés et coûté
+  16 px de hauteur de plus.
+- **Le chrono a la hauteur du portrait.** Fixe à 56 px, la boîte flottait à côté d'un portrait
+  de 78 px ; dans le bandeau, elle s'étire sur la rangée (`RoundClock fill`). Ailleurs (séance
+  libre vide), elle garde sa hauteur propre.
+- **`carte →` devient `exos →`.** « Carte » ne disait pas qu'on y trouve la liste des exercices
+  de la séance. `exercices →` le disait, mais, hors ligne et à deux joueurs, ne laissait plus la
+  place au nom à côté du badge `hors ligne` ; `exos` reprend le `EXO 1/7` du bandeau, juste
+  dessous.
 - **Le RIR se dit à chaque série, et c'est lui qui valide.** Saisi sur la seule dernière série,
   il ne disait rien des autres : impossible de savoir lesquelles étaient assez proches de
   l'échec pour compter dans le volume. Un sélecteur de plus à chaque série aurait ajouté un

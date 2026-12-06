@@ -40,7 +40,7 @@ describe('machine prise : la carte de la seance', () => {
   });
 
   it("montre la seance entiere et saute a l'exercice choisi", async () => {
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('3 restants / 3');
     expect(app.texte()).toContain('en cours');
     expect(app.texte()).toContain('0/2 séries');
@@ -57,7 +57,7 @@ describe('machine prise : la carte de la seance', () => {
     expect(app.texte()).toContain('Squat barre');
     expect(app.texte()).toContain('série 1 sur 2');
 
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('2 restants / 3');
     const fini = app.racine.querySelector('[aria-label="fini"]');
     expect(fini).not.toBeNull();
@@ -72,11 +72,11 @@ describe('machine prise : la carte de la seance', () => {
   it("marque « entame » ce qu'on laisse en route, et y ramene", async () => {
     await app.valider(); // Squat 1/2
     await app.attendre('série 2 sur 2');
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('Développé couché');
     await app.attendre('exo 2/3');
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé');
     expect(app.texte()).toContain('1/2 séries');
@@ -84,7 +84,7 @@ describe('machine prise : la carte de la seance', () => {
     await app.clic('Squat barre');
     await app.attendre('exo 1/3');
     expect(app.texte()).toContain('série 2 sur 2');
-    await app.clic('carte →');
+    await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('Développé couché');
     await app.attendre('exo 2/3');
