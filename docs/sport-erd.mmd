@@ -9,6 +9,22 @@ erDiagram
     JOURNAL ||--o{ ETAPE_PLAN : "conserve un instantane"
     EXERCICE o|..o{ SERIE : "reference historique"
     EXERCICE o|..o{ ETAPE_PLAN : "reference historique"
+    SALLE o|--o{ JOUEUR : "salle du joueur"
+    MACHINE o|--o{ EXERCICE : "se joue sur"
+    SALLE }o..o{ MACHINE : "par la marque (brands / brand)"
+
+    SALLE {
+        string id PK
+        string name
+        string brands "liste de marques"
+    }
+    MACHINE {
+        string id PK
+        string name "nom lu sur la machine"
+        string aka "autres noms, optionnel"
+        string brand "nullable - materiel sans marque"
+        string category "selectorized, plate, cable, free ou cardio"
+    }
 
     JOUEUR {
         string id PK
@@ -19,6 +35,7 @@ erDiagram
         int heightCm "nullable, profil"
         float weightKg "nullable, profil"
         string birthDate "nullable, profil"
+        string gymId FK "nullable, profil"
     }
     PROGRAMME {
         string id PK
@@ -36,6 +53,7 @@ erDiagram
         string muscle "principal, nullable"
         string secondary "liste"
         string tracking "reps ou duration"
+        string machineId FK "nullable - avant les machines"
     }
     EXERCICE_PRESCRIT {
         string id PK

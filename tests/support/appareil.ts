@@ -48,6 +48,13 @@ export interface Appareil {
   attendreAbsence: (texte: string, delai?: number) => Promise<void>;
   /** La file d'envoi videe : ce qui a ete fait est sur le serveur. */
   attendreSynchro: () => Promise<void>;
+  /**
+   * Dans le catalogue ouvert : tape `recherche` et prend le premier exercice propose, ou celui
+   * de cet identifiant s'il est donne.
+   */
+  choisirExercice: (recherche: string, exerciseId?: string) => Promise<void>;
+  /** Dans le catalogue ouvert : cree l'exercice `nom` sur la machine `machineId`. */
+  creerExercice: (nom: string, machineId: string) => Promise<void>;
   /** Depuis le dojo, le profil puis la carte du programme : le seul chemin vers la bibliotheque. */
   ouvrirProgrammes: () => Promise<void>;
   /** Rechargement de la page : memes localStorage et URL, modules neufs. */
@@ -60,6 +67,9 @@ export interface Appareil {
 const fetchReel = globalThis.fetch;
 
 const NOM_APPAREIL = '__appareil__';
+
+/** La barre de recherche du catalogue plein ecran. */
+const RECHERCHE = 'input[aria-label="rechercher un exercice"]';
 
 function plusProfond(racine: HTMLElement, accepte: (t: string) => boolean): HTMLElement | null {
   const tous = [...racine.querySelectorAll<HTMLElement>('*')].filter((el) =>
@@ -250,6 +260,17 @@ export async function demarrerAppareil(
           (!file || file === '[]') && !texte().includes('sync') && !texte().includes('hors ligne')
         );
       }),
+    async choisirExercice(recherche, exerciseId) {
+      await appareil.saisir(RECHERCHE, recherche);
+      await appareil.cliquer(
+        exerciseId ? `[data-exercise-id="${exerciseId}"]` : '[data-exercise-id]',
+      );
+    },
+    async creerExercice(nom, machineId) {
+      await appareil.saisir(RECHERCHE, nom);
+      await appareil.clicContenant(`créer « ${nom} »`);
+      await appareil.cliquer(`[data-machine-id="${machineId}"]`);
+    },
     async ouvrirProgrammes() {
       await appareil.clic('profil');
       await attendre('mensurations');

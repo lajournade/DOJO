@@ -10,7 +10,7 @@ import type { ServeurDeTest } from '../support/serveur';
 
 /**
  * ConOps 21 — le profil. Depuis le dojo, le nom du joueur ouvre son profil : on s'y
- * renomme, on y choisit son theme, on y voit son programme en cours — sa carte ouvre la
+ * renomme, on y choisit son theme et sa salle, on y voit son programme en cours — sa carte ouvre la
  * bibliotheque, qui y ramene une fois le choix fait —, et l'on y renseigne sa taille, sa
  * date de naissance et son poids. Tout est retenu par le
  * serveur ; une saisie implausible est signalee et ne s'ecrit pas.
@@ -66,6 +66,22 @@ describe('le profil du joueur', () => {
     expect((await ludo())?.theme).toBe('pink');
     // Marie n'a rien demande : son theme ne bouge pas.
     expect((await serveur.lireJson()).users[1].theme).toBeUndefined();
+  });
+
+  it('choisit sa salle, et voit les marques qui l’equipent', async () => {
+    expect(app.element('aucune').getAttribute('aria-pressed')).toBe('true');
+    expect(app.texte()).not.toContain('Matrix');
+    await app.clic('Basic-Fit');
+    expect(app.element('Basic-Fit').getAttribute('aria-pressed')).toBe('true');
+    expect(app.texte()).toContain('Matrix · Technogym');
+    await app.attendreSynchro();
+    expect((await ludo())?.gymId).toBe('basic-fit');
+    await app.clic('aucune');
+    await app.attendreSynchro();
+    expect((await ludo())?.gymId).toBeNull();
+    await app.clic('Basic-Fit');
+    await app.attendreSynchro();
+    expect((await ludo())?.gymId).toBe('basic-fit');
   });
 
   it('montre le seul programme en cours, dont la carte mene a la bibliotheque', async () => {

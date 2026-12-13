@@ -6,7 +6,7 @@
  * c'est la fourchette ainsi reglee que `progression.ts` relit — y compris pour transposer
  * une charge quand elle change.
  */
-import type { Exercise, Program, ProgramItem } from '../types';
+import type { Program, ProgramItem } from '../types';
 import { fold } from './search';
 
 /** Ce que pre-remplit un exercice neuf : 8 a 12 repetitions, deux en reserve. */
@@ -18,16 +18,6 @@ export function slug(text: string): string {
     .replaceAll(/[^a-z0-9]+/gu, '-')
     .replaceAll(/^-|-$/gu, '')
     .slice(0, 48);
-}
-
-/**
- * L'exercice du catalogue qui porte ce nom, ou `null`. La comparaison passe par le
- * slug : ni la casse ni les accents ne font un exercice nouveau.
- */
-export function findExercise(exercises: Exercise[], name: string): Exercise | null {
-  const key = slug(name);
-  if (!key) return null;
-  return exercises.find((e) => e.id === key || slug(e.name) === key) ?? null;
 }
 
 const uid = (prefix: string) =>

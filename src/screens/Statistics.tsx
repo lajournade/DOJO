@@ -3,6 +3,8 @@
  * par defaut les trente derniers jours.
  */
 import { HeaderButton } from '../components/Buttons';
+import { MachineTag } from '../components/CatalogTags';
+import { machineOf } from '../store/catalog';
 import { useMemo, useState } from 'react';
 import { daysAgoIso, decimal, todayIso } from '../format';
 import { navigate } from '../router';
@@ -66,7 +68,9 @@ export function Statistics() {
               return (
                 <article key={row.exerciseId} className="bevel-sm bg-ink-2 p-3">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="min-w-0 text-p2 font-bold text-bone">{row.name}</h2>
+                    <h2 className="min-w-0 text-p2 font-bold text-bone">
+                      {row.name} <MachineTag machine={machineOf(state, row.exerciseId)} />
+                    </h2>
                     <span className={`fight-text shrink-0 text-p1 ${color}`}>
                       {row.delta !== null && row.delta > 0
                         ? '↑'

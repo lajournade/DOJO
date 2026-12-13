@@ -5,6 +5,8 @@
  */
 import { confirmAction } from '../fx/confirm';
 import { HeaderButton } from '../components/Buttons';
+import { MachineTag } from '../components/CatalogTags';
+import { machineOf } from '../store/catalog';
 import { useMemo, useState } from 'react';
 import { abandonedCount } from '../../shared/entries.mjs';
 import { latestTodayLog } from '../../shared/journal.mjs';
@@ -165,6 +167,7 @@ function LogCard({
 /** Une suite de series consecutives du meme exercice ; `start` la situe dans le journal. */
 interface SetGroup {
   start: number;
+  exerciseId: string;
   name: string;
   sets: Array<{ position: number; entry: SetEntry }>;
 }
@@ -175,15 +178,22 @@ function LogDetail({ entries }: { entries: SetEntry[] }) {
   const groups: SetGroup[] = [];
   for (const [position, entry] of entries.entries()) {
     const last = groups.at(-1);
-    if (last?.name === entry.exerciseName) last.sets.push({ position, entry });
-    else groups.push({ start: position, name: entry.exerciseName, sets: [{ position, entry }] });
+    // Par exercice et non par nom : deux « Curl biceps » sur deux machines restent a part.
+    if (last?.exerciseId === entry.exerciseId) last.sets.push({ position, entry });
+    else {
+      const { exerciseId, exerciseName: name } = entry;
+      groups.push({ start: position, exerciseId, name, sets: [{ position, entry }] });
+    }
   }
 
   return (
     <div className="border-t-2 border-line p-3 pt-2">
       {groups.map((group) => (
         <div key={group.start} className="mb-3 last:mb-0">
-          <p className="text-p2 font-bold uppercase text-bone">{group.name}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-p2 font-bold uppercase text-bone">
+            {group.name}
+            <MachineTag machine={machineOf(state, group.exerciseId)} />
+          </p>
           <table className="mt-1 w-full border-collapse">
             <thead>
               <tr className="label-text text-p2 text-ash">

@@ -58,41 +58,57 @@ describe('la bibliotheque de programmes', () => {
     await app.attendre('nom de la séance');
     expect(app.champ('nom de la séance').value).toBe('Séance A');
     const noms = () =>
-      [...app.racine.querySelectorAll<HTMLInputElement>('input[aria-autocomplete="list"]')].map(
-        (n) => n.value,
+      [...app.racine.querySelectorAll<HTMLElement>('[data-exercise-slot]')].map(
+        (n) => n.dataset.exerciseSlot,
       );
-    expect(noms()).toHaveLength(1);
+    expect(noms()).toStrictEqual(['']);
     expect(app.champ('séries').value).toBe('3');
     expect(app.champ('rep max').value).toBe('12');
 
     await app.saisirChamp('nom de la séance', 'Poussée');
-    await app.saisir('input[aria-autocomplete="list"]', 'Squat barre');
+    // La ligne vide ouvre le catalogue ; une ligne neuve l'ouvre d'elle-meme.
+    await app.clic('choisir l’exercice');
+    await app.choisirExercice('Squat barre');
     await app.clic('+ ajouter un exercice');
+    // Un inconnu se cree avec sa machine, et prend ses propres valeurs et un conseil.
+    await app.creerExercice('Curl marteau', 'dumbbells');
     await app.clic('+ ajouter un exercice');
+    await app.choisirExercice('dips');
     await app.attendre(() => noms().length === 3);
-    // Un inconnu, avec ses propres valeurs et un conseil ; puis un connu.
-    await app.saisir('input[aria-autocomplete="list"]', 'Curl marteau', 1);
+    expect(app.texte()).toContain('Dumbbells'); // La machine sous le nom
     await app.saisirChamp('séries', '4', 1);
     await app.saisirChamp('rep min', '6', 1);
     await app.saisirChamp('rir max', '3', 1);
     await app.saisir('textarea', 'coude fixe', 1);
-    await app.saisir('input[aria-autocomplete="list"]', 'Dips', 2);
+    expect(noms()).toStrictEqual(['squat-barre', 'curl-marteau--dumbbells', 'dips']);
 
     // Les dips remontent d'un cran ; le premier rang, lui, ne bouge pas.
     await app.clicNieme('↑', 2);
-    expect(noms()).toStrictEqual(['Squat barre', 'Dips', 'Curl marteau']);
+    expect(noms()).toStrictEqual(['squat-barre', 'dips', 'curl-marteau--dumbbells']);
     await app.clicNieme('↑', 0);
     await app.clicNieme('↓', 2);
-    expect(noms()).toStrictEqual(['Squat barre', 'Dips', 'Curl marteau']);
+    expect(noms()).toStrictEqual(['squat-barre', 'dips', 'curl-marteau--dumbbells']);
+    // Changer l'exercice d'une ligne : le catalogue le signale, puis un autre le remplace.
+    await app.cliquer('[data-exercise-slot="dips"]');
+    expect(app.racine.querySelector('[data-exercise-id][aria-current]')?.textContent).toContain(
+      'Dips',
+    );
+    await app.choisirExercice('traction');
+    await app.cliquer('[data-exercise-slot="traction"]');
+    await app.choisirExercice('dips');
 
     await app.clic('enregistrer');
     await app.attendre('3 exercices');
     expect(app.texte()).toContain('Poussée');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.exercises.map((e) => e.id)).toContain('curl-marteau');
+    expect(json.exercises.map((e) => e.id)).toContain('curl-marteau--dumbbells');
     const [{ items }] = json.programs[0].sessions;
-    expect(items.map((i) => i.exerciseId)).toStrictEqual(['squat-barre', 'dips', 'curl-marteau']);
+    expect(items.map((i) => i.exerciseId)).toStrictEqual([
+      'squat-barre',
+      'dips',
+      'curl-marteau--dumbbells',
+    ]);
     expect(items[2]).toMatchObject({ sets: 4, repMin: 6, targetRirMax: 3, notes: 'coude fixe' });
   });
 
@@ -138,8 +154,11 @@ describe('la bibliotheque de programmes', () => {
     await app.clic('A');
     await app.attendre('nom de la séance');
     await app.clicNieme('✕', 2);
-    expect(app.racine.querySelectorAll('input[aria-autocomplete="list"]')).toHaveLength(2);
+    expect(app.racine.querySelectorAll('[data-exercise-slot]')).toHaveLength(2);
+    // Une ligne neuve dont on referme le catalogue reste sans exercice.
     await app.clic('+ ajouter un exercice');
+    await app.touche('input[aria-label="rechercher un exercice"]', 'Escape');
+    expect(app.texte()).toContain('choisir l’exercice');
     await app.clic('enregistrer');
     await app.attendre('2 exercices');
     await app.attendreSynchro();

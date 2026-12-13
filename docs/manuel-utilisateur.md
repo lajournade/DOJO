@@ -62,7 +62,7 @@ Le son est coupé au premier lancement ; l'icône de haut-parleur du dojo le ral
 ### Votre profil [21]
 
 Depuis le dojo, touchez le bandeau à votre nom (`profil`). C'est le **seul endroit** où se
-choisissent le thème et le programme en cours, et le seul chemin vers la bibliothèque de
+choisissent le thème, la salle et le programme en cours, et le seul chemin vers la bibliothèque de
 programmes.
 
 <p>
@@ -73,6 +73,9 @@ programmes.
   accepté (`un nom est requis`) : l'ancien reste en place tant que le champ est vide.
 - **Thème** : `bleu` ou `rose` change les couleurs de l'application pour vous seul. Le choix vous
   suit d'un téléphone à l'autre.
+- **Salle** : `Basic-Fit` ou `aucune`. Les marques qui équipent la salle s'affichent dessous
+  (Matrix · Technogym) ; le catalogue ne vous propose alors que leurs machines, et le matériel
+  sans marque (barres, haltères, bancs, tapis). Sans salle, toutes les machines.
 - **Programmes** : votre programme en cours, seul. Touchez sa carte (`›`) pour ouvrir la
   bibliothèque ([§ 14](#14-les-programmes)) et en changer. Choisir un programme là-bas vous ramène ici ; le dojo
   affiche alors ses séances. Les autres joueurs gardent le leur.
@@ -274,24 +277,34 @@ fini, `en cours`, `entamé` sur ce qu'on a laissé en route, et le compte des ex
 
 ### La machine ne se libérera pas : remplacer [05]
 
-**remplacer** transforme le titre de l'exercice en champ de saisie : tapez un nom, les exercices du
-catalogue qui y répondent s'affichent dessous — touchez-en un pour remplir le champ — puis `✓` (ou
-Entrée). `✕` ou Échap annule. Inutile de soigner la saisie : « developpe », « COUCHE dev » ou
-« devlope » retrouvent « Développé couché ». Il en va de même partout où l'on nomme un exercice
-(carte, séance libre, éditeur de programme).
+**remplacer** ouvre le **catalogue** sur tout l'écran : une barre de recherche, puis chaque
+exercice de votre salle avec l'étiquette cyan de sa **machine** et ses **muscles** — pastille
+pleine pour le muscle principal, cerclée pour les secondaires. Deux exercices peuvent porter le
+même nom (« Curl biceps ») : la machine les distingue, et chacun a sa propre progression. Touchez
+une ligne pour la choisir ; Entrée prend la première. `← retour` ou Échap referme sans rien
+changer. Inutile de soigner la saisie : « developpe », « COUCHE dev » ou « devlope » retrouvent
+« Développé couché », et la machine se cherche aussi (« curl poulie », « lat machine »). C'est le
+même catalogue partout où l'on choisit un exercice (`+ exercice`, séance libre, reprise, éditeur
+de programme).
+
+Un exercice absent du catalogue se crée : tapez son nom, `+ créer « … »`, puis choisissez sa
+machine dans la liste (rangée par famille : machines guidées, à disques, câbles, racks et poids
+libres, cardio ; elle se filtre aussi). S'il existe déjà sous ce nom sur une autre machine, il en
+reprend les muscles.
 
 <p>
-  <img src="manuel/13-remplacer.png" width="260" alt="Le titre de l'exercice devenu champ de saisie, avec les boutons valider et annuler">
+  <img src="manuel/13-remplacer.png" width="260" alt="Le catalogue plein écran ouvert par remplacer : recherche curl, trois Curl biceps sur Biceps Curl, Cable Tower et Dumbbells, chacun avec sa pastille biceps">
+  <img src="manuel/32-choix-machine.png" width="260" alt="Le choix de la machine pour créer Curl biceps : les bancs filtrés par la recherche bench">
 </p>
 
 - Un exercice **déjà pratiqué** ramène son nombre de séries et sa charge de votre historique.
-- Un **nom nouveau** garde ce qui était au compteur (à corriger à la main) et entre au catalogue
+- Un exercice **créé** garde ce qui était au compteur (à corriger à la main) et entre au catalogue
   pour la prochaine fois.
 - Le remplacement ne vaut que pour cette séance : le programme n'est pas modifié.
 
 ### Un exercice de plus [06]
 
-Dans la liste des exercices (`exos →`), `+ exercice` ajoute un exercice en fin de séance, et l'arène y va tout de suite ; ce
+Dans la liste des exercices (`exos →`), `+ exercice` ouvre le catalogue et ajoute l'exercice choisi en fin de séance (la touche **Ajouter un exercice** de l'arène fait de même), et l'arène y va tout de suite ; ce
 que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu prend les valeurs par
 défaut : 8 à 12 répétitions, RIR 2. Là encore, le programme n'est pas
 modifié, mais le rab entre au journal comme le reste.
@@ -371,7 +384,8 @@ exercices au fur et à mesure.
   <img src="manuel/29-libre-exercice.png" width="260" alt="Une série de soulevé de terre roumain en séance libre, jauge VALIDER LA SÉRIE">
 </p>
 
-- Tapez un nom d'exercice (du catalogue ou nouveau) puis Entrée ou `✓`.
+- Le catalogue s'ouvre de lui-même sur une séance vide : choisissez un exercice, ou créez-le sur
+  sa machine. Refermé, il se rouvre par `+ exercice`.
 - La première série reprend la dernière série connue de cet exercice (sinon 0 kg et 8
   répétitions) ; les suivantes reprennent les valeurs de la précédente.
 - La jauge **valider la série** enregistre avec son RIR, comme en séance programmée, mais sans
@@ -379,8 +393,8 @@ exercices au fur et à mesure.
 - L'exercice continue tant que vous validez : pour passer au suivant, **Ajouter un exercice** ou
   **exos →**.
 - **Ajouter un exercice** poursuit la séance ; **exos →** ou la liste des exercices déjà joués
-  permettent d'y revenir (la numérotation des séries continue). Ressaisir le même nom le reprend
-  aussi, sans doublon.
+  permettent d'y revenir (la numérotation des séries continue). Choisir à nouveau le même exercice
+  le reprend aussi, sans doublon.
 - **terminer** clôt la séance : elle rejoint l'historique et l'export sous le code `LIBRE`. Une
   séance libre terminée sans aucune série ne laisse aucune trace.
 
@@ -493,7 +507,9 @@ n'y a pas de famille de programme à choisir.
 
 Touchez une séance (A, B…) pour la composer :
 
-- `+ ajouter un exercice`, puis tapez son nom (le catalogue complète) ;
+- `+ ajouter un exercice` ouvre le catalogue pour la nouvelle ligne ; le nom d'une ligne (et sa
+  machine, dessous) le rouvre pour changer d'exercice. Une ligne restée sans exercice ne
+  s'enregistre pas ;
 - pour chaque exercice : la **mesure** (répétitions ou durée en secondes), le nombre de **séries**,
   la fourchette **rep min / rep max**, le **RIR min / max** visé et un **conseil d'exécution**
   (affiché par `conseil` dans l'arène) ;

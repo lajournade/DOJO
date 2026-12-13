@@ -10,6 +10,7 @@ import { RirGauge } from '../components/RirGauge';
 import { MuscleProgress } from '../components/MuscleProgress';
 import { ImpactFx } from '../components/ImpactFx';
 import type { Hit } from '../components/ImpactFx';
+import { ExercisePicker } from '../components/ExercisePicker';
 import { SessionMap } from '../components/SessionMap';
 import { sfx } from '../fx/audio';
 import { comboLabel } from '../fx/combo';
@@ -36,7 +37,6 @@ import {
   undoLastSet,
 } from '../store/session';
 import { useStore } from '../store/state';
-import { useExerciseNames } from '../store/useExerciseNames';
 import { ArenaHeader } from './arena/ArenaHeader';
 import { CombatBanner } from './arena/CombatBanner';
 import { Counters } from './arena/Counters';
@@ -56,7 +56,6 @@ export function Arena() {
   const live = state.liveSession;
   const free = live?.mode === 'free';
 
-  const names = useExerciseNames(state.exercises);
   const { step, stepKey, cursorKey } = cursorOf(live);
   const { initial, announcedRef, deloadsRef, restoredKeyRef } = useScratch(userId, live, cursorKey);
 
@@ -72,11 +71,10 @@ export function Arena() {
   const [showNotes, setShowNotes] = useState(false);
   // La liste des exercices de la seance, par-dessus l'arene : pour aller en jouer un autre.
   const [showMap, setShowMap] = useState(false);
-  const [adding, setAdding] = useState(false);
   // Monte la vue couteuse de progression uniquement a la demande.
   const [showHistory, setShowHistory] = useState(false);
-  // La saisie du remplacant : `null` tant que le titre reste un titre.
-  const [draftName, setDraftName] = useState<string | null>(null);
+  // Le catalogue plein ecran, ouvert pour remplacer l'exercice en cours ou en ajouter un.
+  const [picker, setPicker] = useState<'replace' | 'add' | null>(null);
   const { shake, props: shakeProps } = useShake();
   const breath = useFrame(2, 2.5);
   // L'arene se redessine a chaque image : le volume de la semaine ne se recalcule qu'au
@@ -144,7 +142,7 @@ export function Arena() {
     setWeight(cut !== undefined && s.weight === cut ? deloadWeight(s.weight) : s.weight);
     setReps(s.reps);
     setShowNotes(false);
-    setDraftName(null);
+    setPicker(null);
     setAdvice(s);
     setDeloaded(cut !== undefined);
 
@@ -196,7 +194,7 @@ export function Arena() {
     return (
       <FreeIdle
         live={live}
-        exercises={state.exercises}
+        catalog={state}
         week={week}
         frame={breath}
         elapsed={elapsed}
@@ -205,7 +203,7 @@ export function Arena() {
     );
   }
   if (!step && live.resumedAt) {
-    return <ResumeEnd live={live} exercises={state.exercises} week={week} onEnd={end} />;
+    return <ResumeEnd live={live} catalog={state} week={week} onEnd={end} />;
   }
   if (!step) return null;
 
@@ -245,11 +243,6 @@ export function Arena() {
     logSet(live, { reps, weight, rir });
   };
 
-  const openMap = (add: boolean) => {
-    setAdding(add);
-    setShowMap(true);
-  };
-
   /** Decharger : la baisse ne touche que le poids de travail, decide des l'echauffement. */
   const deload = (blocked: Stall) => {
     deloadsRef.current.set(stepKey, blocked.weight);
@@ -276,17 +269,29 @@ export function Arena() {
       {showMap && (
         <SessionMap
           live={live}
-          adding={adding}
-          names={names}
+          catalog={state}
           onClose={() => setShowMap(false)}
           onPick={(i) => {
             jumpTo(live, i);
             setShowMap(false);
             sfx.select();
           }}
-          onAdd={(name) => {
-            // Un exercice de plus, et on y va : meme depart que le saut.
-            appendStep(live, name);
+          onAdd={() => setPicker('add')}
+        />
+      )}
+
+      {picker && (
+        <ExercisePicker
+          catalog={state}
+          title={picker === 'replace' ? 'REMPLACER' : 'AJOUTER'}
+          currentId={picker === 'replace' ? step.exerciseId : undefined}
+          onClose={() => setPicker(null)}
+          onPick={(exerciseId) => {
+            // Le remplacant herite du compteur tel qu'il est, retouches comprises ; un
+            // exercice de plus, on y va : meme depart que le saut.
+            if (picker === 'replace') replaceStep(live, exerciseId, { weight, reps });
+            else appendStep(live, exerciseId);
+            setPicker(null);
             setShowMap(false);
             sfx.select();
           }}
@@ -299,7 +304,7 @@ export function Arena() {
         user={state.user}
         status={status}
         pending={pending}
-        onMap={() => openMap(false)}
+        onMap={() => setShowMap(true)}
       />
       <CombatBanner
         live={live}
@@ -318,19 +323,11 @@ export function Arena() {
           live={live}
           step={step}
           figures={figures}
-          names={names}
+          catalog={state}
           record={record}
           stall={stall}
           banner={banner}
           deloaded={deloaded}
-          draftName={draftName}
-          onDraftName={setDraftName}
-          onReplace={(name) => {
-            // Le remplacant herite du compteur tel qu'il est, retouches comprises.
-            replaceStep(live, name, { weight, reps });
-            setDraftName(null);
-            sfx.select();
-          }}
           onDeload={deload}
         />
         <Counters
@@ -346,12 +343,11 @@ export function Arena() {
         <SecondaryActions
           live={live}
           step={step}
-          replacing={draftName !== null}
           showNotes={showNotes}
           onToggleNotes={() => setShowNotes((v) => !v)}
           onHistory={() => setShowHistory(true)}
-          onAddExercise={() => openMap(true)}
-          onReplace={() => setDraftName('')}
+          onAddExercise={() => setPicker('add')}
+          onReplace={() => setPicker('replace')}
           onUndo={() => {
             undoLastSet(live);
             setCombo(0);

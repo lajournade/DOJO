@@ -1,0 +1,77 @@
+{
+  "rev": 12,
+  "appliedOps": ["op-1"],
+  "exercises": [
+    { "id": "lat-machine", "name": "Lat machine", "muscle": "dos", "secondary": ["biceps"] },
+    { "id": "vertical-traction", "name": "Vertical traction", "muscle": "dos", "secondary": ["biceps"] },
+    { "id": "verrical-traction", "name": "Verrical traction", "muscle": "dos", "secondary": ["biceps"] },
+    { "id": "curl-halteres", "name": "Curl halteres", "muscle": "biceps" },
+    { "id": "bench-presss", "name": "Bench presss", "muscle": "pecs", "secondary": ["triceps", "epaules"] },
+    { "id": "barbell-bench-press", "name": "Barbell Bench Press", "muscle": "pecs", "secondary": ["triceps", "epaules"] },
+    { "id": "pendulum-squat", "name": "Pendulum squat", "muscle": "quadriceps", "secondary": ["ischios-fessiers"], "tracking": "reps" },
+    { "id": "curl-incline-halteres", "name": "Curl incliné haltères", "muscle": "biceps", "tracking": "reps" },
+    { "id": "rowing-perso", "name": "Rowing perso", "muscle": "dos" }
+  ],
+  "programs": [
+    {
+      "id": "prog-p4",
+      "code": "P4",
+      "name": "Full body",
+      "sessions": [
+        {
+          "id": "ses-a",
+          "code": "A",
+          "name": "Full body",
+          "items": [
+            { "id": "it-1", "exerciseId": "barbell-bench-press", "sets": 3, "repMin": 8, "repMax": 12, "targetRirMin": 2, "targetRirMax": 2, "notes": "", "supersetGroup": null },
+            { "id": "it-2", "exerciseId": "pendulum-squat", "sets": 3, "repMin": 10, "repMax": 12, "targetRirMin": 2, "targetRirMax": 2, "notes": "", "supersetGroup": null },
+            { "id": "it-3", "exerciseId": "curl-incline-halteres", "sets": 3, "repMin": 10, "repMax": 12, "targetRirMin": 2, "targetRirMax": 2, "notes": "", "supersetGroup": "A" },
+            { "id": "it-4", "exerciseId": "curl-halteres", "sets": 3, "repMin": 10, "repMax": 12, "targetRirMin": 2, "targetRirMax": 2, "notes": "", "supersetGroup": "A" },
+            { "id": "it-5", "exerciseId": "lat-machine", "sets": 3, "repMin": 8, "repMax": 12, "targetRirMin": 2, "targetRirMax": 2, "notes": "", "supersetGroup": null }
+          ]
+        }
+      ]
+    }
+  ],
+  "users": [
+    { "id": "u-1", "name": "Ludovic", "activeProgramId": "prog-p4", "palette": 0 },
+    { "id": "u-2", "name": "Lisa", "activeProgramId": null, "palette": 1 }
+  ],
+  "logs": [
+    {
+      "id": "log-1",
+      "userId": "u-1",
+      "programCode": "LIBRE",
+      "mode": "free",
+      "sessionId": null,
+      "date": "2026-10-26",
+      "startedAt": "2026-10-26T08:00:00.000Z",
+      "endedAt": "2026-10-26T09:00:00.000Z",
+      "entries": [
+        { "itemId": "s-1", "exerciseId": "vertical-traction", "exerciseName": "Vertical traction", "setIndex": 1, "reps": 12, "weight": 45, "rir": 2 },
+        { "itemId": "s-2", "exerciseId": "bench-presss", "exerciseName": "Bench presss", "setIndex": 1, "reps": 8, "weight": 42.5, "rir": 2 },
+        { "itemId": "s-3", "exerciseId": "rowing-perso", "exerciseName": "Rowing perso", "setIndex": 1, "reps": 10, "weight": 30, "rir": 2 }
+      ],
+      "plan": [
+        { "id": "s-1", "exerciseId": "vertical-traction", "exerciseName": "Vertical traction", "sets": 1, "repMin": null, "repMax": null, "targetRirMin": null, "targetRirMax": null, "notes": "" },
+        { "id": "s-2", "exerciseId": "bench-presss", "exerciseName": "Bench presss", "sets": 1, "repMin": null, "repMax": null, "targetRirMin": null, "targetRirMax": null, "notes": "" },
+        { "id": "s-3", "exerciseId": "rowing-perso", "exerciseName": "Rowing perso", "sets": 1, "repMin": null, "repMax": null, "targetRirMin": null, "targetRirMax": null, "notes": "" }
+      ],
+      "cursor": { "planIndex": 2, "setIndex": 2 }
+    },
+    {
+      "id": "log-2",
+      "userId": "u-2",
+      "programCode": "P4-A",
+      "sessionId": "ses-a",
+      "date": "2026-12-12",
+      "startedAt": null,
+      "endedAt": "2026-12-12",
+      "entries": [
+        { "exerciseId": "lat-machine", "exerciseName": "Lat machine", "setIndex": 1, "reps": 10, "weight": 30, "rir": 2 },
+        { "exerciseId": "curl-halteres", "exerciseName": "Curl halteres", "setIndex": 1, "reps": 10, "weight": 7.5, "rir": 2 },
+        { "exerciseId": "barbell-bench-press", "exerciseName": "Barbell Bench Press", "setIndex": 1, "reps": 8, "weight": 40, "rir": 2 }
+      ]
+    }
+  ]
+}

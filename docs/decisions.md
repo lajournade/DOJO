@@ -122,8 +122,8 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   iPhone 12 Pro) ; en tête de la liste, elles se lisent en arrivant et cèdent la place au
   défilement.
 
-- **La complétion d'un nom d'exercice est maison, et floue** (`src/store/search.ts`,
-  `ExerciseNameField`). Le `<datalist>` natif ne retrouvait pas « Développé » tapé « developpe » :
+- **La complétion d'un nom d'exercice est maison, et floue** (`src/store/search.ts`, d'abord dans
+  `ExerciseNameField`, aujourd'hui dans le catalogue plein écran). Le `<datalist>` natif ne retrouvait pas « Développé » tapé « developpe » :
   sa comparaison dépend du navigateur et ignore au mieux la casse, jamais les accents. La recherche
   replie casse et accents (la forme de `slug`), accepte les mots dans le désordre, place un début de
   mot avant un milieu de mot, et tolère une faute (deux au-delà de six lettres, aucune sous quatre :
@@ -173,6 +173,42 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
 - **Une série de travail à RIR 4 et plus fait monter la charge tout de suite**, dès le bas de
   la fourchette : elle ne compte pas dans le volume, la répéter ne sert à rien. Comme les autres
   conseils, c'est une proposition au bandeau, jamais écrite au journal.
+
+## Salles et machines
+
+- **Un nom simple, la machine pour distinguer.** « Extension triceps à la poulie haute » et
+  « Overhead extension » mêlaient le mouvement, l'accessoire et la machine dans le nom, et la même
+  machine se retrouvait sous deux noms (`Lat machine`, `Vertical traction`). Un exercice porte
+  désormais le nom le plus basique possible et un `machineId` ; deux exercices peuvent partager un
+  nom. La charge se compare par exercice, donc par machine : 20 kg à la poulie seule et 25 kg à la
+  double poulie ne se confondent plus. Une variante de mouvement (incliné, inversé, nuque) reste
+  dans le nom.
+- **Trois tables dans l'état, sans opération pour les éditer.** `gyms` (salle → marques),
+  `machines` (nom, marque, famille) et `Exercise.machineId`, comme l'a demandé l'utilisateur. Le parc
+  vient de `shared/machines.mjs` à la migration ; aucune opération ne l'édite encore (une seule salle
+  connue). Le joueur choisit sa salle par `user.upsert` (`gymId`), sans nouvelle opération.
+- **Le matériel banal n'a pas de marque.** Barres, haltères, bancs, racks et tapis portent
+  `brand: null` : présents dans toute salle, ils restent proposés quelle que soit la marque. Les
+  machines de la liste Basic-Fit sont rangées chez Matrix ; Basic-Fit déclare Matrix et Technogym.
+- **Les noms des machines restent ceux qu'on lit dessus, en anglais**, avec leurs autres noms en
+  recherche (`aka` : « Lat Machine », « haltères », « poulie »). C'est ce qui permet de reconnaître
+  la machine en salle.
+- **Le passage aux machines supprime ce qui n'a jamais été joué, programmes compris.** Choix de
+  l'utilisateur, prévenu que P4 et P5 perdaient ainsi leurs lignes jamais jouées : un catalogue
+  ne garde que des exercices qui ont un historique. Les identifiants des exercices gardés ne
+  changent pas (la progression, les tables de muscles et les files d'appareil s'y réfèrent) ; seuls
+  les doublons fondus disparaissent au profit de celui qui reste. Les correspondances de l'ancien
+  catalogue sont des choix (le développé incliné « 30º » fondu dans celui aux haltères, l'extension
+  triceps sur la poulie seule, les tractions assistées sur l'Assisted Chin / Dip) : elles se
+  corrigent dans `LEGACY_EXERCISES` avant le déploiement, pas après.
+- **Un exercice neuf a un identifiant dérivé de son nom et de sa machine**
+  (`curl-biceps--preacher-curl-bench`) : deux téléphones hors ligne qui le créent convergent. Il
+  emprunte muscles et mesure à un homonyme.
+- **Le catalogue s'ouvre sur tout l'écran.** La cellule du titre et sa liste déroulante n'avaient
+  pas la place d'afficher machine et muscles ; une page entière, recherche en tête, sert partout où
+  l'on choisit un exercice. Chaque muscle a sa couleur fixe (le thème ne la change pas) : pastille
+  pleine pour le principal, cerclée pour les secondaires. Le catalogue n'est pas en portail : il
+  se rend au niveau de l'écran, hors de tout parent animé (`transform` casserait `fixed`).
 
 ## Profil
 

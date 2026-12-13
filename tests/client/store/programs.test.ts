@@ -4,11 +4,10 @@ import {
   blankItem,
   blankProgram,
   duplicateProgram,
-  findExercise,
   nextCode,
   slug,
 } from '../../../src/store/programs';
-import { catalogue, programme } from '../../support/fabrique';
+import { programme } from '../../support/fabrique';
 
 describe(slug, () => {
   it('retire accents, casse et ponctuation, et borne la longueur', () => {
@@ -16,16 +15,6 @@ describe(slug, () => {
     expect(slug('  Squat  ')).toBe('squat');
     expect(slug('x'.repeat(60))).toHaveLength(48);
     expect(slug('!!!')).toBe('');
-  });
-});
-
-describe(findExercise, () => {
-  it('retrouve par identifiant ou par nom, sans egard a la casse ni aux accents', () => {
-    const ex = catalogue();
-    expect(findExercise(ex, 'squat-barre')?.name).toBe('Squat barre');
-    expect(findExercise(ex, 'DEVELOPPE COUCHE')?.id).toBe('developpe-couche');
-    expect(findExercise(ex, 'Curl')).toBeNull();
-    expect(findExercise(ex, '   ')).toBeNull();
   });
 });
 

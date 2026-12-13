@@ -1,8 +1,30 @@
 /** Modele partage avec le serveur (shared/ops.mjs applique les memes transformations). */
+import type { MACHINE_CATEGORIES } from '../shared/machines.mjs';
 import type { MUSCLES } from '../shared/muscles.mjs';
 
 /** Les huit muscles que suit le dojo (`shared/muscles.mjs`). */
 export type Muscle = keyof typeof MUSCLES;
+
+/** Les familles de machines (`shared/machines.mjs`) : guidees, a disques, cables, libres, cardio. */
+export type MachineCategory = keyof typeof MACHINE_CATEGORIES;
+
+/** Une machine ou un poste de la salle, sous le nom qu'on lit dessus. */
+export interface Machine {
+  id: string;
+  name: string;
+  /** Les autres noms sous lesquels on la cherche (« Lat Machine », « haltères »…). */
+  aka?: string;
+  /** La marque ; nulle pour le materiel banal (barres, bancs, tapis), present partout. */
+  brand: string | null;
+  category: MachineCategory;
+}
+
+/** Une salle, et les marques qui l'equipent. */
+export interface Gym {
+  id: string;
+  name: string;
+  brands: string[];
+}
 
 /** Ce que mesure un exercice : des repetitions, ou une duree en secondes (gainage…). */
 export type Tracking = 'reps' | 'duration';
@@ -16,6 +38,11 @@ export interface Exercise {
   secondary?: Muscle[];
   /** Absent dans les anciens catalogues : repetitions. */
   tracking?: Tracking;
+  /**
+   * La machine : deux exercices du meme nom s'y distinguent (l'extension triceps a la poulie
+   * seule ne se charge pas comme a la double poulie). Absente : un exercice d'avant les machines.
+   */
+  machineId?: string | null;
 }
 
 /** Un exercice tel que prescrit dans une seance du programme. */
@@ -74,6 +101,8 @@ export interface User {
   weightKg?: number | null;
   /** Date de naissance au format du journal (`1990-04-12`), d'ou se deduit l'age. */
   birthDate?: string | null;
+  /** La salle ou il s'entraine : le choix d'un exercice n'y montre que ses machines. */
+  gymId?: string | null;
 }
 
 export type Theme = 'blue' | 'pink';
@@ -145,6 +174,10 @@ export interface AppState {
   rev: number;
   appliedOps: string[];
   exercises: Exercise[];
+  /** Les salles connues et leurs marques. */
+  gyms: Gym[];
+  /** Les machines de toutes les salles. */
+  machines: Machine[];
   programs: Program[];
   users: User[];
   /** Séances terminées et ouvertes ; au plus une ouverte par joueur. */
@@ -160,6 +193,8 @@ export interface UserView {
   rev: number;
   user: User;
   exercises: Exercise[];
+  gyms: Gym[];
+  machines: Machine[];
   /** La bibliotheque entiere : l'editeur de programmes en a besoin. */
   programs: Program[];
   /** Les seances du joueur courant, uniquement. */

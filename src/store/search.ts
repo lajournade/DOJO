@@ -60,15 +60,22 @@ function tokenCost(token: string, target: string[], whole: string): number | nul
 }
 
 /**
- * Les noms qui repondent a la saisie, les plus proches d'abord (a egalite, dans l'ordre
- * alphabetique). Chaque mot tape doit s'y retrouver ; une saisie vide ne propose rien.
+ * Les elements dont le texte (`textOf`) repond a la saisie, les plus proches d'abord (a
+ * egalite, dans l'ordre alphabetique de ce texte). Chaque mot tape doit s'y retrouver ; une
+ * saisie vide ne propose rien.
  */
-export function searchNames(names: string[], query: string, limit = 6): string[] {
+export function searchBy<T>(
+  items: T[],
+  query: string,
+  textOf: (item: T) => string,
+  limit = Infinity,
+): T[] {
   const tokens = words(query);
   if (tokens.length === 0) return [];
-  const scored: Array<{ name: string; score: number }> = [];
-  for (const name of names) {
-    const target = words(name);
+  const scored: Array<{ item: T; text: string; score: number }> = [];
+  for (const item of items) {
+    const text = textOf(item);
+    const target = words(text);
     const whole = target.join(' ');
     let score = 0;
     for (const token of tokens) {
@@ -79,10 +86,10 @@ export function searchNames(names: string[], query: string, limit = 6): string[]
       }
       score += cost;
     }
-    if (score >= 0) scored.push({ name, score });
+    if (score >= 0) scored.push({ item, text, score });
   }
   return scored
-    .toSorted((a, b) => a.score - b.score || a.name.localeCompare(b.name, 'fr'))
+    .toSorted((a, b) => a.score - b.score || a.text.localeCompare(b.text, 'fr'))
     .slice(0, limit)
-    .map((row) => row.name);
+    .map((row) => row.item);
 }

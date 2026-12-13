@@ -47,7 +47,7 @@ export const latestTodayLog = (logs, userId, date) =>
 
 /**
  * Integre les anciens `liveSessions` au journal. Renvoie vrai si l'etat a change.
- * @param {AppState & { liveSessions?: Record<string, LiveSession> }} state
+ * @param {Pick<AppState, 'logs'> & { liveSessions?: Record<string, LiveSession> }} state
  */
 export function migrateJournal(state) {
   if (!Object.hasOwn(state, 'liveSessions')) return false;

@@ -1,6 +1,7 @@
 /**
- * Le profil du joueur : son nom, son theme, son programme en cours, et ce qu'il dit de
- * lui — taille, date de naissance, poids.
+ * Le profil du joueur : son nom, son theme, sa salle, son programme en cours, et ce qu'il
+ * dit de lui — taille, date de naissance, poids. La salle borne le catalogue aux machines
+ * de ses marques (et au materiel sans marque, present partout).
  *
  * C'est le seul endroit ou se reglent le theme et le programme en cours : le select
  * player ne fait que designer qui joue ; la bibliotheque, commune, ne s'ouvre que d'ici
@@ -8,7 +9,7 @@
  * qu'elle est retenue (`user.upsert`, fusion partielle), sans bouton enregistrer, comme
  * l'editeur de programme ; une saisie qu'on ne retient pas reste dans son champ, signalee.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Sprite } from '../components/Sprite';
 import { decimal, todayIso } from '../format';
 import { useFrame } from '../fx/frame';
@@ -26,12 +27,59 @@ const THEMES: Array<{ id: Theme; label: string }> = [
   { id: 'pink', label: 'rose' },
 ];
 
+/** Sans salle : le catalogue montre toutes les machines. */
+const NO_GYM = { id: '', label: 'aucune' };
+
+/**
+ * Un reglage a choix unique, une touche par valeur : jaune quand elle est prise, comme le
+ * programme en cours dans la bibliotheque. `hint` precise la valeur prise, en dessous.
+ */
+function Choices<T extends string>({
+  label,
+  options,
+  chosen,
+  hint,
+  onChoose,
+}: {
+  label: string;
+  options: Array<{ id: T; label: string }>;
+  chosen: T;
+  hint?: string;
+  onChoose: (id: T) => void;
+}) {
+  return (
+    <section>
+      <p className="label-text mb-1.5 text-p2 text-ash">{label}</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={chosen === option.id}
+            onClick={() => onChoose(option.id)}
+            className={`bevel-sm keycap label-text py-3 text-p2 ${
+              chosen === option.id ? 'bg-impact text-line' : 'bg-ink-2 text-ash'
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {hint && <p className="label-text mt-1.5 text-p1 text-ash">{hint}</p>}
+    </section>
+  );
+}
+
 export function Profile() {
   const { state } = useStore();
   const { user } = state;
   const update = (patch: Partial<User>) => {
     dispatch('user.upsert', { user: { ...patch, id: user.id } });
   };
+  const gyms = useMemo(
+    () => [...state.gyms.map(({ id, name }) => ({ id, label: name })), NO_GYM],
+    [state.gyms],
+  );
 
   return (
     <Frame title="profil">
@@ -40,28 +88,20 @@ export function Profile() {
       <div className="grid grid-cols-1 gap-4">
         <Identity user={user} onRename={(name) => update({ name })} />
 
-        <section>
-          <p className="label-text mb-1.5 text-p2 text-ash">thème</p>
-          <div className="grid grid-cols-2 gap-1.5">
-            {THEMES.map((theme) => {
-              // Jaune quand il est pris, comme le programme en cours dans la bibliotheque.
-              const chosen = (user.theme ?? 'blue') === theme.id;
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  aria-pressed={chosen}
-                  onClick={() => update({ theme: theme.id })}
-                  className={`bevel-sm keycap label-text py-3 text-p2 ${
-                    chosen ? 'bg-impact text-line' : 'bg-ink-2 text-ash'
-                  }`}
-                >
-                  {theme.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <Choices
+          label="thème"
+          options={THEMES}
+          chosen={user.theme ?? 'blue'}
+          onChoose={(theme) => update({ theme })}
+        />
+
+        <Choices
+          label="salle"
+          options={gyms}
+          chosen={user.gymId ?? NO_GYM.id}
+          hint={state.gyms.find((gym) => gym.id === user.gymId)?.brands.join(' · ')}
+          onChoose={(gymId) => update({ gymId: gymId === NO_GYM.id ? null : gymId })}
+        />
 
         <CurrentProgram program={activeProgram(state)} />
 

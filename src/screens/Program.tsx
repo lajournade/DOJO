@@ -10,11 +10,10 @@
  * arrive depuis le profil (`changer`), et l'on y revient : c'est la que le joueur
  * regle ce qui le concerne, la bibliotheque n'en est que le catalogue.
  */
-import { activeProgram, exerciseName } from '../store/selectors';
-import { blankProgram, duplicateProgram, findExercise, nextCode } from '../store/programs';
+import { activeProgram } from '../store/selectors';
+import { blankProgram, duplicateProgram, nextCode } from '../store/programs';
 import { navigate } from '../router';
 import { dispatch, useStore } from '../store/state';
-import { useExerciseNames } from '../store/useExerciseNames';
 import { useState } from 'react';
 import type { Program as ProgramType, ProgramSession } from '../types';
 import { Frame } from './program/fields';
@@ -40,7 +39,6 @@ export function Program() {
   const { state } = useStore();
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const catalogNames = useExerciseNames(state.exercises);
 
   const program = state.programs.find((p) => p.id === programId) ?? null;
   const session = program?.sessions.find((s) => s.id === sessionId) ?? null;
@@ -62,19 +60,9 @@ export function Program() {
           // brouillon en cours doit y survivre.
           key={JSON.stringify(session)}
           session={session}
-          names={catalogNames}
-          resolveName={(id) => exerciseName(state, id)}
-          resolveTracking={(id) => state.exercises.find((e) => e.id === id)?.tracking ?? 'reps'}
-          resolveTrackingName={(name) => findExercise(state.exercises, name)?.tracking ?? 'reps'}
-          onSave={(next, names, tracking) => {
-            // Les exercices inedits entrent au catalogue en meme temps que la seance.
-            for (const [id, name] of Object.entries(names)) {
-              if (!state.exercises.some((e) => e.id === id)) {
-                dispatch('exercise.upsert', {
-                  exercise: { id, name, tracking: tracking[id] ?? 'reps' },
-                });
-              }
-            }
+          catalog={state}
+          onSave={(next, tracking) => {
+            // Les exercices inedits sont entres au catalogue des leur creation ; reste leur mesure.
             for (const [id, type] of Object.entries(tracking)) {
               if (state.exercises.some((e) => e.id === id && e.tracking !== type)) {
                 dispatch('exercise.upsert', { exercise: { id, tracking: type } });

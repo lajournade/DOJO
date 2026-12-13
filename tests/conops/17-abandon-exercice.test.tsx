@@ -75,8 +75,8 @@ describe('ConOps 17 — abandonner un exercice', () => {
     await app.clic('annuler la dernière');
     await app.attendre('série 2');
     await zero();
-    await app.saisir('input[aria-controls="exercices"]', 'Dips');
-    await app.touche('input[aria-controls="exercices"]', 'Enter');
+    await app.clic('+ exercice');
+    await app.choisirExercice('Dips');
     await app.attendre('valider la série');
     await app.valider();
     await app.clic('terminer');

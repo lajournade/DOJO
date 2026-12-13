@@ -17,6 +17,7 @@ import type {
   UserView,
 } from '../../src/types';
 import { currentSession } from '../../shared/journal.mjs';
+import { GYMS, MACHINES } from '../../shared/machines.mjs';
 import { slug } from '../../src/store/programs';
 
 const NOMS: Record<string, string> = {
@@ -119,11 +120,13 @@ export function journal(p: {
   };
 }
 
-/** Un etat deja migre : un joueur, un programme, le catalogue, aucun journal. */
+/** Un etat deja migre : un joueur, un programme, le catalogue, les machines, aucun journal. */
 export const etat = (patch: Partial<AppState> = {}): AppState => ({
   rev: 0,
   appliedOps: [],
   exercises: catalogue(),
+  gyms: structuredClone(GYMS),
+  machines: structuredClone(MACHINES),
   programs: [programme()],
   users: [joueur()],
   logs: [],
@@ -142,6 +145,8 @@ export function vue(e: AppState, userId = 'u-1'): UserView {
     rev: e.rev,
     user,
     exercises: e.exercises,
+    gyms: e.gyms,
+    machines: e.machines,
     programs: e.programs,
     logs: e.logs.filter((l) => l.userId === userId && Boolean(l.endedAt)),
     liveSession: currentSession(e, userId) ?? null,

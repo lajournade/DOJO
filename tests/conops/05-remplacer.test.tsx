@@ -8,9 +8,10 @@ import type { Appareil } from '../support/appareil';
 import { etat, journal, serie } from '../support/fabrique';
 
 /**
- * ConOps 5 — la machine ne se liberera pas : `remplacer` met un autre exercice a
- * la place, pour cette seance seulement. Un nom nouveau entre au catalogue et garde
- * le compteur ; un exercice connu ramene ses series et sa charge de l'historique.
+ * ConOps 5 — la machine ne se liberera pas : `remplacer` ouvre le catalogue plein ecran et met
+ * un autre exercice a la place, pour cette seance seulement. Un exercice cree (nom et machine)
+ * entre au catalogue et garde le compteur ; un exercice connu ramene ses series et sa charge
+ * de l'historique.
  */
 describe('remplacer un exercice en cours de seance', () => {
   let serveur: ServeurDeTest;
@@ -24,7 +25,12 @@ describe('remplacer un exercice en cours de seance', () => {
       series: [1, 2, 3, 4].map((i) => serie('presse-a-cuisses', i, 120, 10, i === 4 ? 2 : null)),
     });
     const state = etat({ logs: [presse] });
-    state.exercises.find((e) => e.id === 'presse-a-cuisses')!.muscle = 'quadriceps';
+    Object.assign(state.exercises.find((e) => e.id === 'presse-a-cuisses')!, {
+      muscle: 'quadriceps',
+      secondary: ['ischios-fessiers'],
+      machineId: 'leg-press',
+    });
+    state.exercises.find((e) => e.id === 'squat-barre')!.machineId = 'squat-rack';
     serveur = await demarrerServeur(state);
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');
@@ -39,34 +45,45 @@ describe('remplacer un exercice en cours de seance', () => {
     await serveur.fermer();
   });
 
-  it("un nom vide ou l'echappement annule, le titre reste un titre", async () => {
+  const recherche = 'input[aria-label="rechercher un exercice"]';
+  const propositions = () =>
+    [...app.racine.querySelectorAll<HTMLElement>('[data-exercise-id]')].map(
+      (b) => b.dataset.exerciseId,
+    );
+
+  it("l'echappement ou le retour referment le catalogue, le titre reste", async () => {
     await app.clic('remplacer');
-    expect(app.racine.querySelector('input[aria-controls="exercices"]')).not.toBeNull();
-    await app.touche('input[aria-controls="exercices"]', 'Enter');
-    expect(app.racine.querySelector('input[aria-controls="exercices"]')).toBeNull();
+    // L'exercice en place est signale dans la liste.
+    expect(app.racine.querySelector('[data-exercise-id][aria-current]')?.textContent).toContain(
+      'Squat barre',
+    );
+    await app.touche(recherche, 'Escape');
+    expect(app.racine.querySelector(recherche)).toBeNull();
     await app.clic('remplacer');
-    await app.touche('input[aria-controls="exercices"]', 'Escape');
-    expect(app.racine.querySelector('input[aria-controls="exercices"]')).toBeNull();
-    await app.clic('remplacer');
-    await app.clic('✕');
+    await app.clic('← retour');
+    expect(app.racine.querySelector(recherche)).toBeNull();
     expect(app.texte()).toContain('Squat barre');
+    expect(app.texte()).toContain('Squat Rack'); // Sa machine, sous le titre
   });
 
-  it('un nom nouveau garde le compteur et entre au catalogue', async () => {
+  it('un exercice cree garde le compteur et entre au catalogue avec sa machine', async () => {
     await app.appuyer('augmenter'); // 0 → 2,5 kg : le compteur porte une valeur a garder
     await app.clic('remplacer');
-    await app.saisir('input[aria-controls="exercices"]', 'Curl biceps');
-    await app.clic('✓');
+    await app.creerExercice('Curl biceps', 'biceps-curl');
     await app.attendre('Curl biceps');
+    expect(app.texte()).toContain('Biceps Curl');
     expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
     expect(app.racine.querySelectorAll('[data-muscle="quadriceps"] [data-status]')).toHaveLength(0);
     expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('2,5');
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.exercises.map((e) => e.id)).toContain('curl-biceps');
+    expect(json.exercises.find((e) => e.id === 'curl-biceps--biceps-curl')).toMatchObject({
+      name: 'Curl biceps',
+      machineId: 'biceps-curl',
+    });
     expect(currentSession(json, 'u-1')!.plan[0]).toMatchObject({
-      exerciseId: 'curl-biceps',
+      exerciseId: 'curl-biceps--biceps-curl',
       sets: 3,
       carry: { weight: 2.5, reps: 8 },
     });
@@ -76,8 +93,7 @@ describe('remplacer un exercice en cours de seance', () => {
 
   it("un exercice connu ramene ses series et sa charge de l'historique", async () => {
     await app.clic('remplacer');
-    await app.saisir('input[aria-controls="exercices"]', 'presse a cuisses');
-    await app.touche('input[aria-controls="exercices"]', 'Enter');
+    await app.choisirExercice('presse a cuisses');
     await app.attendre('Presse à cuisses');
     expect(
       app.racine.querySelector('[data-muscle="quadriceps"][aria-current] [data-status="active"]'),
@@ -94,26 +110,36 @@ describe('remplacer un exercice en cours de seance', () => {
     });
   });
 
-  it('retrouve un exercice sans majuscules, sans accents, dans le desordre et avec une faute', async () => {
+  it('retrouve un exercice par son nom, en desordre et avec une faute, ou par sa machine', async () => {
     await app.clic('remplacer');
-    const champ = 'input[aria-controls="exercices"]';
-    const propositions = () =>
-      [...app.racine.querySelectorAll('#exercices:not([hidden]) button')].map((b) => b.textContent);
-    await app.saisir(champ, 'cuises PRESSE');
-    expect(propositions()).toStrictEqual(['Presse à cuisses']);
-    await app.cliquer('#exercices button');
-    expect(app.racine.querySelector<HTMLInputElement>(champ)?.value).toBe('Presse à cuisses');
-    expect(propositions()).toStrictEqual([]);
-    await app.saisir(champ, 'squat');
-    expect(propositions()).toStrictEqual(['Squat barre']);
-    await app.touche(champ, 'Escape');
-    expect(app.racine.querySelector(champ)).toBeNull();
+    // Sans saisie, tout le catalogue, par nom.
+    expect(propositions()).toHaveLength(7);
+    await app.saisir(recherche, 'cuises PRESSE');
+    expect(propositions()).toStrictEqual(['presse-a-cuisses']);
+    // Ses muscles sur la ligne : le principal plein, le secondaire cercle.
+    const ligne = app.racine.querySelector('[data-exercise-id="presse-a-cuisses"]')!;
+    expect(ligne.querySelector<HTMLElement>('[data-muscle-tag="quadriceps"]')?.dataset.role).toBe(
+      'primary',
+    );
+    expect(
+      ligne.querySelector<HTMLElement>('[data-muscle-tag="ischios-fessiers"]')?.dataset.role,
+    ).toBe('secondary');
+    expect(ligne.textContent).toContain('Leg Press');
+    // Par un autre nom de la machine (« Power Rack »), sans le nom de l'exercice.
+    await app.saisir(recherche, 'power rack');
+    expect(propositions()).toStrictEqual(['squat-barre']);
+    await app.saisir(recherche, 'zzz');
+    expect(app.texte()).toContain('Aucun exercice ne répond.');
+    await app.cliquer('[aria-label="effacer la recherche"]');
+    expect(propositions()).toHaveLength(7);
+    await app.touche(recherche, 'Escape');
+    expect(app.racine.querySelector(recherche)).toBeNull();
   });
 
   it('remplacer par le meme exercice ne change rien', async () => {
     await app.clic('remplacer');
-    await app.saisir('input[aria-controls="exercices"]', 'Presse à cuisses');
-    await app.clic('✓');
+    await app.saisir(recherche, 'Presse à cuisses');
+    await app.touche(recherche, 'Enter');
     expect(app.texte()).toContain('série 1 sur 4');
     await app.valider();
     await app.attendre('série 2 sur 4');

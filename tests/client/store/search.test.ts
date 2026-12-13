@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fold, searchNames, words } from '../../../src/store/search';
+import { fold, searchBy, words } from '../../../src/store/search';
+
+/** Des noms seuls : le texte cherche est l'element lui-meme. */
+const searchNames = (names: string[], query: string, limit?: number) =>
+  searchBy(names, query, (name) => name, limit);
 
 const CATALOGUE = [
   'Développé couché',
@@ -30,7 +34,7 @@ describe(words, () => {
   });
 });
 
-describe(searchNames, () => {
+describe(searchBy, () => {
   it('ne propose rien pour une saisie vide', () => {
     expect(searchNames(CATALOGUE, '')).toStrictEqual([]);
     expect(searchNames(CATALOGUE, '  -  ')).toStrictEqual([]);

@@ -12,8 +12,6 @@ import type { LiveSession, PlanStep } from '../../types';
 interface Props {
   live: LiveSession;
   step: PlanStep;
-  /** La cellule du remplacant est deja ouverte : remplacer et l'historique s'effacent. */
-  replacing: boolean;
   showNotes: boolean;
   onToggleNotes: () => void;
   onHistory: () => void;
@@ -29,15 +27,15 @@ interface Key {
 }
 
 export function SecondaryActions(props: Props) {
-  const { live, step, replacing, showNotes } = props;
+  const { live, step, showNotes } = props;
   const free = live.mode === 'free';
   // L'exercice : deux par rangee. « Ajouter un exercice » ne tiendrait pas dans une
   // demi-rangee, et c'est le geste qui fait avancer la seance libre : il prend la sienne.
   const exercise: Key[] = [
     ...(free ? [] : [{ label: '+ série', onClick: () => addSet(live) }]),
     // La machine ne se liberera pas : un autre exercice a la place, pour cette seance.
-    ...(free || replacing ? [] : [{ label: 'remplacer', onClick: props.onReplace }]),
-    ...(replacing ? [] : [{ label: 'historique ↗', onClick: props.onHistory }]),
+    ...(free ? [] : [{ label: 'remplacer', onClick: props.onReplace }]),
+    { label: 'historique ↗', onClick: props.onHistory },
     ...(step.notes
       ? [{ label: showNotes ? 'masquer' : 'conseil', onClick: props.onToggleNotes }]
       : []),

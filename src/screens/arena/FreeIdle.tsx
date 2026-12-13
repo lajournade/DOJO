@@ -1,28 +1,27 @@
 /** La seance libre entre deux exercices : choisir ou ajouter le suivant, ou terminer. */
 import { useState } from 'react';
-import { KeyButton } from '../../components/Buttons';
-import { ExerciseInput } from '../../components/ExerciseInput';
+import { KeyButton, PrimaryButton } from '../../components/Buttons';
+import { ExercisePicker } from '../../components/ExercisePicker';
 import { MuscleProgress } from '../../components/MuscleProgress';
 import { RoundClock } from '../../components/HealthBar';
 import { QuickSwitch } from '../../components/QuickSwitch';
 import { navigate } from '../../router';
 import { appendStep, jumpTo, stepStatus, undoLastSet } from '../../store/session';
-import { useExerciseNames } from '../../store/useExerciseNames';
 import type { Volume } from '../../store/volume';
-import type { Exercise, LiveSession } from '../../types';
+import type { LiveSession, UserView } from '../../types';
 
 interface Props {
   live: LiveSession;
-  exercises: Exercise[];
+  catalog: UserView;
   week: Volume;
   frame: number;
   elapsed: number;
   onEnd: () => void;
 }
 
-export function FreeIdle({ live, exercises, week, frame, elapsed, onEnd }: Props) {
-  const [name, setName] = useState('');
-  const names = useExerciseNames(exercises);
+export function FreeIdle({ live, catalog, week, frame, elapsed, onEnd }: Props) {
+  // Le catalogue s'ouvre de lui-meme sur une seance vide : c'est le seul geste possible.
+  const [picking, setPicking] = useState(live.plan.length === 0);
   return (
     <div className="pad-top min-h-dvh bg-ink">
       <header className="pad-x flex items-center justify-between gap-2 py-3">
@@ -33,7 +32,7 @@ export function FreeIdle({ live, exercises, week, frame, elapsed, onEnd }: Props
         <RoundClock seconds={elapsed} />
       </header>
       {/* La barre est bord a bord, comme dans l'arene : dans la marge, ses libelles se touchent. */}
-      <MuscleProgress live={live} exercises={exercises} week={week} />
+      <MuscleProgress live={live} exercises={catalog.exercises} week={week} />
       <div className="pad-x">
         <h1 className="label-text py-4 text-p3 text-impact">Séance libre</h1>
         <p className="label-text mb-3 text-p2 text-ash">
@@ -57,19 +56,26 @@ export function FreeIdle({ live, exercises, week, frame, elapsed, onEnd }: Props
             annuler la dernière
           </KeyButton>
         )}
-        <ExerciseInput
-          value={name}
-          names={names}
-          onChange={setName}
-          onCancel={() => setName('')}
-          onSubmit={() => appendStep(live, name)}
-        />
+        <div className="mt-4">
+          <PrimaryButton onClick={() => setPicking(true)}>+ exercice</PrimaryButton>
+        </div>
         <div className="mt-4">
           <KeyButton size="sm" onClick={onEnd}>
             terminer
           </KeyButton>
         </div>
       </div>
+      {picking && (
+        <ExercisePicker
+          catalog={catalog}
+          title="AJOUTER"
+          onClose={() => setPicking(false)}
+          onPick={(exerciseId) => {
+            setPicking(false);
+            appendStep(live, exerciseId);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -64,15 +64,15 @@ describe('les gestes de seance', () => {
     expect(m.queue.size).toBe(0);
   });
 
-  it('ignore un nom vide, ou fait de seuls symboles, pour remplacer ou ajouter', async () => {
+  it('ignore un exercice absent du catalogue, pour remplacer ou ajouter', async () => {
     const live = seanceEnCours({ plan: [etape(item('squat-barre'))] });
     const m = await charger(etat({ logs: [live] }));
-    m.replaceStep(m.enCours()!, '   ', { weight: 60, reps: 8 });
+    m.replaceStep(m.enCours()!, 'inconnu', { weight: 60, reps: 8 });
     m.appendStep(m.enCours()!, '');
-    m.appendStep(m.enCours()!, '!!!');
+    m.appendStep(m.enCours()!, 'inconnu');
     expect(m.queue.size).toBe(0);
     // Remplacer par lui-meme ne fait rien non plus.
-    m.replaceStep(m.enCours()!, 'Squat barre', { weight: 60, reps: 8 });
+    m.replaceStep(m.enCours()!, 'squat-barre', { weight: 60, reps: 8 });
     expect(m.queue.size).toBe(0);
   });
 
@@ -82,7 +82,7 @@ describe('les gestes de seance', () => {
       cursor: { planIndex: 1, setIndex: 1 },
     });
     const m = await charger(etat({ logs: [live] }));
-    m.replaceStep(m.enCours()!, 'Dips', { weight: 0, reps: 8 });
+    m.replaceStep(m.enCours()!, 'dips', { weight: 0, reps: 8 });
     expect(m.queue.size).toBe(0);
   });
 

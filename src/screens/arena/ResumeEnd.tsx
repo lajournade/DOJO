@@ -4,28 +4,26 @@
  */
 import { useState } from 'react';
 import { KeyButton } from '../../components/Buttons';
-import { ExerciseInput } from '../../components/ExerciseInput';
+import { ExercisePicker } from '../../components/ExercisePicker';
 import { MuscleProgress } from '../../components/MuscleProgress';
 import { confirmAction } from '../../fx/confirm';
 import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
-import { useExerciseNames } from '../../store/useExerciseNames';
 import type { Volume } from '../../store/volume';
-import type { Exercise, LiveSession } from '../../types';
+import type { LiveSession, UserView } from '../../types';
 import { CLOSE_RESUME } from './messages';
 
 interface Props {
   live: LiveSession;
-  exercises: Exercise[];
+  catalog: UserView;
   week: Volume;
   onEnd: () => void;
 }
 
-export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
-  // La saisie de l'exercice a ajouter : `null` tant que la ligne reste un bouton.
-  const [draft, setDraft] = useState<string | null>(null);
-  const names = useExerciseNames(exercises);
+export function ResumeEnd({ live, catalog, week, onEnd }: Props) {
+  // Le catalogue, ouvert pour un exercice de plus.
+  const [picking, setPicking] = useState(false);
   return (
     <div className="min-h-dvh bg-ink pad-top pad-bottom">
       <div className="pad-x pb-3">
@@ -34,7 +32,7 @@ export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
         </KeyButton>
       </div>
       {/* La barre est bord a bord, comme dans l'arene : dans la marge, ses libelles se touchent. */}
-      <MuscleProgress live={live} exercises={exercises} week={week} />
+      <MuscleProgress live={live} exercises={catalog.exercises} week={week} />
       <div className="pad-x">
         <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
         <p className="my-3 text-p2 text-ash">
@@ -54,22 +52,9 @@ export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
                 </KeyButton>
               ),
           )}
-          {draft === null ? (
-            <KeyButton size="sm" onClick={() => setDraft('')}>
-              + exercice
-            </KeyButton>
-          ) : (
-            <ExerciseInput
-              value={draft}
-              names={names}
-              onChange={setDraft}
-              onCancel={() => setDraft(null)}
-              onSubmit={() => {
-                appendStep(live, draft);
-                setDraft(null);
-              }}
-            />
-          )}
+          <KeyButton size="sm" onClick={() => setPicking(true)}>
+            + exercice
+          </KeyButton>
           <KeyButton size="sm" onClick={onEnd}>
             terminer
           </KeyButton>
@@ -86,6 +71,17 @@ export function ResumeEnd({ live, exercises, week, onEnd }: Props) {
           </KeyButton>
         </div>
       </div>
+      {picking && (
+        <ExercisePicker
+          catalog={catalog}
+          title="AJOUTER"
+          onClose={() => setPicking(false)}
+          onPick={(exerciseId) => {
+            setPicking(false);
+            appendStep(live, exerciseId);
+          }}
+        />
+      )}
     </div>
   );
 }

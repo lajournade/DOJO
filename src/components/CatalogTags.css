@@ -1,0 +1,51 @@
+/* L'etiquette de la machine : a plat, en cyan, elle se lit sans se prendre pour une touche. */
+.catalog-machine {
+  display: inline-flex;
+  align-items: center;
+  min-height: 16px;
+  padding: 2px 6px;
+  background: var(--color-dim);
+  box-shadow: inset 0 0 0 2px var(--color-cyan);
+  color: var(--color-cyan);
+  font-size: var(--text-p1);
+  line-height: var(--text-p1--line-height);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.catalog-muscle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-bone);
+  font-size: var(--text-p1);
+  line-height: var(--text-p1--line-height);
+  white-space: nowrap;
+  --muscle-color: var(--color-ash);
+}
+
+/* Le principal en plein, les secondaires cercles : meme couleur, poids different. */
+.catalog-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--muscle-color);
+}
+
+.catalog-muscle[data-role='secondary'] {
+  color: var(--color-ash);
+}
+
+.catalog-muscle[data-role='secondary'] .catalog-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--muscle-color);
+}
+
+.catalog-legend {
+  display: flex;
+  gap: 12px;
+  color: var(--color-ash);
+  font-size: var(--text-p1);
+  line-height: var(--text-p1--line-height);
+}

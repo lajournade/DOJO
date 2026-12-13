@@ -1,18 +1,18 @@
 /**
- * L'exercice en cours : son titre (ou la cellule du remplacant), la rangee d'etiquettes, et
+ * L'exercice en cours : son titre, la rangee d'etiquettes (sa machine d'abord), et
  * l'annonce du jour — montee ou palier. Rien ici ne se touche, hors l'annonce : les touches
  * (historique, conseil) sont sous les compteurs. La serie en cours se lit dans le bandeau,
  * sur la barre « exercice ».
  */
 import { motion } from 'motion/react';
-import { ExerciseInput } from '../../components/ExerciseInput';
 import { Plateau } from '../../components/Plateau';
 import { PowerUp } from '../../components/PowerUp';
 import { fitLineRef } from '../../fx/fit';
 import { kg } from '../../format';
 import { STEP_KG, deloadWeight, gainLabel } from '../../store/progression';
 import type { Plateau as Stall } from '../../store/progression';
-import type { LiveSession, PlanStep } from '../../types';
+import { machineOf } from '../../store/catalog';
+import type { LiveSession, PlanStep, UserView } from '../../types';
 import type { CombatFigures } from './figures';
 import { Tag } from './Tag';
 
@@ -20,16 +20,13 @@ interface Props {
   live: LiveSession;
   step: PlanStep;
   figures: CombatFigures;
-  names: string[];
+  /** Le catalogue : la machine de l'exercice, qui distingue deux exercices du meme nom. */
+  catalog: Pick<UserView, 'exercises' | 'machines'>;
   record: number;
   stall: Stall | null;
   /** L'annonce du jour est a l'ecran (premiere serie de l'exercice). */
   banner: boolean;
   deloaded: boolean;
-  /** La saisie du remplacant : `null` tant que le titre reste un titre. */
-  draftName: string | null;
-  onDraftName: (name: string | null) => void;
-  onReplace: (name: string) => void;
   onDeload: (stall: Stall) => void;
 }
 
@@ -44,7 +41,7 @@ export function StepCard(props: Props) {
       className="pad-x mt-3"
     >
       {/* Le titre prend toute la largeur, sur une seule ligne. */}
-      <Title {...props} />
+      <FittedTitle key={step.exerciseName} name={step.exerciseName} />
 
       <StepTags {...props} />
 
@@ -54,14 +51,16 @@ export function StepCard(props: Props) {
 }
 
 /**
- * La rangee d'etiquettes : superset, record, montee ou palier. La cible de RIR est sur la
+ * La rangee d'etiquettes : machine, superset, record, montee ou palier. La cible de RIR est sur la
  * jauge. Vide (premiere seance, sans superset), elle garde la hauteur d'une etiquette :
  * les compteurs ne sautent pas d'un exercice a l'autre.
  */
-function StepTags({ step, figures, record, stall, banner, deloaded }: Props) {
+function StepTags({ step, figures, catalog, record, stall, banner, deloaded }: Props) {
   const { bump, upcoming } = figures;
+  const machine = machineOf(catalog, step.exerciseId);
   return (
     <div className="mt-2 flex min-h-7 flex-wrap items-center gap-1.5">
+      {machine && <Tag tone="machine">{machine.name}</Tag>}
       {step.supersetGroup && <Tag tone="impact">superset {step.supersetGroup}</Tag>}
       {upcoming && <Tag>puis {upcoming.exerciseName}</Tag>}
       {record > 0 && <Tag>record {record} kg</Tag>}
@@ -102,20 +101,6 @@ function Announce({ figures, stall, banner, deloaded, onDeload }: Props) {
         onDeload={() => onDeload(stall)}
       />
     </div>
-  );
-}
-
-/** Le nom de l'exercice, ou la cellule qui le remplace. */
-function Title({ step, names, draftName, onDraftName, onReplace }: Props) {
-  if (draftName === null) return <FittedTitle key={step.exerciseName} name={step.exerciseName} />;
-  return (
-    <ExerciseInput
-      value={draftName}
-      names={names}
-      onChange={onDraftName}
-      onCancel={() => onDraftName(null)}
-      onSubmit={() => onReplace(draftName)}
-    />
   );
 }
 

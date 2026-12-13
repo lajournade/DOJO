@@ -8,9 +8,10 @@ import type { Appareil } from '../support/appareil';
 import { etat, journal, programme, serie } from '../support/fabrique';
 
 /**
- * ConOps 6 — un exercice de plus se glisse en fin de seance depuis la carte, et
- * l'arene y va tout de suite ; ce qu'on quittait reste entame et revient a son
- * tour. Le rab entre au journal, le programme n'en sait rien.
+ * ConOps 6 — un exercice de plus se glisse en fin de seance depuis la carte, choisi dans le
+ * catalogue plein ecran, et l'arene y va tout de suite ; ce qu'on quittait reste entame et
+ * revient a son tour. Un exercice neuf se cree avec sa machine. Le rab entre au journal, le
+ * programme n'en sait rien.
  */
 describe('ajouter un exercice depuis la carte', () => {
   let serveur: ServeurDeTest;
@@ -41,8 +42,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('exercice');
-    await app.saisir('input[aria-controls="exercices-carte"]', 'dips');
-    await app.touche('input[aria-controls="exercices-carte"]', 'Enter');
+    await app.choisirExercice('dips');
     await app.attendre('exo 3/3');
     expect(app.texte()).toContain('Dips');
     expect(app.texte()).toContain('série 1 sur 2');
@@ -63,16 +63,21 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé'); // Le squat, laisse a sa deuxieme serie
     await app.clic('exercice');
-    await app.saisir('input[aria-controls="exercices-carte"]', 'Soulevé de terre');
-    await app.clic('✓');
+    await app.creerExercice('Soulevé de terre', 'barbell');
     await app.attendre('exo 4/4');
     expect(app.texte()).toContain('Soulevé de terre');
+    // La machine s'affiche sous le titre : c'est elle qui distingue deux homonymes.
+    expect(app.racine.querySelector('h1 ~ div')?.textContent).toContain('Barbell');
     expect(app.texte()).toContain('répétitions (8–12)'); // Les valeurs par defaut
     await app.attendreSynchro();
     const json = await serveur.lireJson();
-    expect(json.exercises.map((e) => e.id)).toContain('souleve-de-terre');
+    expect(json.exercises.find((e) => e.id === 'souleve-de-terre--barbell')).toStrictEqual({
+      id: 'souleve-de-terre--barbell',
+      name: 'Soulevé de terre',
+      machineId: 'barbell',
+    });
     expect(currentSession(json, 'u-1')!.plan[3]).toMatchObject({
-      exerciseId: 'souleve-de-terre',
+      exerciseId: 'souleve-de-terre--barbell',
       sets: 3,
       repMin: 8,
       repMax: 12,
@@ -84,20 +89,27 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('Pas encore assez de séances');
     // L'exercice en cours est propose en tete, meme absent du journal.
     expect(app.racine.querySelector<HTMLSelectElement>('#history-exercise')?.value).toBe(
-      'souleve-de-terre',
+      'souleve-de-terre--barbell',
     );
+    expect(app.texte()).toContain('Soulevé de terre · Barbell');
     await app.clic('← retour');
     await app.attendre('exo 4/4');
   });
 
-  it('ferme la cellule sans rien ajouter sur un nom vide', async () => {
+  it("referme le catalogue sans rien ajouter : Entree sans nom, puis l'echappement", async () => {
     await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('exercice');
-    await app.clic('✓');
+    const recherche = 'input[aria-label="rechercher un exercice"]';
+    await app.touche(recherche, 'Enter');
+    expect(app.racine.querySelector(recherche)).not.toBeNull();
+    await app.touche(recherche, 'Escape');
+    expect(app.racine.querySelector(recherche)).toBeNull();
     expect(app.texte()).toContain('restants');
-    expect(app.racine.querySelector('input[aria-controls="exercices-carte"]')).toBeNull();
     await app.clic('← retour');
+    await app.attendre('exo 4/4');
+    await app.attendreSynchro();
+    expect(currentSession(await serveur.lireJson(), 'u-1')!.plan).toHaveLength(4);
   });
 
   it('le rab entre au journal comme le reste, puis le combat revient sur ce qui restait', async () => {
@@ -115,9 +127,9 @@ describe('ajouter un exercice depuis la carte', () => {
     const log = (await serveur.lireJson()).logs.at(-1);
     expect(log?.entries.map((e) => e.exerciseId)).toStrictEqual([
       'squat-barre',
-      'souleve-de-terre',
-      'souleve-de-terre',
-      'souleve-de-terre',
+      'souleve-de-terre--barbell',
+      'souleve-de-terre--barbell',
+      'souleve-de-terre--barbell',
     ]);
   });
 });

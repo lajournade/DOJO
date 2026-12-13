@@ -34,13 +34,13 @@ describe('ConOps 18 — la séance libre', () => {
     await app.attendre('Séance libre');
     await app.clic('Séance libre');
   }
-  async function add(name: string, first = false, timed = false) {
+  /**
+   * Ajoute un exercice par le catalogue : `first`, il est deja ouvert (une seance libre vide
+   * l'ouvre d'elle-meme) ; `machineId`, l'exercice se cree sur cette machine.
+   */
+  async function add(name: string, first = false, timed = false, machineId?: string) {
     if (!first) await app.clic('Ajouter un exercice');
-    const input = first
-      ? 'input[aria-controls="exercices"]'
-      : 'input[aria-controls="exercices-carte"]';
-    await app.saisir(input, name);
-    await app.touche(input, 'Enter');
+    await (machineId ? app.creerExercice(name, machineId) : app.choisirExercice(name));
     if (timed) {
       const increase = app.racine.querySelector('button[aria-label="augmenter"]')!;
       await act(async () => {
@@ -67,7 +67,7 @@ describe('ConOps 18 — la séance libre', () => {
       await app.valider(3);
       await app.attendre('série 2');
       await app.valider(2);
-      await add('Curl libre');
+      await add('Curl libre', false, false, 'dumbbells');
       await app.valider(2);
       await app.clic('annuler la dernière');
       await app.valider(1);
@@ -133,7 +133,7 @@ describe('ConOps 18 — la séance libre', () => {
       // Le RIR se dit a chaque serie : il ne clot plus l'exercice.
       await app.attendre('série 2');
       expect(app.texte()).not.toContain('Choisissez ou ajoutez un exercice pour continuer.');
-      await add('Curl libre');
+      await add('Curl libre', false, false, 'dumbbells');
       expect(app.texte()).toContain('Curl libre');
       expect(app.texte()).toContain('valider la série');
       await app.attendreSynchro();
@@ -144,15 +144,17 @@ describe('ConOps 18 — la séance libre', () => {
 
     it('revient à un exercice déjà joué, ou annule sa dernière série', async () => {
       await boot();
-      // Une saisie commencee puis annulee laisse la cellule vide.
-      await app.saisir('input[aria-controls="exercices"]', 'Tractions');
-      await app.cliquer('[aria-label="annuler"]');
-      expect(
-        app.racine.querySelector<HTMLInputElement>('input[aria-controls="exercices"]')?.value,
-      ).toBe('');
+      // Une seance vide ouvre le catalogue ; une recherche refermee ne laisse rien derriere elle.
+      const recherche = 'input[aria-label="rechercher un exercice"]';
+      await app.saisir(recherche, 'Tractions');
+      await app.touche(recherche, 'Escape');
+      expect(app.racine.querySelector(recherche)).toBeNull();
+      expect(app.texte()).toContain('Ajoutez votre premier exercice');
+      await app.clic('+ exercice');
+      expect(app.racine.querySelector<HTMLInputElement>(recherche)?.value).toBe('');
       await add('Dips', true);
       await app.valider(2);
-      await add('Curl libre');
+      await add('Curl libre', false, false, 'dumbbells');
       await app.valider(2);
       // L'exercice joue reste sur la carte : un appui y ramene, a la serie suivante.
       await app.clic('exos →');

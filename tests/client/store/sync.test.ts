@@ -151,6 +151,25 @@ describe('flush et pull', () => {
     ]);
   });
 
+  it("prete le parc de machines a un serveur d'avant les machines, et garde celui du serveur", async () => {
+    const { gyms: _gyms, machines: _machines, ...ancien } = etat();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse(ancien)),
+    );
+    const { pull, getSnapshot } = await charger();
+    expect(await pull()).toBe(true);
+    expect(getSnapshot().state.gyms.map((g) => g.id)).toStrictEqual(['basic-fit']);
+    expect(getSnapshot().state.machines.length).toBeGreaterThan(50);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reponse({ ...etat(), gyms: [], machines: [] })),
+    );
+    expect(await pull()).toBe(true);
+    expect(getSnapshot().state.machines).toStrictEqual([]);
+  });
+
   it('pull ne duplique pas une série reçue par le serveur avant une coupure', async () => {
     const serveur = etat({ logs: [seanceEnCours({ plan: [] })] });
     const action: Op = {

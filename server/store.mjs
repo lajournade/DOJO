@@ -17,6 +17,7 @@ import { readFile, writeFile, rename, mkdir, readdir, unlink, copyFile } from 'n
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { migrateJournal } from '../shared/journal.mjs';
+import { migrateMachines } from '../shared/machines.mjs';
 import { withExerciseMuscles } from '../shared/muscles.mjs';
 import { withoutGoal } from '../shared/programs.mjs';
 
@@ -29,13 +30,17 @@ const FIRST_USER = 'u-1';
  * Un fichier tel qu'on peut le trouver sur le disque : l'etat courant, ou un etat
  * d'avant les profils (programme en cours marque sur le programme, une seule seance
  * en cours) ou d'avant le journal unifie (`liveSessions`).
- * @typedef {Omit<AppState, 'users' | 'programs'> & {
+ * @typedef {Omit<AppState, 'users' | 'programs' | 'gyms' | 'machines'> & {
  *   users?: User[],
+ *   gyms?: AppState['gyms'],
+ *   machines?: AppState['machines'],
  *   programs: (Program & { active?: boolean })[],
  *   liveSession?: LiveSession,
  *   liveSessions?: Record<string, LiveSession>,
  * }} StoredState
- * @typedef {AppState & { liveSessions?: Record<string, LiveSession> }} MigratedState
+ * @typedef {Omit<AppState, 'gyms' | 'machines'> & Partial<Pick<AppState, 'gyms' | 'machines'>> & {
+ *   liveSessions?: Record<string, LiveSession>,
+ * }} MigratedState
  */
 
 /** @returns {AppState} */
@@ -43,6 +48,8 @@ const emptyState = () => ({
   rev: 0,
   appliedOps: [],
   exercises: [],
+  gyms: [],
+  machines: [],
   programs: [],
   users: [],
   logs: [],
@@ -144,6 +151,17 @@ export function createStore({
     log(`[dojo] etat mono-joueur archive dans ${target}`);
   }
 
+  /**
+   * Le fichier tel qu'il est sur le disque, mis de cote avant une migration : la sauvegarde
+   * du jour arrive trop tard. Une archive deja la n'est jamais ecrasee.
+   * @param {string} name
+   */
+  async function archiveOnce(name) {
+    await mkdir(backupDir, { recursive: true });
+    const archive = join(backupDir, name);
+    if (!existsSync(archive)) await copyFile(file, archive);
+  }
+
   /** Charge le fichier (ou le seed), le migre, et l'ecrit s'il a fallu le convertir. */
   async function load() {
     if (state) return state;
@@ -167,11 +185,11 @@ export function createStore({
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
     const current = /** @type {MigratedState} */ (stored);
     const unified = migrateJournal(current);
-    if (unified && !fresh && !converted) {
-      await mkdir(backupDir, { recursive: true });
-      const archive = join(backupDir, 'sport-before-unified-journal.json');
-      if (!existsSync(archive)) await copyFile(file, archive);
-    }
+    if (unified && !fresh && !converted) await archiveOnce('sport-before-unified-journal.json');
+
+    // Avant les machines : l'etat d'origine est archive, puis le catalogue s'y range.
+    const equipped = migrateMachines(current);
+    if (equipped && !fresh) await archiveOnce('sport-before-machines.json');
 
     let classified = false;
     for (const [index, exercise] of current.exercises.entries()) {
@@ -184,9 +202,14 @@ export function createStore({
     const programs = current.programs.map((program) => withoutGoal(program));
     const ungrouped = programs.some((program, index) => program !== current.programs[index]);
     current.programs = programs;
-    if (converted || unified || fresh || classified || ungrouped) await persist(current);
+    // `migrateMachines` a pose les salles et les machines : l'etat a la forme courante.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
+    const migrated = /** @type {AppState} */ (current);
+    if (converted || unified || fresh || classified || ungrouped || equipped) {
+      await persist(migrated);
+    }
 
-    state = current;
+    state = migrated;
     return state;
   }
 

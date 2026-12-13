@@ -2,9 +2,10 @@
 import { useMemo, useState } from 'react';
 import { secondsOf } from '../../shared/entries.mjs';
 import { decimal, formatDate, setValue } from '../format';
+import { machineOf } from '../store/catalog';
 import { historyOf, isTimed, recentLogs } from '../store/selectors';
 import { useStore } from '../store/state';
-import type { SetEntry } from '../types';
+import type { SetEntry, UserView } from '../types';
 import { ProgressChart } from './ProgressChart';
 import type { Point } from './ProgressChart';
 
@@ -14,6 +15,12 @@ function describe(entry: SetEntry, timed: boolean): string {
   const weight = entry.weight === null ? '—' : decimal(entry.weight);
   const rir = entry.rir === null ? '' : ` (rir ${entry.rir})`;
   return `${setValue(entry, false)}×${weight}kg${rir}`;
+}
+
+/** Le nom suivi de la machine : deux « Curl biceps » se distinguent dans la liste. */
+function withMachine(catalog: Pick<UserView, 'exercises' | 'machines'>, id: string, name: string) {
+  const machine = machineOf(catalog, id);
+  return machine ? `${name} · ${machine.name}` : name;
 }
 
 export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?: string }) {
@@ -29,11 +36,14 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
     }
     return ids.map((id) => ({
       id,
-      name:
-        state.exercises.find((exercise) => exercise.id === id)?.name ??
-        state.logs.flatMap((log) => log.entries).find((entry) => entry.exerciseId === id)
-          ?.exerciseName ??
+      name: withMachine(
+        state,
         id,
+        state.exercises.find((exercise) => exercise.id === id)?.name ??
+          state.logs.flatMap((log) => log.entries).find((entry) => entry.exerciseId === id)
+            ?.exerciseName ??
+          id,
+      ),
     }));
   }, [state]);
 
@@ -42,8 +52,9 @@ export function ExerciseHistory({ initialExerciseId = '' }: { initialExerciseId?
       return seen;
     }
     const current = state.exercises.find((exercise) => exercise.id === initialExerciseId);
-    return [{ id: initialExerciseId, name: current?.name ?? initialExerciseId }, ...seen];
-  }, [initialExerciseId, seen, state.exercises]);
+    const name = withMachine(state, initialExerciseId, current?.name ?? initialExerciseId);
+    return [{ id: initialExerciseId, name }, ...seen];
+  }, [initialExerciseId, seen, state]);
 
   const [selection, setSelection] = useState(initialExerciseId || seen[0]?.id || '');
   const selectedIndex = Math.max(

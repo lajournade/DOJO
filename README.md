@@ -283,12 +283,13 @@ shared/     ce que client et serveur exécutent à l'identique :
               ops.mjs (les opérations), journal.mjs (ordre des séances, séance en cours,
               migration), plan.mjs (supersets et curseur), entries.mjs (lecture d'une série),
               muscles.mjs (les muscles et ce que chaque exercice y engage),
+              machines.mjs (salles, machines, et le passage aux machines),
               programs.mjs (la famille de programme qui s'efface)
 public/     icône, manifeste, et les deux polices bitmap embarquées
 src/        application React
   screens/     Players (le choix du profil), Roster (sélection de la séance), Arena (la
                séance), Results, History, Statistics, Program (la bibliothèque et ses éditeurs),
-               Profile (nom, thème, programme en cours, mensurations)
+               Profile (nom, thème, salle, programme en cours, mensurations)
     arena/       les morceaux de l'arène, son brouillon par joueur et ses calculs purs
     program/     la bibliothèque, l'éditeur de programme, l'éditeur de séance, leurs champs
   components/  PreFight (le briefing d'avant-combat), FightIntro, barres de vie, compteurs,
@@ -324,8 +325,8 @@ elle, ouvre toujours le *select player* ; et l'appareil retient le dernier joueu
 le dojo, le portrait n'est qu'un dessin.
 
 Le nom du joueur, en tête du dojo, ouvre son **profil** : son nom, son thème (`bleu` ou `rose`),
-son programme en cours, et ce qu'il dit de lui — taille, poids, date de naissance (l'âge s'en
-déduit). Le thème ne se choisit que là ; le *select player* ne fait que désigner qui joue. La section
+sa salle (qui borne le catalogue à ses machines), son programme en cours, et ce qu'il dit de
+lui — taille, poids, date de naissance (l'âge s'en déduit). Le thème ne se choisit que là ; le *select player* ne fait que désigner qui joue. La section
 **programmes** ne montre que le programme en cours, dans une carte qui est elle-même le bouton :
 c'est le seul accès à la bibliothèque (l'accueil n'a plus de bouton *programme*), où `choisir ce
 programme` ramène au profil, comme son retour `← profil`. Tout passe par `user.upsert` (fusion
@@ -355,27 +356,62 @@ liste est là pour en choisir un autre. Un exercice qu'on ne fera pas se laisse 
 côté : `terminer` clôt la séance avec ce qui a été joué.
 
 Et si la machine ne se libérera pas, `remplacer` met un autre exercice à sa place — pour
-cette séance seulement, le programme n'en sait rien. Le titre devient une cellule : on y
-tape un nom, le catalogue le complète. La recherche est floue : ni majuscules, ni accents,
-ni ordre des mots ne comptent, et une faute de frappe passe (« cuises presse » trouve
-« Presse à cuisses ») — la même dans l'éditeur de programme. Un exercice déjà joué ramène son nombre de séries et
-sa charge de l'historique ; un nom nouveau garde ce qui était au compteur, à corriger à la
-main, et entre au catalogue pour être proposé la prochaine fois.
+cette séance seulement, le programme n'en sait rien. Le **catalogue** s'ouvre alors sur tout
+l'écran (voir *Salles et machines*) : une barre de recherche, et chaque exercice avec sa machine et
+ses muscles. Un exercice déjà joué ramène son nombre de séries et sa charge de l'historique ; un
+exercice créé là garde ce qui était au compteur, à corriger à la main.
 
-Et un exercice de plus se glisse en fin de séance depuis cette liste : `+ exercice`, un nom, et
-l'arène y va tout de suite — ce qu'on quittait reste `entamé` et revient à son tour. Là aussi le
-programme n'en sait rien : le rab vaut pour cette séance, et entre au journal comme le reste.
-Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu prend les valeurs par
-défaut (8 à 12 répétitions, RIR 2), à corriger au compteur.
+Et un exercice de plus se glisse en fin de séance depuis cette liste : `+ exercice` ouvre le même
+catalogue, et l'arène va tout de suite à l'exercice choisi — ce qu'on quittait reste `entamé` et
+revient à son tour. Là aussi le programme n'en sait rien : le rab vaut pour cette séance, et entre
+au journal comme le reste. Un exercice déjà pratiqué ramène ses séries et sa charge ; un inconnu
+prend les valeurs par défaut (8 à 12 répétitions, RIR 2), à corriger au compteur.
 
 Choisir un programme, dans la bibliothèque ouverte depuis le profil, le pose comme **programme en
 cours** — celui du joueur, pas celui du dojo : deux personnes peuvent suivre le même sans partager
 une seule charge.
 
+### Salles et machines
+
+Un exercice porte un **nom aussi simple que possible** — « Curl biceps », « Extension triceps »,
+« Développé incliné » — et c'est sa **machine** qui le distingue : l'extension triceps à la poulie
+haute seule ne se charge pas comme à la double poulie réglable. Deux exercices peuvent donc
+partager un nom ; chacun garde son historique, sa progression et ses records. Une variante qui
+change le mouvement reste un autre nom (le développé incliné n'est pas le développé couché).
+
+Trois tables dans l'état (`shared/machines.mjs`) : les **salles** (`gyms`) et les marques qui les
+équipent — Basic-Fit : Matrix et Technogym —, les **machines** (`machines`), chacune avec le nom
+qu'on lit dessus (en anglais, pour la reconnaître en salle), ses autres noms, sa marque et sa
+famille (guidées, à disques, câbles, racks et poids libres, cardio), et pour chaque exercice son
+`machineId`. Le matériel banal (barres, haltères, bancs, tapis) n'a pas de marque : on le trouve
+partout. Le joueur choisit sa salle dans son profil (`gymId`) ; le catalogue ne lui montre alors
+que les machines de ses marques, et le matériel sans marque.
+
+Le **catalogue** s'ouvre sur tout l'écran partout où l'on choisit un exercice (remplacer, `+
+exercice`, séance libre, reprise, éditeur de programme). Chaque ligne porte le nom, l'étiquette
+cyan de la machine, et une pastille par muscle — pleine pour le principal, cerclée pour les
+secondaires, une couleur fixe par muscle. La recherche est floue : ni majuscules, ni accents, ni
+ordre des mots ne comptent, une faute de frappe passe, et elle lit aussi la machine et ses autres
+noms (« curl poulie », « lat machine »). Entrée prend le premier résultat. `+ créer « … »` crée le
+nom tapé, puis demande sa machine ; l'identifiant en dérive (`curl-biceps--preacher-curl-bench`),
+si bien que deux téléphones qui le créent hors ligne tombent sur le même. Un homonyme lui prête
+ses muscles et sa mesure — un curl reste un curl.
+
+Le passage aux machines s'est fait une fois, au chargement d'un état qui n'avait pas encore de
+`machines` (le fichier d'origine est archivé dans `backups/sport-before-machines.json`) :
+
+- les salles et les machines entrent dans l'état, et chaque joueur déjà là va à Basic-Fit ;
+- un exercice que personne n'avait jamais joué quitte le catalogue, avec les lignes de programme
+  qui le prescrivaient (une lettre de superset restée seule s'efface) ;
+- chaque exercice joué prend son nom simple et sa machine (`LEGACY_EXERCISES`) ; ceux qui étaient
+  le même mouvement sur la même machine, saisis sous deux noms (`Lat machine` et `Vertical
+  traction`, `Bench presss`…), se fondent en un seul : séries, plans figés et programmes suivent ;
+- un exercice que la table ne connaît pas garde son nom, sans machine.
+
 ### Séance libre
 
-Depuis l’accueil, **Séance libre** démarre le chrono sans programme. Ajoutez un exercice
-avec le catalogue ou un nouveau nom, puis validez les séries une par une. La première
+Depuis l’accueil, **Séance libre** démarre le chrono sans programme, catalogue ouvert : choisissez
+un exercice ou créez-le sur sa machine, puis validez les séries une par une. La première
 saisie reprend la dernière série connue du joueur (sinon 0 kg et 8 répétitions), puis
 chaque série reprend les valeurs de la précédente. Aucune progression automatique ni
 nombre de séries prévu. Chaque série se valide par la jauge de RIR, sans crochet `cible`,

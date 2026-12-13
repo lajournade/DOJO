@@ -4,10 +4,12 @@
  */
 import { KeyButton, PrimaryButton } from '../../components/Buttons';
 import { Fragment, useState } from 'react';
-import { ExerciseNameField } from '../../components/ExerciseNameField';
+import { MachineTag } from '../../components/CatalogTags';
+import { ExercisePicker } from '../../components/ExercisePicker';
 import { confirmAction } from '../../fx/confirm';
-import { blankItem, slug } from '../../store/programs';
-import type { ProgramItem, ProgramSession, Tracking } from '../../types';
+import { machineOf } from '../../store/catalog';
+import { blankItem } from '../../store/programs';
+import type { ProgramItem, ProgramSession, Tracking, UserView } from '../../types';
 import { Field, IconButton, Num } from './fields';
 
 const isTracking = (value: string): value is Tracking => value === 'reps' || value === 'duration';
@@ -43,35 +45,30 @@ function regroup(items: ProgramItem[], links: boolean[]): ProgramItem[] {
   return items.map((it, i) => ({ ...it, supersetGroup: groups[i] }));
 }
 
+/** La mesure d'un exercice du catalogue : des repetitions, sauf mention contraire. */
+const trackingOf = (catalog: UserView, exerciseId: string): Tracking =>
+  catalog.exercises.find((e) => e.id === exerciseId)?.tracking ?? 'reps';
+
 export function SessionEditor({
   session,
-  names,
-  resolveName,
-  resolveTracking,
-  resolveTrackingName,
+  catalog,
   onSave,
   onDelete,
 }: {
   session: ProgramSession;
-  names: string[];
-  resolveName: (id: string) => string;
-  resolveTracking: (id: string) => Tracking;
-  resolveTrackingName: (name: string) => Tracking;
-  onSave: (
-    session: ProgramSession,
-    names: Record<string, string>,
-    tracking: Record<string, Tracking>,
-  ) => void;
+  /** Le catalogue : chaque ligne y choisit son exercice, et affiche sa machine. */
+  catalog: UserView;
+  onSave: (session: ProgramSession, tracking: Record<string, Tracking>) => void;
   onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(session);
-  // Les noms d'exercices sont saisis en clair ; l'identifiant est derive a l'enregistrement.
-  const [labels, setLabels] = useState<Record<string, string>>(() =>
-    Object.fromEntries(session.items.map((it) => [it.id, resolveName(it.exerciseId)])),
-  );
   const [types, setTypes] = useState<Record<string, Tracking>>(() =>
-    Object.fromEntries(session.items.map((it) => [it.id, resolveTracking(it.exerciseId)])),
+    Object.fromEntries(session.items.map((it) => [it.id, trackingOf(catalog, it.exerciseId)])),
   );
+  // La ligne dont on choisit l'exercice, dans le catalogue ouvert par-dessus l'editeur.
+  const [picking, setPicking] = useState<string | null>(null);
+  const nameOf = (exerciseId: string) =>
+    catalog.exercises.find((e) => e.id === exerciseId)?.name ?? exerciseId;
 
   const patch = (id: string, values: Partial<ProgramItem>) =>
     setDraft((d) => ({
@@ -131,16 +128,27 @@ export function SessionEditor({
 
           <div className="bevel-sm bg-ink-2 p-3">
             <div className="flex items-center gap-2">
-              <ExerciseNameField
-                value={labels[item.id] ?? ''}
-                names={names}
-                listId={`exercices-${item.id}`}
-                variant="editor"
-                onChange={(value) => {
-                  setLabels({ ...labels, [item.id]: value });
-                  setTypes({ ...types, [item.id]: resolveTrackingName(value) });
-                }}
-              />
+              {/* Le nom et sa machine : un appui ouvre le catalogue pour en choisir un autre. */}
+              <button
+                type="button"
+                aria-label={
+                  item.exerciseId
+                    ? `changer l'exercice ${nameOf(item.exerciseId)}`
+                    : 'choisir l’exercice'
+                }
+                data-exercise-slot={item.exerciseId}
+                onClick={() => setPicking(item.id)}
+                className="min-w-0 flex-1 text-left"
+              >
+                {item.exerciseId ? (
+                  <>
+                    <span className="block font-bold text-bone">{nameOf(item.exerciseId)}</span>
+                    <MachineTag machine={machineOf(catalog, item.exerciseId)} />
+                  </>
+                ) : (
+                  <span className="block font-bold text-ash/60">choisir l’exercice</span>
+                )}
+              </button>
               <IconButton label="monter l'exercice" onClick={() => move(index, -1)}>
                 ↑
               </IconButton>
@@ -213,9 +221,10 @@ export function SessionEditor({
 
       <KeyButton
         onClick={() => {
+          // La ligne neuve s'ajoute, et le catalogue s'ouvre pour lui choisir son exercice.
           const item = blankItem();
           setDraft({ ...draft, items: [...draft.items, item] });
-          setLabels({ ...labels, [item.id]: '' });
+          setPicking(item.id);
         }}
       >
         + ajouter un exercice
@@ -223,24 +232,14 @@ export function SessionEditor({
 
       <PrimaryButton
         onClick={() => {
-          const kept = draft.items
-            .filter((it) => (labels[it.id] ?? '').trim())
-            .map((it) => {
-              const label = labels[it.id].trim();
-              // Un exercice renomme au catalogue garde son identifiant, donc son
-              // historique : on ne re-slugifie que si le nom a vraiment change ici.
-              const untouched = it.exerciseId !== '' && resolveName(it.exerciseId) === label;
-              return { ...it, exerciseId: untouched ? it.exerciseId : slug(label) };
-            });
+          // Une ligne sans exercice ne s'enregistre pas.
+          const kept = draft.items.filter((it) => it.exerciseId);
           // Une ligne supprimee peut laisser un membre de paire tout seul.
           const items = regroup(kept, linksOf(kept));
-          const named = Object.fromEntries(
-            items.map((it) => [it.exerciseId, labels[it.id].trim()]),
-          );
           const tracking = Object.fromEntries(
             items.map((it) => [it.exerciseId, types[it.id] ?? 'reps']),
           );
-          onSave({ ...draft, items }, named, tracking);
+          onSave({ ...draft, items }, tracking);
         }}
       >
         enregistrer
@@ -255,6 +254,20 @@ export function SessionEditor({
       >
         supprimer la séance
       </button>
+
+      {picking !== null && (
+        <ExercisePicker
+          catalog={catalog}
+          title="EXERCICE"
+          currentId={draft.items.find((it) => it.id === picking)?.exerciseId}
+          onClose={() => setPicking(null)}
+          onPick={(exerciseId) => {
+            patch(picking, { exerciseId });
+            setTypes({ ...types, [picking]: trackingOf(catalog, exerciseId) });
+            setPicking(null);
+          }}
+        />
+      )}
     </div>
   );
 }

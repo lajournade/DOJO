@@ -23,13 +23,19 @@ describe('le fichier d’état', () => {
 
   const lire = async () => JSON.parse(await readFile(fichier, 'utf8'));
 
+  /** Une fixture d'avant, sans salle ni machine mais marquee comme equipee : la migration des machines l'ignore. */
+  async function equiper(fixture: string) {
+    const etat = JSON.parse(await readFile(new URL(fixture, FIXTURES), 'utf8'));
+    await writeFile(fichier, JSON.stringify({ ...etat, gyms: [], machines: [] }));
+  }
+
   describe('le premier demarrage', () => {
     it("part du seed du depot, le convertit aux profils et l'ecrit", async () => {
       const messages: string[] = [];
       const store = createStore({ file: fichier, log: (m) => messages.push(m) });
       const state = await store.load();
       expect(state.users).toStrictEqual([
-        { id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0 },
+        { id: 'u-1', name: 'Joueur 1', activeProgramId: 'prog-p2', palette: 0, gymId: 'basic-fit' },
       ]);
       for (const program of state.programs) {
         expect(program).not.toHaveProperty('goal');
@@ -38,9 +44,12 @@ describe('le fichier d’état', () => {
       expect(state.logs.every((l: { userId?: string }) => l.userId === 'u-1')).toBe(true);
       expect(state.logs.filter((l: { endedAt: string | null }) => !l.endedAt)).toStrictEqual([]);
       expect('liveSession' in state).toBe(false);
-      expect(state.exercises).toHaveLength(20);
+      // Les vingt exercices du classeur, dont deux developpes militaires fondus en un.
+      expect(state.exercises).toHaveLength(19);
+      const machines = new Set(state.machines.map((m: { id: string }) => m.id));
       for (const exercise of state.exercises) {
         expect(Object.keys(MUSCLES)).toContain(exercise.muscle);
+        expect(machines).toContain(exercise.machineId);
       }
       expect(await lire()).toStrictEqual(state);
       expect(messages[0]).toMatch(/etat initialise depuis .*seed\.json/u);
@@ -85,7 +94,8 @@ describe('le fichier d’état', () => {
     });
 
     it('classe un catalogue existant, retire les familles, une seule fois', async () => {
-      await cp(new URL('sport-v2.json', FIXTURES), fichier);
+      // Deja equipe de machines : seules les migrations du journal et des muscles s'appliquent.
+      await equiper('sport-v2.json');
       // La migration retire `liveSessions` (la cle disparait, elle ne vaut pas `undefined`).
       const { liveSessions, ...avant } = await lire();
       expect(liveSessions).toBeDefined();
@@ -113,7 +123,7 @@ describe('le fichier d’état', () => {
     });
 
     it('remplace les familles de mouvements par les muscles, puis ne reecrit plus', async () => {
-      await cp(new URL('sport-familles.json', FIXTURES), fichier);
+      await equiper('sport-familles.json');
       const state = await createStore({ file: fichier, log: () => {} }).load();
       expect(state.exercises).toStrictEqual([
         {
@@ -231,6 +241,95 @@ describe('le fichier d’état', () => {
       const store = createStore({ file: fichier, log: () => {} });
       await store.backup();
       expect(existsSync(join(dossier, 'backups'))).toBe(false);
+    });
+  });
+
+  describe('le passage aux machines', () => {
+    it('archive, equipe la salle, oublie ce qui n’a jamais ete joue, renomme et fond le reste', async () => {
+      await cp(new URL('sport-avant-machines.json', FIXTURES), fichier);
+      const avant = await lire();
+      const state = await createStore({ file: fichier, log: () => {} }).load();
+      const archive = join(dossier, 'backups', 'sport-before-machines.json');
+      expect(JSON.parse(await readFile(archive, 'utf8'))).toStrictEqual(avant);
+
+      expect(state.gyms).toStrictEqual([
+        { id: 'basic-fit', name: 'Basic-Fit', brands: ['Matrix', 'Technogym'] },
+      ]);
+      expect(state.machines.find((m: { id: string }) => m.id === 'lat-pulldown')).toStrictEqual({
+        id: 'lat-pulldown',
+        name: 'Lat Pulldown',
+        aka: 'Lat Machine',
+        brand: 'Matrix',
+        category: 'selectorized',
+      });
+      // Les joueurs deja la vont a la salle connue.
+      expect(state.users.map((u: { gymId?: string | null }) => u.gymId)).toStrictEqual([
+        'basic-fit',
+        'basic-fit',
+      ]);
+
+      // Jamais joues : pendulum, curl incline, et la faute de frappe sans historique.
+      expect(state.exercises).toStrictEqual([
+        {
+          id: 'lat-machine',
+          name: 'Tirage vertical',
+          muscle: 'dos',
+          secondary: ['biceps'],
+          machineId: 'lat-pulldown',
+        },
+        { id: 'curl-halteres', name: 'Curl biceps', muscle: 'biceps', machineId: 'dumbbells' },
+        {
+          id: 'barbell-bench-press',
+          name: 'Développé couché',
+          muscle: 'pecs',
+          secondary: ['triceps', 'epaules'],
+          machineId: 'flat-bench-press',
+        },
+        // Inconnu de la table : garde son nom, sans machine.
+        { id: 'rowing-perso', name: 'Rowing perso', muscle: 'dos' },
+      ]);
+
+      // Les series fondues changent d'exercice et de nom ; le plan fige suit.
+      const [libre, lisa] = state.logs;
+      expect(libre.entries.map((e: { exerciseId: string }) => e.exerciseId)).toStrictEqual([
+        'lat-machine',
+        'barbell-bench-press',
+        'rowing-perso',
+      ]);
+      expect(libre.entries.map((e: { exerciseName: string }) => e.exerciseName)).toStrictEqual([
+        'Tirage vertical',
+        'Développé couché',
+        'Rowing perso',
+      ]);
+      expect(libre.plan?.map((p: { exerciseId: string }) => p.exerciseId)).toStrictEqual([
+        'lat-machine',
+        'barbell-bench-press',
+        'rowing-perso',
+      ]);
+      expect(lisa.entries[1]).toMatchObject({
+        exerciseId: 'curl-halteres',
+        exerciseName: 'Curl biceps',
+      });
+
+      // Le programme perd ses lignes jamais jouees, et le superset devenu solitaire sa lettre.
+      const [{ items }] = state.programs[0].sessions;
+      expect(
+        items.map((i: { exerciseId: string; supersetGroup?: string | null }) => [
+          i.exerciseId,
+          i.supersetGroup,
+        ]),
+      ).toStrictEqual([
+        ['barbell-bench-press', null],
+        ['curl-halteres', null],
+        ['lat-machine', null],
+      ]);
+      expect(await lire()).toStrictEqual(state);
+
+      // Une seule fois : un etat equipe se relit sans etre reecrit.
+      const apres = `${await readFile(fichier, 'utf8')}\n`;
+      await writeFile(fichier, apres);
+      await createStore({ file: fichier, log: () => {} }).load();
+      expect(await readFile(fichier, 'utf8')).toBe(apres);
     });
   });
 

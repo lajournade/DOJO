@@ -22,7 +22,7 @@ import {
   supersetRange,
 } from '../../shared/plan.mjs';
 import { dispatch, getView } from './state';
-import { blankItem, findExercise, slug } from './programs';
+import { blankItem } from './programs';
 import { todayIso } from '../format';
 import { exerciseName, knownSets, lastPlayed, typicalMinutes } from './selectors';
 import { advise, gainLabel, plateau } from './progression';
@@ -320,35 +320,28 @@ export function jumpTo(live: LiveSession, planIndex: number) {
 }
 
 /**
- * La machine ne se libere pas : l'exercice en cours cede sa place a un autre, pour cette
- * seance seulement — le programme n'en sait rien. Un exercice deja joue apporte son
- * nombre de series, et `advise` retrouvera sa charge tout seul dans l'historique. Faute
- * d'historique, c'est ce qui etait au compteur qui reste (`carry`), a corriger a la main ;
- * un nom inconnu entre en plus au catalogue, pour etre propose la prochaine fois. Le
- * conseil d'execution parlait de l'ancien exercice : il ne suit pas.
+ * La machine ne se libere pas : l'exercice en cours cede sa place a un autre, choisi au
+ * catalogue, pour cette seance seulement — le programme n'en sait rien. Un exercice deja joue
+ * apporte son nombre de series, et `advise` retrouvera sa charge tout seul dans l'historique.
+ * Faute d'historique, c'est ce qui etait au compteur qui reste (`carry`), a corriger a la
+ * main. Le conseil d'execution parlait de l'ancien exercice : il ne suit pas.
  */
 export function replaceStep(
   live: LiveSession,
-  name: string,
+  exerciseId: string,
   counter: { weight: number; reps: number },
 ) {
-  const label = name.trim();
-  if (!label) return;
   const state = getView();
   const step = live.plan[live.cursor.planIndex];
-  if (!step) return;
-
-  const existing = findExercise(state.exercises, label);
-  const exerciseId = existing?.id ?? slug(label);
-  if (!exerciseId || exerciseId === step.exerciseId) return;
-  if (!existing) dispatch('exercise.upsert', { exercise: { id: exerciseId, name: label } });
+  const exercise = state.exercises.find((e) => e.id === exerciseId);
+  if (!step || !exercise || exerciseId === step.exerciseId) return;
 
   // Jamais moins de series que celle ou l'on se trouve : le curseur doit rester dans le plan.
   const known = knownSets(state, exerciseId);
   const patch: Partial<PlanStep> = {
     exerciseId,
-    exerciseName: existing?.name ?? label,
-    tracking: existing?.tracking ?? 'reps',
+    exerciseName: exercise.name,
+    tracking: exercise.tracking ?? 'reps',
     sets: known === null ? step.sets : Math.max(known, live.cursor.setIndex),
     carry: counter,
     notes: '',
@@ -361,17 +354,12 @@ export function replaceStep(
  * rien. L'ordre prevu ne bouge pas : il vient apres tout le reste, et l'on y va tout de
  * suite, comme `jumpTo` ; ce qu'on quitte reviendra de lui-meme. Un exercice deja joue
  * apporte son nombre de series et `advise` retrouvera sa charge ; un inconnu prend les
- * valeurs par defaut, et entre au catalogue pour etre propose la prochaine fois.
+ * valeurs par defaut.
  */
-export function appendStep(live: LiveSession, name: string) {
-  const label = name.trim();
-  if (!label) return;
+export function appendStep(live: LiveSession, exerciseId: string) {
   const state = getView();
-
-  const existing = findExercise(state.exercises, label);
-  const exerciseId = existing?.id ?? slug(label);
-  if (!exerciseId) return;
-  if (!existing) dispatch('exercise.upsert', { exercise: { id: exerciseId, name: label } });
+  const exercise = state.exercises.find((e) => e.id === exerciseId);
+  if (!exercise) return;
 
   // En libre, sélectionner à nouveau le même exercice reprend ses séries.
   const prior = live.plan.findIndex(
@@ -385,8 +373,8 @@ export function appendStep(live: LiveSession, name: string) {
   const step: PlanStep = {
     ...item,
     exerciseId,
-    exerciseName: existing?.name ?? label,
-    tracking: existing?.tracking ?? 'reps',
+    exerciseName: exercise.name,
+    tracking: exercise.tracking ?? 'reps',
     sets: live.mode === 'free' ? 0 : (knownSets(state, exerciseId) ?? item.sets),
     ...(live.mode === 'free'
       ? {

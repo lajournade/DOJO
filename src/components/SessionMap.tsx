@@ -6,28 +6,26 @@
  * ligne ajoute un exercice en fin de plan, pour cette seance seulement.
  */
 import { HeaderButton } from './Buttons';
-import { useState } from 'react';
 import { motion } from 'motion/react';
+import { machineOf } from '../store/catalog';
 import { doneSets, stepStatus } from '../store/session';
-import type { LiveSession } from '../types';
-import { ExerciseInput } from './ExerciseInput';
+import type { LiveSession, UserView } from '../types';
+import { MachineTag } from './CatalogTags';
 
 interface Props {
   live: LiveSession;
-  /** Les noms du catalogue, pour completer celui qu'on ajoute. */
-  names: string[];
+  /** Le catalogue : la machine de chaque exercice s'affiche sous son nom. */
+  catalog: Pick<UserView, 'exercises' | 'machines'>;
   onPick: (planIndex: number) => void;
-  onAdd: (name: string) => void;
+  /** Ouvre le catalogue, pour un exercice de plus en fin de plan. */
+  onAdd: () => void;
   onClose: () => void;
-  adding?: boolean;
 }
 
-export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false }: Props) {
+export function SessionMap({ live, catalog, onPick, onAdd, onClose }: Props) {
   const remaining = live.plan.filter(
     (_, i) => !['done', 'abandoned'].includes(stepStatus(live, i)),
   ).length;
-  // La saisie de l'exercice a ajouter : `null` tant que la ligne reste un bouton.
-  const [draft, setDraft] = useState<string | null>(adding ? '' : null);
 
   return (
     <motion.div
@@ -99,39 +97,27 @@ export function SessionMap({ live, names, onPick, onAdd, onClose, adding = false
                     )
                   )}
                 </div>
-                <p className="numeric mt-0.5 pl-6 text-p2 text-ash">
-                  {live.mode === 'free'
-                    ? `${done} séries réalisées`
-                    : `${done}/${step.sets} séries`}
+                <p className="mt-0.5 flex items-center gap-2 pl-6">
+                  <span className="numeric text-p2 text-ash">
+                    {live.mode === 'free'
+                      ? `${done} séries réalisées`
+                      : `${done}/${step.sets} séries`}
+                  </span>
+                  <MachineTag machine={machineOf(catalog, step.exerciseId)} />
                 </p>
               </motion.button>
             );
           })}
 
-          {/* Un exercice de plus, en fin de plan : la ligne devient une cellule. */}
-          {draft === null ? (
-            <button
-              type="button"
-              onClick={() => setDraft('')}
-              className="bevel-sm bg-ink-2 p-2.5 text-left"
-            >
-              <div className="flex items-start gap-2">
-                <span className="fight-text numeric w-4 shrink-0 text-p2 text-impact">+</span>
-                <p className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-ash">
-                  exercice
-                </p>
-              </div>
-            </button>
-          ) : (
-            <ExerciseInput
-              value={draft}
-              names={names}
-              listId="exercices-carte"
-              onChange={setDraft}
-              onCancel={() => setDraft(null)}
-              onSubmit={() => onAdd(draft)}
-            />
-          )}
+          {/* Un exercice de plus, en fin de plan : le catalogue s'ouvre par-dessus. */}
+          <button type="button" onClick={onAdd} className="bevel-sm bg-ink-2 p-2.5 text-left">
+            <div className="flex items-start gap-2">
+              <span className="fight-text numeric w-4 shrink-0 text-p2 text-impact">+</span>
+              <p className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-ash">
+                exercice
+              </p>
+            </div>
+          </button>
         </div>
       </main>
     </motion.div>
