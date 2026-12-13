@@ -1,0 +1,108 @@
+/* Le panneau monte du bas, par-dessus l'arene ; le fond assombri le referme. */
+.muscle-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.muscle-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-dim) 70%, transparent);
+}
+
+.muscle-sheet {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding-top: 12px;
+  border-top: 2px solid var(--color-lit);
+  background: var(--color-ink);
+  box-shadow: 0 -4px 0 var(--color-line);
+}
+
+.muscle-sheet-row {
+  /* Sous le maintien, le muscle n'a pas de couleur particuliere, comme dans la barre. */
+  --zone: var(--color-ash);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name count'
+    'zone count'
+    'segments segments';
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--zone);
+  background: var(--color-ink-2);
+  text-align: left;
+}
+
+[data-zone='maintain'] > .muscle-sheet-row {
+  --zone: var(--color-impact);
+}
+
+[data-zone='growth'] > .muscle-sheet-row {
+  --zone: var(--color-jade);
+}
+
+/* Les muscles de l'exercice en cours : un cadre clair, qui ne se confond avec aucun palier. */
+[aria-current] > .muscle-sheet-row {
+  box-shadow: inset 0 0 0 2px var(--color-bone);
+}
+
+.muscle-sheet-name {
+  grid-area: name;
+  color: var(--color-bone);
+  font-size: var(--text-p2);
+  line-height: var(--text-p2--line-height);
+}
+
+.muscle-sheet-zone {
+  grid-area: zone;
+  color: var(--zone);
+  font-size: var(--text-p1);
+  line-height: var(--text-p1--line-height);
+}
+
+.muscle-sheet-count {
+  grid-area: count;
+  color: var(--zone);
+  font-size: var(--text-p3);
+  line-height: var(--text-p3--line-height);
+}
+
+.muscle-sheet-segments {
+  grid-area: segments;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+
+.muscle-sheet-segments:empty {
+  display: none;
+}
+
+.muscle-sheet-segments > span {
+  flex: 0 0 16px;
+  border-radius: 1px;
+  background: var(--color-ink-3);
+}
+
+.muscle-sheet-segments > [data-status='done'] {
+  background: var(--color-ash);
+}
+
+.muscle-sheet-segments > [data-status='active'] {
+  background: var(--color-bone);
+}

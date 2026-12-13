@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Muscle } from '../../src/types';
 import { todayIso } from '../../src/format';
 import { demarrerAppareil } from '../support/appareil';
 import type { Appareil } from '../support/appareil';
@@ -19,8 +20,7 @@ describe('le volume de la semaine', () => {
   let app: Appareil;
   const tuile = (zone: string, muscle: string) =>
     app.racine.querySelector<HTMLElement>(`${zone} [data-muscle="${muscle}"]`);
-  const compteur = (muscle: string) =>
-    tuile('.muscle-progress', muscle)?.querySelector('[data-count]')?.textContent;
+  const compteur = async (muscle: Muscle) => (await app.lireMuscle(muscle)).compteur;
 
   beforeAll(async () => {
     const developpe = (id: string, startedAt: string) =>
@@ -75,16 +75,16 @@ describe('le volume de la semaine', () => {
     await app.clic('fight');
     await app.clicContenant('fight!');
     await app.attendre('impact');
-    expect(compteur('pecs')).toBe('10');
+    expect(await compteur('pecs')).toBe('10');
     expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('maintain');
     for (let coup = 0; coup < 3; coup += 1) await app.valider(2); // Le squat
-    expect(compteur('quadriceps')).toBe('3');
+    expect(await compteur('quadriceps')).toBe('3');
     await app.valider(2);
-    expect(compteur('pecs')).toBe('11');
-    expect(compteur('triceps')).toBe('5,5');
+    expect(await compteur('pecs')).toBe('11');
+    expect(await compteur('triceps')).toBe('5,5');
     expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('maintain');
     await app.valider(2);
-    expect(compteur('pecs')).toBe('12');
+    expect(await compteur('pecs')).toBe('12');
     expect(tuile('.muscle-progress', 'pecs')?.dataset.zone).toBe('growth');
   });
 

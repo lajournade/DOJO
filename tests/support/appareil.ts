@@ -12,6 +12,8 @@ import { vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import { MUSCLES } from '../../shared/muscles.mjs';
+import type { Muscle } from '../../src/types';
 import type { ServeurDeTest } from './serveur';
 
 export interface Appareil {
@@ -55,6 +57,13 @@ export interface Appareil {
   choisirExercice: (recherche: string, exerciseId?: string) => Promise<void>;
   /** Dans le catalogue ouvert : cree l'exercice `nom` sur la machine `machineId`. */
   creerExercice: (nom: string, machineId: string) => Promise<void>;
+  /** Dans la barre des muscles : ouvre le panneau de la famille du muscle, et le touche. */
+  toucherMuscle: (muscle: Muscle) => Promise<void>;
+  /**
+   * Un muscle tel que le montre le panneau de sa famille (ouvert depuis la barre, puis
+   * referme) : son compteur, son palier, et s'il est travaille par l'exercice en cours.
+   */
+  lireMuscle: (muscle: Muscle) => Promise<{ compteur: string; zone: string; actif: boolean }>;
   /** Depuis le dojo, le profil puis la carte du programme : le seul chemin vers la bibliotheque. */
   ouvrirProgrammes: () => Promise<void>;
   /** Rechargement de la page : memes localStorage et URL, modules neufs. */
@@ -270,6 +279,22 @@ export async function demarrerAppareil(
       await appareil.saisir(RECHERCHE, nom);
       await appareil.clicContenant(`créer « ${nom} »`);
       await appareil.cliquer(`[data-machine-id="${machineId}"]`);
+    },
+    async toucherMuscle(muscle) {
+      await appareil.cliquer(`.muscle-progress [data-family="${MUSCLES[muscle].family}"] button`);
+      await appareil.cliquer(`.muscle-sheet [data-muscle="${muscle}"] button`);
+    },
+    async lireMuscle(muscle) {
+      await appareil.cliquer(`.muscle-progress [data-family="${MUSCLES[muscle].family}"] button`);
+      const ligne = racine.querySelector<HTMLElement>(`.muscle-sheet [data-muscle="${muscle}"]`);
+      if (!ligne) throw new Error(`muscle introuvable : ${muscle}\n---\n${texte()}`);
+      const lu = {
+        compteur: ligne.querySelector('[data-count]')?.textContent ?? '',
+        zone: ligne.dataset.zone ?? '',
+        actif: ligne.hasAttribute('aria-current'),
+      };
+      await appareil.cliquer('.muscle-sheet [aria-label="fermer"]');
+      return lu;
     },
     async ouvrirProgrammes() {
       await appareil.clic('profil');

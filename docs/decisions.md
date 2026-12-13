@@ -48,6 +48,8 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   ne dit que le palier (sans couleur sous 6, jaune au maintien, vert à 12). Le muscle en cours
   perd son jaune pour un cadre blanc, et les segments des exercices passent au clair et au
   blanc : le jaune et le vert sont réservés aux paliers. (`5eea524`, puis ce changement)
+  Depuis le passage aux familles, le compteur se lit dans le panneau de la famille ; la barre
+  n'en garde que la couleur, un point par muscle.
 - **L'arène calcule ce volume une fois** (`useMemo` sur le journal et la séance) et le passe à
   `MuscleProgress`, qui ne fait qu'afficher : l'arène se redessine 2,5 fois par seconde et le
   React Compiler n'est pas branché sur Vite.
@@ -157,18 +159,25 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   barre, oui ; poigne d'un rowing, non), pour ne pas gonfler les compteurs. Les obliques restent
   dans les abdominaux : aucun exercice du catalogue ne les isole. Adducteurs et mollets entrent,
   faute de quoi leurs machines (Hip Adductor, Calf Raise) n'auraient nulle part où compter.
-- **La barre garde ses huit colonnes, sur deux rangées.** Seize cases en une rangée feraient
-  22 px de large ; deux rangées de huit gardent la largeur d'avant (une touche au pouce), et les
-  familles tombent juste : pectoraux, dos, épaules, tronc (1 + 3 + 3 + 1), puis bras et jambes
-  (3 + 5). Chaque famille a un en-tête (pictogramme et nom) qui couvre ses colonnes ; une famille
-  d'un seul muscle n'y garde que le pictogramme, sa case le nomme. Les pictogrammes passent aux
-  familles (six), à l'échelle 1 dans les en-têtes. La barre prend une cinquantaine de pixels de
-  plus ; la zone qui défile en dessous les absorbe.
+- **Dans l'arène, des familles, et leurs muscles dans un panneau.** Choix de l'utilisateur, après
+  un premier essai à seize cases sur deux rangées : la barre montre six tuiles, une par famille,
+  et toucher une tuile ouvre un panneau avec ses muscles. La tuile ne cumule pas les séries de
+  ses muscles (huit séries de dorsaux et zéro de lombaires ne font pas « un dos à 8 ») : elle
+  porte un point par muscle, à la couleur de son palier. Le compteur exact, qui montait dans la
+  barre à chaque série, passe dans le panneau ; dans la barre, les points rejouent un éclat à
+  chaque série qui compte dans la famille. Le panneau monte du bas, sous le pouce, et c'est un
+  `<dialog>` ouvert sans `showModal` : le fond et Échap sont gérés à la main, comme le reste de
+  l'arène. La barre reprend à peu près sa hauteur d'avant.
+- **Le briefing et les résultats gardent les seize jauges.** Rien ne s'y touche, et la lecture
+  d'un coup d'œil de toute la semaine y prime : deux rangées de huit colonnes, chaque famille sous
+  un en-tête (pictogramme et nom) qui couvre ses colonnes ; une famille d'un seul muscle n'y garde
+  que le pictogramme. Les pictogrammes passent aux familles (six) : à l'échelle 2 dans les tuiles
+  de l'arène, à l'échelle 1 dans les en-têtes des jauges.
 - **Une couleur par famille dans le catalogue, plus par muscle.** Seize couleurs ne se
   distingueraient plus ; la pastille dit la famille, son libellé (`DELT AV`, `TRAPÈZES`) le muscle.
 - **Toucher un muscle cherche ses exercices, et les ajoute.** C'est la demande de l'utilisateur :
-  la barre devient une entrée du catalogue, filtré sur le muscle (ou la famille, par son en-tête),
-  en principal puis en secondaire. Le geste ajoute en fin de séance, comme `+ exercice` — pas de
+  le panneau d'une famille devient une entrée du catalogue, filtré sur le muscle (ou toute la
+  famille), en principal puis en secondaire. Le geste ajoute en fin de séance, comme `+ exercice` — pas de
   remplacement, qui garde sa touche. Un exercice créé depuis un seul muscle le travaille en
   principal ; depuis une famille, il ne prend rien (une famille ne dit pas quel muscle).
 - **Le reclassement écrase l'ancien muscle, pas les muscles déjà fins.** Un exercice sous l'ancienne

@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import type { Muscle } from '../../src/types';
 import { currentSession } from '../../shared/journal.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
@@ -170,14 +171,16 @@ describe('ConOps 18 — la séance libre', () => {
 
     it('enchaîne les séries d’un exercice chronométré en séance libre', async () => {
       await boot(true);
-      const muscles = () => [...app.racine.querySelectorAll<HTMLElement>('[data-muscle]')];
-      const worked = () => muscles().filter((muscle) => muscle.querySelector('[data-status]'));
-      const abdos = () => app.racine.querySelector('[data-muscle="abdos"]');
-      // Tous les muscles sont affiches des le depart, meme sans exercice.
-      expect(muscles()).toHaveLength(16);
+      const familles = () => [
+        ...app.racine.querySelectorAll<HTMLElement>('.muscle-progress [data-family]'),
+      ];
+      const worked = () => familles().filter((famille) => famille.querySelector('[data-status]'));
+      const abdos = () => app.racine.querySelector('[data-family="tronc"]');
+      // Toutes les familles sont affichees des le depart, meme sans exercice.
+      expect(familles()).toHaveLength(6);
       expect(worked()).toHaveLength(0);
       await add('Gainage', true, true);
-      expect(muscles()).toHaveLength(16);
+      expect(familles()).toHaveLength(6);
       expect(worked()).toHaveLength(1);
       expect(abdos()?.querySelector('[data-status="active"]')).not.toBeNull();
       await app.clic('valider la série');
@@ -195,19 +198,19 @@ describe('ConOps 18 — la séance libre', () => {
       await app.appuyer('augmenter');
       await app.clic('valider la série');
       await add('Squat barre');
-      // Le squat a deux principaux : quadriceps et fessiers, dans l'ordre de la barre.
-      expect(worked().map((muscle) => muscle.dataset.muscle)).toStrictEqual([
-        'abdos',
-        'quadriceps',
-        'fessiers',
-      ]);
+      expect(worked().map((famille) => famille.dataset.family)).toStrictEqual(['tronc', 'jambes']);
       await app.valider(2);
       await app.attendre('série 2');
-      expect(muscles()).toHaveLength(16);
-      expect(worked()).toHaveLength(3);
-      expect(app.racine.querySelectorAll('[data-muscle][aria-current]')).toStrictEqual(
-        app.racine.querySelectorAll('[data-muscle="quadriceps"], [data-muscle="fessiers"]'),
-      );
+      expect(familles()).toHaveLength(6);
+      // Le squat travaille deux muscles des jambes : un seul segment sous la famille.
+      expect(app.racine.querySelectorAll('[data-family="jambes"] [data-status]')).toHaveLength(1);
+      expect(
+        app.racine.querySelector<HTMLElement>('.muscle-progress [aria-current]')?.dataset.family,
+      ).toBe('jambes');
+      // Dans le panneau des jambes, ses deux principaux sont actifs.
+      expect((await app.lireMuscle('quadriceps')).actif).toBe(true);
+      expect((await app.lireMuscle('fessiers')).actif).toBe(true);
+      expect((await app.lireMuscle('ischios')).actif).toBe(false);
     });
 
     it('compte les séries efficaces de la semaine, qui montent à chaque série jusqu’au jaune', async () => {
@@ -231,41 +234,46 @@ describe('ConOps 18 — la séance libre', () => {
       await app.attendre('Séance libre');
       await app.clic('Séance libre');
       await app.attendre('Ajoutez votre premier exercice');
-      const tuile = (muscle: string) =>
-        app.racine.querySelector<HTMLElement>(`[data-muscle="${muscle}"]`)!;
-      const compteur = (muscle: string) => tuile(muscle).querySelector('[data-count]')?.textContent;
+      // Dans la barre, un point par muscle a la couleur de son palier.
+      const point = (muscle: string) =>
+        app.racine.querySelector<HTMLElement>(`.muscle-progress [data-muscle="${muscle}"]`)!;
+      const compteur = async (muscle: Muscle) => (await app.lireMuscle(muscle)).compteur;
 
-      // Cinq series : pas encore assez pour maintenir, la tuile reste sans couleur.
-      expect(compteur('quadriceps')).toBe('5');
-      expect(tuile('quadriceps').dataset.zone).toBe('low');
-      // Le squat travaille autant les fessiers, et les adducteurs pour une demie par serie.
-      expect(compteur('fessiers')).toBe('5');
-      expect(compteur('adducteurs')).toBe('2,5');
-      expect(compteur('ischios')).toBe('0');
-      expect(compteur('dorsaux')).toBe('0');
-
-      // Le catalogue ouvert d'office se referme ; toucher les quadriceps le rouvre sur leurs
-      // exercices, et le squat y est en principal.
+      // Le catalogue ouvert d'office se referme : la barre est a portee.
       await app.clic('← retour');
-      await app.cliquer('[data-muscle="quadriceps"] button');
+      // Cinq series : pas encore assez pour maintenir, le muscle reste sans couleur.
+      expect(await compteur('quadriceps')).toBe('5');
+      expect(point('quadriceps').dataset.zone).toBe('low');
+      // Le squat travaille autant les fessiers, et les adducteurs pour une demie par serie.
+      expect(await compteur('fessiers')).toBe('5');
+      expect(await compteur('adducteurs')).toBe('2,5');
+      expect(await compteur('ischios')).toBe('0');
+      expect(await compteur('dorsaux')).toBe('0');
+
+      // Les jambes, puis les quadriceps : le catalogue s'ouvre sur leurs exercices, et le
+      // squat y est en principal.
+      await app.toucherMuscle('quadriceps');
       await app.attendre('travaille : Quadriceps');
       await app.cliquer('[data-exercise-id="squat-barre"]');
       await app.attendre('valider la série');
       // Le squat en cours : le muscle se signale, sans changer de couleur.
-      expect(tuile('quadriceps').getAttribute('aria-current')).toBe('true');
-      expect(tuile('quadriceps').dataset.zone).toBe('low');
+      expect(await app.lireMuscle('quadriceps')).toStrictEqual({
+        compteur: '5',
+        zone: 'low',
+        actif: true,
+      });
       // Un echauffement a RIR 4 et plus ne compte pas.
       await app.valider(4);
       await app.attendre('série 2');
-      expect(compteur('quadriceps')).toBe('5');
+      expect(await compteur('quadriceps')).toBe('5');
       // La sixieme serie efficace : le muscle passe au jaune, le maintien.
       await app.valider(2);
       await app.attendre('série 3');
-      expect(compteur('quadriceps')).toBe('6');
-      expect(tuile('quadriceps').dataset.zone).toBe('maintain');
-      expect(tuile('quadriceps').querySelector('button')?.getAttribute('aria-label')).toContain(
-        '6 séries efficaces cette semaine, maintien, progression dès 12',
-      );
+      expect(await compteur('quadriceps')).toBe('6');
+      expect(point('quadriceps').dataset.zone).toBe('maintain');
+      expect(
+        app.racine.querySelector('[data-family="jambes"] button')?.getAttribute('aria-label'),
+      ).toContain('Quadriceps 6 séries efficaces, maintien, progression dès 12');
     });
 
     it('reprend une séance existante et synchronise les séries hors ligne sans doublon', async () => {

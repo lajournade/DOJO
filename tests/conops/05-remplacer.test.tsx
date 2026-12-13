@@ -72,8 +72,8 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.creerExercice('Curl biceps', 'biceps-curl');
     await app.attendre('Curl biceps');
     expect(app.texte()).toContain('Biceps Curl');
-    expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
-    expect(app.racine.querySelectorAll('[data-muscle="quadriceps"] [data-status]')).toHaveLength(0);
+    expect(app.racine.querySelector('.muscle-progress [aria-current]')).toBeNull();
+    expect(app.racine.querySelectorAll('[data-family="jambes"] [data-status]')).toHaveLength(0);
     expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('2,5');
     await app.attendreSynchro();
@@ -96,7 +96,7 @@ describe('remplacer un exercice en cours de seance', () => {
     await app.choisirExercice('presse a cuisses');
     await app.attendre('Presse à cuisses');
     expect(
-      app.racine.querySelector('[data-muscle="quadriceps"][aria-current] [data-status="active"]'),
+      app.racine.querySelector('[data-family="jambes"][aria-current] [data-status="active"]'),
     ).not.toBeNull();
     expect(app.texte()).toContain('série 1 sur 4');
     expect(app.texte()).toContain('120');

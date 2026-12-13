@@ -88,25 +88,31 @@ const GLYPHS = {
   ],
 } satisfies Record<MuscleFamily, string[]>;
 
-/** Un pixel allume devient une ombre de 1 × 1 px : le dessin entier tient dans un seul element. */
-const shadowOf = (rows: string[]) =>
+/** L'echelle du dessin : un pixel allume devient une ombre de 1 × 1 ou 2 × 2 px. */
+type Scale = 1 | 2;
+
+/** Le dessin entier tient dans un seul element : une ombre par pixel allume. */
+const shadowOf = (rows: string[], scale: Scale) =>
   rows
     .flatMap((row, y) =>
       Array.from({ length: row.length }, (_, x) =>
-        row[x] === '#' ? `${x}px ${y}px currentColor` : null,
+        row[x] === '#' ? `${x * scale}px ${y * scale}px currentColor` : null,
       ),
     )
     .filter(Boolean)
     .join(', ');
 
 const SHADOWS = new Map(
-  Object.entries(GLYPHS).map(([family, rows]) => [family, shadowOf(rows)] as const),
+  Object.entries(GLYPHS).flatMap(([family, rows]) =>
+    ([1, 2] as const).map((scale) => [`${family}@${scale}`, shadowOf(rows, scale)] as const),
+  ),
 );
 
-export function MuscleIcon({ family }: { family: MuscleFamily }) {
+/** Le pictogramme, a l'echelle 1 (en-tetes) ou 2 (tuiles de la barre). */
+export function MuscleIcon({ family, scale = 1 }: { family: MuscleFamily; scale?: Scale }) {
   return (
-    <span aria-hidden="true" className="muscle-icon">
-      <span style={{ boxShadow: SHADOWS.get(family) }} />
+    <span aria-hidden="true" data-scale={scale} className="muscle-icon">
+      <span style={{ boxShadow: SHADOWS.get(`${family}@${scale}`) }} />
     </span>
   );
 }

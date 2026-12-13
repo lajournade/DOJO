@@ -13,3 +13,13 @@
   height: 1px;
   color: inherit;
 }
+
+.muscle-icon[data-scale='2'] {
+  width: 28px;
+  height: 20px;
+}
+
+.muscle-icon[data-scale='2'] > span {
+  width: 2px;
+  height: 2px;
+}

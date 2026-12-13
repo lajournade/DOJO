@@ -64,15 +64,15 @@ describe('le superset', () => {
     await app.attendre('impact');
     expect(app.texte()).toContain('superset A');
     expect(app.texte()).toContain('puis Développé couché');
-    expect(app.racine.querySelector('[data-muscle="quadriceps"][aria-current]')).not.toBeNull();
+    expect(app.racine.querySelector('[data-family="jambes"][aria-current]')).not.toBeNull();
 
     await app.valider();
     await app.attendre('exo 2/2');
     expect(app.texte()).toContain('série 1 sur 3');
     expect(app.texte()).toContain('puis Squat barre');
-    expect(app.racine.querySelector('[data-muscle="pecs"][aria-current]')).not.toBeNull();
+    expect(app.racine.querySelector('[data-family="pecs"][aria-current]')).not.toBeNull();
     expect(
-      app.racine.querySelector('[data-muscle="quadriceps"] [data-status="pending"]'),
+      app.racine.querySelector('[data-family="jambes"] [data-status="pending"]'),
     ).not.toBeNull();
 
     await app.valider();
@@ -102,9 +102,7 @@ describe('le superset', () => {
     }
     await app.attendre('finish him');
     expect(app.texte()).toContain('Développé couché');
-    expect(
-      app.racine.querySelector('[data-muscle="quadriceps"] [data-status="done"]'),
-    ).not.toBeNull();
+    expect(app.racine.querySelector('[data-family="jambes"] [data-status="done"]')).not.toBeNull();
     await app.valider();
     await app.attendre('you win');
   });

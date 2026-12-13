@@ -152,7 +152,7 @@ De haut en bas :
 |---|---|
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `exos →` (la liste des exercices de la séance) |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), un segment par série, puis la séance (`P1-A`) — et le **chrono** de la séance, aussi haut que le portrait |
-| Muscles | les seize muscles, rangés par famille sous un en-tête (`DOS`, `ÉPAULES`, `BRAS`, `JAMBES`…), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Les muscles principaux de l'exercice en cours sont encadrés de blanc ; dessous, un segment par exercice de la séance qui les travaille en principal. Toucher un muscle, ou l'en-tête d'une famille, cherche ses exercices ([23]) |
+| Muscles | six tuiles, une par famille (`PECS`, `DOS`, `ÉPAULES`, `TRONC`, `BRAS`, `JAMBES`), avec un **point par muscle** à la couleur de son palier de la semaine : sans couleur sous 6 séries efficaces, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). La famille de l'exercice en cours est encadrée de blanc ; dessous, un segment par exercice de la séance qui la travaille. Toucher une tuile ouvre le panneau de ses muscles ([23]) |
 | Exercice | le nom, en grand, puis des étiquettes à lire (votre record, `superset`, `montée`, `bloqué`) |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Touches | toutes sous les compteurs et de la même hauteur : `+ série`, `remplacer`, `historique ↗`, `conseil`, deux par rangée, puis `annuler la dernière` et `terminer` sur toute la largeur. Cette zone défile ; la jauge reste en place |
@@ -312,17 +312,24 @@ que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu 
 défaut : 8 à 12 répétitions, RIR 2. Là encore, le programme n'est pas
 modifié, mais le rab entre au journal comme le reste.
 
-### Chercher un exercice par muscle [23]
+### Les muscles d'une famille, et leurs exercices [23]
 
-Un muscle reste sans couleur et vous voulez le travailler ? Touchez-le dans la barre des muscles :
-le catalogue s'ouvre sur les seuls exercices qui le travaillent, **en principal** d'abord, puis
+Touchez une tuile de la barre des muscles (`DOS`, `JAMBES`…) : un **panneau** monte du bas de
+l'écran avec ses muscles — pour le dos, dorsaux, trapèzes et rhomboïdes, lombaires. Chacun
+porte son **compteur** de séries efficaces de la semaine, en grand, à la couleur de son palier
+(`sous 6`, `maintien`, `progression`) ; les muscles de l'exercice en cours sont encadrés de
+blanc. `✕`, le fond assombri ou Échap le referment.
+
+Un muscle reste sans couleur et vous voulez le travailler ? Touchez-le dans le panneau : le
+catalogue s'ouvre sur les seuls exercices qui le travaillent, **en principal** d'abord, puis
 **en secondaire**. Touchez-en un : il s'ajoute en fin de séance et l'arène y va, comme avec
-`+ exercice`. L'en-tête d'une famille (`JAMBES`, `DOS`…) cherche sur tous ses muscles ; `tous ✕`
+`+ exercice`. `toute la famille →`, en bas du panneau, cherche sur tous ses muscles ; `tous ✕`
 retire le filtre pour revenir au catalogue entier, et la recherche reste possible dans la liste
 filtrée. Si aucun exercice ne travaille ce muscle, tapez un nom pour le créer : il travaillera ce
 muscle en principal. La barre fait de même en séance libre et quand vous complétez une séance.
 
 <p>
+  <img src="manuel/34-muscles-famille.png" width="260" alt="Le panneau du dos ouvert depuis la barre : dorsaux 6,5 en jaune (maintien), trapèzes et rhomboïdes 3, lombaires 0,5, puis toute la famille">
   <img src="manuel/33-par-muscle.png" width="260" alt="Le catalogue ouvert depuis les triceps : en principal, les dips et deux extensions triceps ; en secondaire, les développés couché, incliné et militaire">
 </p>
 
@@ -417,7 +424,7 @@ exercices au fur et à mesure.
 
 La barre des muscles est aussi précieuse ici : ses compteurs montrent ce que vous avez déjà
 travaillé cette semaine, pour équilibrer la séance vers les muscles restés sans couleur — et
-toucher l'un d'eux ouvre le catalogue sur ses exercices ([23]).
+de son panneau, un muscle ouvre le catalogue sur ses exercices ([23]).
 
 ## 11. S'entraîner à deux
 

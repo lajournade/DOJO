@@ -140,7 +140,7 @@ describe('revenir sur la dernière série d’une reprise, puis la clôturer', (
     expect(app.racine.querySelector(recherche)).toBeNull();
     expect(app.texte()).toContain('Compléter la séance');
     // La barre des muscles ouvre aussi le catalogue, sur les exercices du muscle touche.
-    await app.cliquer('[data-muscle="pecs"] button');
+    await app.toucherMuscle('pecs');
     await app.attendre('travaille : Pectoraux');
     await app.clic('← retour');
     await app.attendre('+ exercice');

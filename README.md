@@ -419,7 +419,7 @@ chaque série reprend les valeurs de la précédente. Aucune progression automat
 nombre de séries prévu. Chaque série se valide par la jauge de RIR, sans crochet `cible`,
 et l'exercice continue tant qu'on valide : on passe au suivant par **Ajouter un exercice** ou
 `exos →`. Comme en séance
-programmée, la barre des muscles affiche toujours les seize muscles, même ceux qui n’ont
+programmée, la barre des muscles affiche toujours les six familles et leurs seize muscles, même ceux qui n’ont
 encore aucun exercice.
 
 ### Les muscles
@@ -447,21 +447,24 @@ même geste partagent leur engagement (`BENCH`, `ROW`, `PULL_UP`, `HINGE`…). U
 table ne connaît pas (créé à la volée) prend les muscles d'un homonyme, ou celui d'où on l'a
 cherché ; sinon il n'a pas de muscle et ne compte nulle part.
 
-Dans l'arène, la barre des muscles range les seize muscles sur deux rangées de huit colonnes :
-pectoraux, dos, épaules et tronc, puis bras et jambes, chaque famille sous un en-tête (son
-pictogramme et son nom) qui couvre ses colonnes. Chaque muscle porte un **compteur** : ses séries
-efficaces de la semaine (voir ci-dessous), du lundi jusqu'à la série qui vient d'être validée — il
-monte à chaque fin de série. Sa couleur ne dit que son palier : **sans couleur** sous 6, **jaune**
-à partir de 6 (le maintien), **vert** à partir de 12 (la progression). Les muscles principaux de
-l'exercice en cours se reconnaissent à leur cadre blanc, et sous chaque muscle un segment par
-exercice de la séance qui l'a pour principal (clair : fini, blanc : en cours). Les compteurs
-s'écrivent au demi inférieur (`7,5`), pour ne jamais montrer un palier pas encore atteint.
+Dans l'arène, la barre des muscles montre **six tuiles, une par famille** : le pictogramme, le
+nom, et un **point par muscle** à la couleur de son palier de la semaine — **sans couleur** sous 6
+séries efficaces, **jaune** à partir de 6 (le maintien), **vert** à partir de 12 (la progression)
+— ; les points rejouent un éclat à chaque série qui compte dans la famille. La famille de
+l'exercice en cours a un cadre blanc, et sous chaque tuile un segment par exercice de la séance
+qui travaille l'un de ses muscles en principal (clair : fini, blanc : en cours ; un exercice
+qui en travaille deux n'y compte qu'une fois). Le calcul vit dans `src/store/muscleBar.ts`.
 
-**Toucher un muscle** ouvre le catalogue sur les exercices qui le travaillent : en principal
-d'abord, puis en secondaire (un exercice principal sur l'un des muscles n'est pas répété en
-secondaire). L'en-tête d'une famille cherche sur tous ses muscles. Toucher un exercice l'ajoute en
-fin de séance, comme `+ exercice` ; `tous ✕` retire le filtre. Il en va de même en séance libre et
-quand on complète une séance depuis l'historique.
+**Toucher une tuile** ouvre le panneau de la famille (`MuscleSheet`, un `<dialog>` qui monte du
+bas de l'écran ; `✕`, le fond ou Échap le referment). Chaque muscle y porte son **compteur** : ses
+séries efficaces de la semaine (voir ci-dessous), du lundi jusqu'à la série qui vient d'être
+validée, au demi inférieur (`7,5`) pour ne jamais montrer un palier pas encore atteint. **Toucher
+un muscle** ouvre le catalogue sur les exercices qui le travaillent : en principal d'abord, puis
+en secondaire (un exercice principal sur l'un des muscles n'est pas répété en secondaire) ;
+`toute la famille →` cherche sur tous ses muscles. Toucher un exercice l'ajoute en fin de séance,
+comme `+ exercice` ; `tous ✕` retire le filtre. Il en va de même en séance libre et quand on
+complète une séance depuis l'historique. Le briefing et les résultats gardent, eux, les seize
+jauges, sur deux rangées de huit colonnes rangées par famille.
 
 Les fichiers d'avant portaient des familles de mouvements (poussée horizontale, tirage
 vertical…), puis huit muscles et un seul principal (`muscle`). Au chargement, un exercice sous

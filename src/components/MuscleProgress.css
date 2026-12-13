@@ -1,46 +1,25 @@
+/* Six tuiles, une par famille, bord a bord comme le reste de la barre. */
 .muscle-progress {
-  padding: 5px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(3px, 1.2vw, 6px);
+  margin: 0;
+  padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
   border: 1px solid var(--color-lit);
   border-inline: 0;
   background: var(--color-dim);
-}
-
-.muscle-progress .muscle-family-caption {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 14px;
-  text-align: left;
+  list-style-type: none;
 }
 
 .muscle-progress-tile {
-  /* Sous le maintien, le muscle n'a pas de couleur particuliere. */
-  --muscle-tone: var(--color-ash);
-  --muscle-edge: var(--color-lit);
-  --muscle-fill: var(--color-ink-2);
-  --muscle-count: var(--color-bone);
   min-width: 0;
-  color: var(--muscle-tone);
+  color: var(--color-ash);
 }
 
-/* Le palier de la semaine : jaune au maintien (6 series efficaces), vert en progression (12). */
-.muscle-progress-tile[data-zone='maintain'] {
-  --muscle-tone: var(--color-impact);
-  --muscle-edge: var(--color-impact);
-  --muscle-fill: color-mix(in srgb, var(--color-impact) 14%, var(--color-dim));
-  --muscle-count: var(--color-impact);
-}
-
-.muscle-progress-tile[data-zone='growth'] {
-  --muscle-tone: var(--color-jade);
-  --muscle-edge: var(--color-jade);
-  --muscle-fill: color-mix(in srgb, var(--color-jade) 15%, var(--color-dim));
-  --muscle-count: var(--color-jade);
-}
-
-/* Toute la case se touche : le nom, le compteur et les segments. */
+/* Toute la tuile se touche : le pictogramme, le nom, les points et les segments. */
 .muscle-progress-button {
   display: grid;
-  grid-template-rows: 26px 4px;
+  grid-template-rows: 50px 4px;
   gap: 3px;
   width: 100%;
   color: inherit;
@@ -48,11 +27,13 @@
 
 .muscle-progress-box {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: 20px 10px 6px;
   place-items: center;
-  border: 2px solid var(--muscle-edge);
+  align-content: center;
+  gap: 3px;
+  border: 2px solid var(--color-lit);
   border-radius: 4px;
-  background: var(--muscle-fill);
+  background: var(--color-ink-2);
   box-shadow: inset 0 0 0 1px var(--color-dim);
   transition: transform 75ms;
 }
@@ -61,7 +42,7 @@
   transform: translateY(1px);
 }
 
-/* Le muscle en cours : un cadre clair, qui ne se confond avec aucun palier. */
+/* La famille de l'exercice en cours : un cadre clair, qui ne se confond avec aucun palier. */
 .muscle-progress-tile[aria-current] .muscle-progress-box {
   box-shadow:
     inset 0 0 0 1px var(--color-dim),
@@ -72,22 +53,41 @@
   color: var(--color-bone);
 }
 
-.muscle-progress-label,
-.muscle-progress-count {
+.muscle-progress-label {
+  max-width: 100%;
+  overflow: hidden;
   font-size: clamp(7px, 2.2vw, 8px);
   line-height: 10px;
   white-space: nowrap;
 }
 
-/* Le compteur de series efficaces de la semaine. */
-.muscle-progress-count {
-  color: var(--muscle-count);
-  animation: muscle-count-pop 360ms ease-out;
+/* Un point par muscle, a la couleur de son palier : sans couleur sous 6, jaune, vert. */
+.muscle-progress-pips {
+  display: flex;
+  gap: 2px;
+  animation: muscle-pips-pop 360ms ease-out;
 }
 
-@keyframes muscle-count-pop {
+.muscle-progress-pips > span {
+  width: 6px;
+  height: 6px;
+  background: var(--color-ink-3);
+  box-shadow: inset 0 0 0 1px var(--color-lit);
+}
+
+.muscle-progress-pips > [data-zone='maintain'] {
+  background: var(--color-impact);
+  box-shadow: none;
+}
+
+.muscle-progress-pips > [data-zone='growth'] {
+  background: var(--color-jade);
+  box-shadow: none;
+}
+
+@keyframes muscle-pips-pop {
   from {
-    transform: scale(1.6);
+    transform: scale(1.4);
   }
 
   to {
@@ -96,7 +96,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .muscle-progress-count {
+  .muscle-progress-pips {
     animation: none;
   }
 }

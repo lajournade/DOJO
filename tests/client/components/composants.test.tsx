@@ -11,6 +11,7 @@ import { comboLabel } from '../../../src/fx/combo';
 import { useElapsed } from '../../../src/fx/elapsed';
 import { MuscleProgress } from '../../../src/components/MuscleProgress';
 import { RirGauge } from '../../../src/components/RirGauge';
+import type { Exercise } from '../../../src/types';
 import { etape, item, seanceEnCours, serie } from '../../support/fabrique';
 
 /**
@@ -43,8 +44,20 @@ describe('les composants à horloge et la progression par muscle', () => {
     vi.useRealTimers();
   });
 
-  it('affiche un muscle actif et validé, avec un segment par occurrence', async () => {
-    const choisir = vi.fn();
+  const exercices: Exercise[] = [
+    { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
+    { id: 'traction', name: 'Traction', primary: ['dorsaux'] },
+    { id: 'developpe-couche', name: 'Développé couché', primary: ['pecs'] },
+    { id: 'curl-libre', name: 'Curl libre' },
+  ];
+  const famille = (family: string) =>
+    racine.querySelector<HTMLElement>(`.muscle-progress [data-family="${family}"]`);
+  const ouvrir = async (family: string) =>
+    act(async () => famille(family)?.querySelector('button')?.click());
+  const ligne = (muscle: string) =>
+    racine.querySelector<HTMLElement>(`dialog [data-muscle="${muscle}"]`);
+
+  it('affiche une tuile par famille, la famille active, et un segment par exercice', async () => {
     const plan = [
       ...Array.from({ length: 5 }, () => etape(item('squat-barre', { sets: 1 }))),
       etape(item('traction', { sets: 1 })),
@@ -59,39 +72,9 @@ describe('les composants à horloge et la progression par muscle', () => {
       cursor: { planIndex: 2, setIndex: 1 },
     });
     await rendre(
-      <MuscleProgress
-        live={live}
-        exercises={[
-          { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
-          { id: 'traction', name: 'Traction', primary: ['dorsaux'] },
-          { id: 'curl-libre', name: 'Curl libre' },
-        ]}
-        week={new Map()}
-        onFocus={choisir}
-      />,
+      <MuscleProgress live={live} exercises={exercices} week={new Map()} onFocus={vi.fn()} />,
     );
 
-    const quads = racine.querySelector('[data-muscle="quadriceps"]');
-    expect(quads?.querySelector('button')?.getAttribute('aria-label')).toBe(
-      'Quadriceps, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 1 sur 5 exercices validés, muscle actif',
-    );
-    expect(quads?.getAttribute('aria-current')).toBe('true');
-    expect(
-      Array.from(
-        quads!.querySelectorAll<HTMLElement>('[data-status]'),
-        (segment) => segment.dataset.status,
-      ),
-    ).toStrictEqual(['done', 'pending', 'active', 'pending', 'pending']);
-    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(16);
-    expect(racine.querySelectorAll('[data-muscle="abdos"] [data-status]')).toHaveLength(0);
-    expect(racine.querySelectorAll('[data-muscle="dorsaux"] [data-status]')).toHaveLength(1);
-    // Le squat a deux principaux : ses segments sont sous les quadriceps et sous les fessiers.
-    expect(racine.querySelector('[data-muscle="fessiers"]')?.getAttribute('aria-current')).toBe(
-      'true',
-    );
-    expect(racine.querySelectorAll('[data-status]')).toHaveLength(11);
-
-    // Les familles, dans l'ordre de la barre, chacune sur autant de colonnes que de muscles.
     expect(
       Array.from(racine.querySelectorAll<HTMLElement>('[data-family]'), (f) => [
         f.dataset.family,
@@ -105,18 +88,35 @@ describe('les composants à horloge et la progression par muscle', () => {
       ['bras', 3],
       ['jambes', 5],
     ]);
-
-    // Toucher un muscle, ou l'en-tete de sa famille, demande ses exercices.
-    await act(async () => quads?.querySelector('button')?.click());
-    expect(choisir).toHaveBeenLastCalledWith({ label: 'Quadriceps', muscles: ['quadriceps'] });
-    await act(async () => bouton('Jambes : voir les exercices').click());
-    expect(choisir).toHaveBeenLastCalledWith({
-      label: 'Jambes',
-      muscles: ['quadriceps', 'ischios', 'fessiers', 'adducteurs', 'mollets'],
-    });
+    const jambes = famille('jambes');
+    expect(jambes?.getAttribute('aria-current')).toBe('true');
+    // Le squat travaille deux muscles des jambes : il n'y a qu'un segment par exercice.
+    expect(
+      Array.from(
+        jambes!.querySelectorAll<HTMLElement>('[data-status]'),
+        (segment) => segment.dataset.status,
+      ),
+    ).toStrictEqual(['done', 'pending', 'active', 'pending', 'pending']);
+    expect(jambes?.querySelector('button')?.getAttribute('aria-label')).toBe(
+      [
+        'Jambes',
+        'Quadriceps 0 séries efficaces, insuffisant pour progresser, maintien dès 6',
+        'Ischio-jambiers 0 séries efficaces, insuffisant pour progresser, maintien dès 6',
+        'Fessiers 0 séries efficaces, insuffisant pour progresser, maintien dès 6',
+        'Adducteurs 0 séries efficaces, insuffisant pour progresser, maintien dès 6',
+        'Mollets 0 séries efficaces, insuffisant pour progresser, maintien dès 6',
+        '1 sur 5 exercices validés',
+        'famille active',
+        'voir les muscles',
+      ].join(', '),
+    );
+    expect(famille('dos')?.querySelectorAll('[data-status]')).toHaveLength(1);
+    expect(famille('tronc')?.querySelectorAll('[data-status]')).toHaveLength(0);
+    expect(racine.querySelectorAll('.muscle-progress [data-status]')).toHaveLength(6);
+    expect(racine.querySelector('dialog')).toBeNull();
   });
 
-  it('affiche tous les muscles en séance libre, même sans exercice', async () => {
+  it('affiche toutes les familles en séance libre, même sans exercice', async () => {
     await rendre(
       <MuscleProgress
         live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }}
@@ -125,58 +125,101 @@ describe('les composants à horloge et la progression par muscle', () => {
         onFocus={vi.fn()}
       />,
     );
-
-    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(16);
+    expect(racine.querySelectorAll('.muscle-progress [data-family]')).toHaveLength(6);
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(0);
-    expect(racine.querySelector('[data-muscle="abdos"] button')?.getAttribute('aria-label')).toBe(
-      'Abdominaux, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
+    expect(famille('tronc')?.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Tronc, Abdominaux 0 séries efficaces, insuffisant pour progresser, maintien dès 6, voir les muscles',
     );
   });
 
-  it('compte les series efficaces de la semaine et colore chaque muscle par palier', async () => {
+  it('colore chaque muscle par palier, et son panneau donne compteur et exercices', async () => {
+    const choisir = vi.fn();
     const plan = [etape(item('squat-barre', { sets: 1 })), etape(item('traction', { sets: 1 }))];
     await rendre(
       <MuscleProgress
         live={seanceEnCours({ plan })}
-        exercises={[
-          { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
-          { id: 'traction', name: 'Traction', primary: ['dorsaux'] },
-          { id: 'developpe-couche', name: 'Développé couché', primary: ['pecs'] },
-        ]}
+        exercises={exercices}
         week={
           new Map([
             ['quadriceps', 5.5],
+            ['fessiers', 6],
             ['pecs', 6],
             ['dorsaux', 12],
           ])
         }
-        onFocus={vi.fn()}
+        onFocus={choisir}
       />,
     );
-    const tuile = (muscle: string) =>
-      racine.querySelector<HTMLElement>(`[data-muscle="${muscle}"]`);
-    const nom = (muscle: string) =>
-      tuile(muscle)?.querySelector('button')?.getAttribute('aria-label');
-    const compteur = (muscle: string) => tuile(muscle)?.querySelector('[data-count]')?.textContent;
+    // Dans la barre, un point par muscle : sans couleur sous 6, jaune a 6, vert a 12.
+    const point = (muscle: string) =>
+      racine.querySelector<HTMLElement>(`.muscle-progress [data-muscle="${muscle}"]`)?.dataset.zone;
+    expect([point('quadriceps'), point('fessiers'), point('dorsaux')]).toStrictEqual([
+      'low',
+      'maintain',
+      'growth',
+    ]);
 
-    // Sous 6 : sans couleur, meme en cours ; le muscle actif se reconnait a son cadre.
-    expect(tuile('quadriceps')?.dataset.zone).toBe('low');
-    expect(compteur('quadriceps')).toBe('5,5');
-    expect(nom('quadriceps')).toBe(
-      'Quadriceps, 5,5 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 0 sur 1 exercices validés, muscle actif',
+    await ouvrir('jambes');
+    expect(racine.querySelector('dialog')?.getAttribute('aria-label')).toBe('Jambes');
+    expect(ligne('quadriceps')?.querySelector('[data-count]')?.textContent).toBe('5,5');
+    expect(ligne('quadriceps')?.getAttribute('aria-current')).toBe('true');
+    expect(ligne('quadriceps')?.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Quadriceps, 5,5 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 0 sur 1 exercices validés, muscle actif, voir ses exercices',
     );
-    // A 6 : jaune, le maintien.
-    expect(tuile('pecs')?.dataset.zone).toBe('maintain');
-    expect(nom('pecs')).toBe(
-      'Pectoraux, 6 séries efficaces cette semaine, maintien, progression dès 12',
+    expect(ligne('fessiers')?.dataset.zone).toBe('maintain');
+    expect(ligne('fessiers')?.textContent).toContain('maintien');
+    expect(ligne('ischios')?.hasAttribute('aria-current')).toBe(false);
+
+    // Un muscle : le catalogue sur ses exercices, et le panneau se referme.
+    await act(async () => ligne('fessiers')?.querySelector('button')?.click());
+    expect(choisir).toHaveBeenLastCalledWith({ label: 'Fessiers', muscles: ['fessiers'] });
+    expect(racine.querySelector('dialog')).toBeNull();
+
+    // Toute la famille.
+    await ouvrir('jambes');
+    const toute = [...racine.querySelectorAll<HTMLButtonElement>('dialog button')].find(
+      (b) => b.textContent === 'toute la famille →',
     );
-    // A 12 : vert, la progression.
-    expect(tuile('dorsaux')?.dataset.zone).toBe('growth');
-    expect(compteur('dorsaux')).toBe('12');
-    expect(nom('dorsaux')).toBe(
-      'Dorsaux, 12 séries efficaces cette semaine, en progression, 0 sur 1 exercices validés',
+    await act(async () => toute?.click());
+    expect(choisir).toHaveBeenLastCalledWith({
+      label: 'Jambes',
+      muscles: ['quadriceps', 'ischios', 'fessiers', 'adducteurs', 'mollets'],
+    });
+
+    // Le dos en progression ; une famille d'un seul muscle n'a pas de touche de famille.
+    await ouvrir('dos');
+    expect(ligne('dorsaux')?.dataset.zone).toBe('growth');
+    expect(ligne('dorsaux')?.textContent).toContain('progression');
+    await ouvrir('pecs');
+    expect(racine.textContent).not.toContain('toute la famille');
+  });
+
+  it('se referme par ✕, par le fond ou par Echap, sans rien choisir', async () => {
+    const choisir = vi.fn();
+    await rendre(
+      <MuscleProgress
+        live={seanceEnCours({ plan: [] })}
+        exercises={[]}
+        week={new Map()}
+        onFocus={choisir}
+      />,
     );
-    expect(compteur('abdos')).toBe('0');
+    await ouvrir('bras');
+    await act(async () => bouton('fermer').click());
+    expect(racine.querySelector('dialog')).toBeNull();
+    await ouvrir('bras');
+    await act(async () => bouton('fermer les muscles').click());
+    expect(racine.querySelector('dialog')).toBeNull();
+    await ouvrir('bras');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    });
+    expect(racine.querySelector('dialog')).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(racine.querySelector('dialog')).toBeNull();
+    expect(choisir).not.toHaveBeenCalled();
   });
 
   describe(BigStepper, () => {

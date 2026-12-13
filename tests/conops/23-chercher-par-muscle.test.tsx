@@ -56,9 +56,20 @@ describe('chercher un exercice par muscle', () => {
       (famille) => famille.dataset.family,
     );
     expect(familles).toStrictEqual(['pecs', 'dos', 'epaules', 'tronc', 'bras', 'jambes']);
-    expect(app.racine.querySelectorAll('.muscle-progress [data-muscle]')).toHaveLength(16);
+    // Une famille s'ouvre sur ses muscles : les bras, trois.
+    await app.cliquer('.muscle-progress [data-family="bras"] button');
+    expect(
+      Array.from(
+        app.racine.querySelectorAll<HTMLElement>('dialog [data-muscle]'),
+        (ligne) => ligne.dataset.muscle,
+      ),
+    ).toStrictEqual(['biceps', 'triceps', 'avant-bras']);
+    expect(app.racine.querySelector('dialog')?.getAttribute('aria-label')).toBe('Bras');
+    // Le fond le referme sans rien choisir.
+    await app.cliquer('[aria-label="fermer les muscles"]');
+    expect(app.racine.querySelector('dialog')).toBeNull();
 
-    await app.cliquer('[data-muscle="triceps"] button');
+    await app.toucherMuscle('triceps');
     await app.attendre('travaille : Triceps');
     expect(app.texte()).toContain('AJOUTER');
     // Les dips le travaillent en principal, le developpe couche en secondaire ; rien d'autre.
@@ -73,13 +84,15 @@ describe('chercher un exercice par muscle', () => {
     await app.attendre('exo 3/3');
     expect(app.texte()).toContain('Dips');
     expect(app.racine.querySelector('input[aria-label="rechercher un exercice"]')).toBeNull();
-    // Les dips en cours : les pectoraux et les triceps, leurs deux principaux, sont actifs.
+    // Les dips en cours : les familles de leurs deux principaux, pectoraux et triceps.
     expect(
       Array.from(
-        app.racine.querySelectorAll<HTMLElement>('[data-muscle][aria-current]'),
-        (tuile) => tuile.dataset.muscle,
+        app.racine.querySelectorAll<HTMLElement>('.muscle-progress [aria-current]'),
+        (tuile) => tuile.dataset.family,
       ),
-    ).toStrictEqual(['pecs', 'triceps']);
+    ).toStrictEqual(['pecs', 'bras']);
+    expect((await app.lireMuscle('triceps')).actif).toBe(true);
+    expect((await app.lireMuscle('biceps')).actif).toBe(false);
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(currentSession(json, 'u-1')!.plan.map((step) => step.exerciseId)).toStrictEqual([
@@ -92,7 +105,8 @@ describe('chercher un exercice par muscle', () => {
   });
 
   it("une famille cherche sur tous ses muscles, et le filtre se retire d'une touche", async () => {
-    await app.cliquer('[aria-label="Jambes : voir les exercices"]');
+    await app.cliquer('.muscle-progress [data-family="jambes"] button');
+    await app.clic('toute la famille →');
     await app.attendre('travaille : Jambes');
     expect(sections()).toStrictEqual([['en principal', ['presse-a-cuisses', 'squat-barre']]]);
     await app.cliquer('[aria-label="retirer le filtre par muscle"]');
@@ -108,11 +122,11 @@ describe('chercher un exercice par muscle', () => {
   });
 
   it("un muscle sans exercice : le nom tape se cree, et l'exercice le travaille", async () => {
-    await app.cliquer('[data-muscle="mollets"] button');
+    await app.toucherMuscle('mollets');
     await app.attendre('Aucun exercice ne travaille : mollets');
     await app.creerExercice('Mollets debout', 'calf-raise');
     await app.attendre('exo 4/4');
-    expect(app.racine.querySelector('[data-muscle="mollets"][aria-current]')).not.toBeNull();
+    expect((await app.lireMuscle('mollets')).actif).toBe(true);
     await app.attendreSynchro();
     const json = await serveur.lireJson();
     expect(json.exercises.find((e) => e.id === 'mollets-debout--calf-raise')).toStrictEqual({

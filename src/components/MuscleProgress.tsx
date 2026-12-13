@@ -1,138 +1,106 @@
-import { FAMILY_ORDER, MUSCLE_FAMILIES, MUSCLES, musclesOf } from '../../shared/muscles.mjs';
+/**
+ * La barre des muscles de l'arene : une tuile par famille (pectoraux, dos, epaules, tronc,
+ * bras, jambes). Chaque tuile porte un point par muscle, colore par son palier de la semaine
+ * (sans couleur sous 6, jaune au maintien, vert en progression), et un segment par exercice
+ * de la seance qui travaille la famille en principal. La famille de l'exercice en cours a un
+ * cadre clair. Toucher une tuile ouvre ses muscles (`MuscleSheet`) : leurs compteurs, et de
+ * la, le catalogue sur les exercices d'un muscle.
+ */
+import { useState } from 'react';
+import { MUSCLE_FAMILIES, MUSCLES } from '../../shared/muscles.mjs';
 import { effectiveSets } from '../format';
-import { focusOnFamily, focusOnMuscle } from '../store/catalog';
 import type { MuscleFocus } from '../store/catalog';
-import { muscleIndex } from '../store/selectors';
-import { doneSets, stepStatus } from '../store/session';
-import { ZONE_SPOKEN, zoneOf } from '../store/volume';
+import { muscleBar } from '../store/muscleBar';
+import type { FamilyState } from '../store/muscleBar';
+import { ZONE_SPOKEN } from '../store/volume';
 import type { Volume } from '../store/volume';
-import type { Exercise, LiveSession, Muscle } from '../types';
-import { MuscleFamilyGroup, MuscleFamilyList, MuscleGrid } from './MuscleGrid';
+import type { Exercise, LiveSession, MuscleFamily } from '../types';
 import { MuscleIcon } from './MuscleIcon';
+import { MuscleSheet } from './MuscleSheet';
 import './MuscleProgress.css';
-
-interface Segment {
-  id: string;
-  active: boolean;
-  done: boolean;
-}
-
-/** Un muscle qu'aucun exercice de la seance n'a pour principal. */
-const NO_SEGMENTS: Segment[] = [];
 
 interface Props {
   live: LiveSession;
   exercises: Exercise[];
   /** Les series efficaces de la semaine, seance en cours comprise (`store/volume.ts`). */
   week: Volume;
-  /** Un muscle ou une famille touche : ouvrir le catalogue sur ses exercices. */
+  /** Un muscle ou une famille choisis dans le panneau : ouvrir le catalogue sur ses exercices. */
   onFocus: (focus: MuscleFocus) => void;
 }
 
-/**
- * La barre des muscles de l'arene, rangee par famille (`MuscleGrid`) : sur chaque muscle, le
- * compteur de series efficaces de la semaine, qui monte a chaque serie validee et colore le
- * muscle (jaune au maintien, vert en progression), et un segment par exercice de la seance
- * qui l'a pour principal. Toucher un muscle, ou l'en-tete d'une famille, ouvre le catalogue
- * sur les exercices qui le travaillent.
- */
 export function MuscleProgress({ live, exercises, week, onFocus }: Props) {
-  const free = live.mode === 'free';
-  const primaryOf = muscleIndex(exercises);
-  const segmentsByMuscle = new Map<Muscle, Segment[]>();
+  const families = muscleBar(live, exercises, week);
+  // La famille dont le panneau est ouvert.
+  const [open, setOpen] = useState<MuscleFamily | null>(null);
+  const opened = families.find((state) => state.family === open);
 
-  for (const [index, step] of live.plan.entries()) {
-    const segment = {
-      id: step.id,
-      active: index === live.cursor.planIndex,
-      done: free ? doneSets(live, index) > 0 : stepStatus(live, index) === 'done',
-    };
-    for (const muscle of primaryOf.get(step.exerciseId) ?? []) {
-      if (!Object.hasOwn(MUSCLES, muscle)) continue;
-      segmentsByMuscle.set(muscle, [...(segmentsByMuscle.get(muscle) ?? []), segment]);
-    }
-  }
-
-  // Tous les muscles restent affiches, seance programmee ou libre, meme vides : la barre
-  // montre aussi ce qui n'a pas encore ete travaille. La couleur d'un muscle ne dit que son
-  // palier de la semaine ; le muscle en cours se reconnait a son cadre clair, sans couleur.
+  // Toutes les familles restent affichees, seance programmee ou libre, meme vides : la barre
+  // montre aussi ce qui n'a pas encore ete travaille.
   return (
-    <div className="muscle-progress">
-      <MuscleGrid label="Progression par muscle">
-        {FAMILY_ORDER.map((family) => (
-          <MuscleFamilyGroup key={family} family={family}>
-            <button
-              type="button"
-              aria-label={`${MUSCLE_FAMILIES[family].label} : voir les exercices`}
-              onClick={() => onFocus(focusOnFamily(family))}
-              className="muscle-family-caption label-text"
-            >
-              <MuscleIcon family={family} />
-              <span className="muscle-family-name">{MUSCLE_FAMILIES[family].short}</span>
-            </button>
-            <MuscleFamilyList>
-              {musclesOf(family).map((muscle) => (
-                <MuscleTile
-                  key={muscle}
-                  muscle={muscle}
-                  segments={segmentsByMuscle.get(muscle) ?? NO_SEGMENTS}
-                  sets={week.get(muscle) ?? 0}
-                  onFocus={onFocus}
-                />
-              ))}
-            </MuscleFamilyList>
-          </MuscleFamilyGroup>
+    <>
+      {/* `role="list"` : Safari retire la semantique de liste a un `<ul>` sans puces. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- voir ci-dessus */}
+      <ul role="list" aria-label="Progression par muscle" className="muscle-progress">
+        {families.map((state) => (
+          <FamilyTile key={state.family} state={state} onOpen={setOpen} />
         ))}
-      </MuscleGrid>
-    </div>
+      </ul>
+      {opened && (
+        <MuscleSheet
+          state={opened}
+          onClose={() => setOpen(null)}
+          onFocus={(focus) => {
+            setOpen(null);
+            onFocus(focus);
+          }}
+        />
+      )}
+    </>
   );
 }
 
-/**
- * Un muscle : son nom, son compteur de la semaine colore par palier, et un segment par
- * exercice de la seance qui l'a pour principal. Le toucher ouvre le catalogue sur lui.
- */
-function MuscleTile({
-  muscle,
-  segments,
-  sets,
-  onFocus,
-}: {
-  muscle: Muscle;
-  segments: Segment[];
-  sets: number;
-  onFocus: Props['onFocus'];
-}) {
+/** Ce que dit une tuile aux lecteurs d'ecran : chaque muscle, son compte et son palier. */
+function spokenFamily({ family, muscles, segments, active }: FamilyState) {
   const done = segments.filter((segment) => segment.done).length;
-  const active = segments.some((segment) => segment.active);
-  const zone = zoneOf(sets);
-  const label = [
-    MUSCLES[muscle].label,
-    `${effectiveSets(sets)} séries efficaces cette semaine`,
-    ZONE_SPOKEN[zone],
+  return [
+    MUSCLE_FAMILIES[family].label,
+    ...muscles.map(
+      ({ muscle, sets, zone }) =>
+        `${MUSCLES[muscle].label} ${effectiveSets(sets)} séries efficaces, ${ZONE_SPOKEN[zone]}`,
+    ),
     segments.length > 0 && `${done} sur ${segments.length} exercices validés`,
-    active && 'muscle actif',
+    active && 'famille active',
+    'voir les muscles',
   ]
     .filter((part) => typeof part === 'string')
     .join(', ');
+}
+
+function FamilyTile({
+  state,
+  onOpen,
+}: {
+  state: FamilyState;
+  onOpen: (family: MuscleFamily) => void;
+}) {
+  const { family, muscles, segments, active, sets } = state;
   return (
-    <li
-      data-muscle={muscle}
-      data-zone={zone}
-      aria-current={active || undefined}
-      className="muscle-progress-tile"
-    >
+    <li data-family={family} aria-current={active || undefined} className="muscle-progress-tile">
       <button
         type="button"
-        aria-label={label}
-        onClick={() => onFocus(focusOnMuscle(muscle))}
+        aria-label={spokenFamily(state)}
+        aria-haspopup="dialog"
+        onClick={() => onOpen(family)}
         className="muscle-progress-button"
       >
         <span aria-hidden="true" className="muscle-progress-box">
-          <span className="muscle-progress-label label-text">{MUSCLES[muscle].abbr}</span>
-          {/* La cle rejoue l'animation a chaque serie qui fait monter le compteur. */}
-          <span key={sets} data-count className="muscle-progress-count label-text">
-            {effectiveSets(sets)}
+          <MuscleIcon family={family} scale={2} />
+          <span className="muscle-progress-label label-text">{MUSCLE_FAMILIES[family].short}</span>
+          {/* Un point par muscle ; la cle rejoue l'eclat a chaque serie qui y compte. */}
+          <span key={sets} className="muscle-progress-pips">
+            {muscles.map(({ muscle, zone }) => (
+              <span key={muscle} data-muscle={muscle} data-zone={zone} />
+            ))}
           </span>
         </span>
         <span
