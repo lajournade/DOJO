@@ -48,7 +48,8 @@ describe('le fichier d’état', () => {
       expect(state.exercises).toHaveLength(19);
       const machines = new Set(state.machines.map((m: { id: string }) => m.id));
       for (const exercise of state.exercises) {
-        expect(Object.keys(MUSCLES)).toContain(exercise.muscle);
+        expect(exercise.primary?.length).toBeGreaterThan(0);
+        expect(Object.keys(MUSCLES)).toStrictEqual(expect.arrayContaining(exercise.primary!));
         expect(machines).toContain(exercise.machineId);
       }
       expect(await lire()).toStrictEqual(state);
@@ -107,8 +108,8 @@ describe('le fichier d’état', () => {
           {
             id: 'squat-barre',
             name: 'Squat barre',
-            muscle: 'quadriceps',
-            secondary: ['ischios-fessiers'],
+            primary: ['quadriceps', 'fessiers'],
+            secondary: ['adducteurs', 'lombaires'],
           },
         ],
         programs: [{ id: 'prog-p1', code: 'P1', name: 'Programme', sessions: [] }],
@@ -129,10 +130,15 @@ describe('le fichier d’état', () => {
         {
           id: 'squat-barre',
           name: 'Squat barre',
-          muscle: 'quadriceps',
-          secondary: ['ischios-fessiers'],
+          primary: ['quadriceps', 'fessiers'],
+          secondary: ['adducteurs', 'lombaires'],
         },
-        { id: 'rowing-barre', name: 'Rowing barre', muscle: 'dos' },
+        {
+          id: 'rowing-barre',
+          name: 'Rowing barre',
+          primary: ['dorsaux', 'trapezes'],
+          secondary: [],
+        },
         { id: 'curl-libre', name: 'Curl libre' },
         { id: 'inconnu', name: 'Inconnu' },
       ]);
@@ -251,6 +257,9 @@ describe('le fichier d’état', () => {
       const state = await createStore({ file: fichier, log: () => {} }).load();
       const archive = join(dossier, 'backups', 'sport-before-machines.json');
       expect(JSON.parse(await readFile(archive, 'utf8'))).toStrictEqual(avant);
+      // Le reclassement sur les muscles fins archive aussi l'etat d'origine, une seule fois.
+      const muscles = join(dossier, 'backups', 'sport-before-muscles.json');
+      expect(JSON.parse(await readFile(muscles, 'utf8'))).toStrictEqual(avant);
 
       expect(state.gyms).toStrictEqual([
         { id: 'basic-fit', name: 'Basic-Fit', brands: ['Technogym'] },
@@ -273,20 +282,26 @@ describe('le fichier d’état', () => {
         {
           id: 'lat-machine',
           name: 'Tirage vertical',
-          muscle: 'dos',
-          secondary: ['biceps'],
+          primary: ['dorsaux'],
+          secondary: ['biceps', 'trapezes'],
           machineId: 'lat-pulldown',
         },
-        { id: 'curl-halteres', name: 'Curl biceps', muscle: 'biceps', machineId: 'dumbbells' },
+        {
+          id: 'curl-halteres',
+          name: 'Curl biceps',
+          primary: ['biceps'],
+          secondary: ['avant-bras'],
+          machineId: 'dumbbells',
+        },
         {
           id: 'barbell-bench-press',
           name: 'Développé couché',
-          muscle: 'pecs',
-          secondary: ['triceps', 'epaules'],
+          primary: ['pecs'],
+          secondary: ['triceps', 'deltoide-anterieur'],
           machineId: 'flat-bench-press',
         },
-        // Inconnu de la table : garde son nom, sans machine.
-        { id: 'rowing-perso', name: 'Rowing perso', muscle: 'dos' },
+        // Inconnu de la table : garde son nom, sans machine ; son ancien muscle se traduit.
+        { id: 'rowing-perso', name: 'Rowing perso', primary: ['dorsaux'], secondary: [] },
       ]);
 
       // Les series fondues changent d'exercice et de nom ; le plan fige suit.

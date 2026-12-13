@@ -264,7 +264,8 @@ Les tests tournent sous Node ; ceux qui rendent l'interface le disent en tête d
   complète, reprise et abandon, machine prise, remplacer, ajouter un exercice, superset,
   bibliothèque, montée en charge, bloqué et décharge, transposition, réseau coupé, historique et
   export, multi-joueurs, deux joueurs sur un téléphone, reprendre depuis l'historique, abandon d'un
-  exercice, séance libre, statistiques, changer d'avis devant une confirmation, profil. Chacun monte `<App/>` dans jsdom et parle au **vrai
+  exercice, séance libre, statistiques, changer d'avis devant une confirmation, profil, volume de la semaine, chercher un exercice par
+  muscle. Chacun monte `<App/>` dans jsdom et parle au **vrai
   serveur**, lancé sur un port libre avec un `sport.json` temporaire ; `tests/support/appareil.ts`
   fait les gestes du pouce (`clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…) et `tests/support/serveur.ts` relit le fichier pour vérifier ce qui a
@@ -389,13 +390,14 @@ que les machines de ses marques, et le matériel sans marque.
 
 Le **catalogue** s'ouvre sur tout l'écran partout où l'on choisit un exercice (remplacer, `+
 exercice`, séance libre, reprise, éditeur de programme). Chaque ligne porte le nom, l'étiquette
-cyan de la machine, et une pastille par muscle — pleine pour le principal, cerclée pour les
-secondaires, une couleur fixe par muscle. La recherche est floue : ni majuscules, ni accents, ni
+cyan de la machine, et une pastille par muscle — pleine pour les principaux, cerclée pour les
+secondaires, une couleur fixe par famille de muscles. La recherche est floue : ni majuscules, ni accents, ni
 ordre des mots ne comptent, une faute de frappe passe, et elle lit aussi la machine et ses autres
 noms (« curl poulie », « lat machine »). Entrée prend le premier résultat. `+ créer « … »` crée le
 nom tapé, puis demande sa machine ; l'identifiant en dérive (`curl-biceps--preacher-curl-bench`),
 si bien que deux téléphones qui le créent hors ligne tombent sur le même. Un homonyme lui prête
-ses muscles et sa mesure — un curl reste un curl.
+ses muscles et sa mesure — un curl reste un curl ; sans homonyme, un exercice créé depuis le
+filtre d'un muscle (voir ci-dessous) travaille ce muscle en principal.
 
 Le passage aux machines s'est fait une fois, au chargement d'un état qui n'avait pas encore de
 `machines` (le fichier d'origine est archivé dans `backups/sport-before-machines.json`) :
@@ -417,29 +419,59 @@ chaque série reprend les valeurs de la précédente. Aucune progression automat
 nombre de séries prévu. Chaque série se valide par la jauge de RIR, sans crochet `cible`,
 et l'exercice continue tant qu'on valide : on passe au suivant par **Ajouter un exercice** ou
 `exos →`. Comme en séance
-programmée, la barre des muscles affiche toujours les huit muscles, même ceux qui n’ont
+programmée, la barre des muscles affiche toujours les seize muscles, même ceux qui n’ont
 encore aucun exercice.
 
 ### Les muscles
 
-Chaque exercice du catalogue engage un **muscle principal** et, souvent, des **muscles
-secondaires** (`shared/muscles.mjs`) : le développé couché travaille les pectoraux, et en partie
-les triceps et les épaules. Le dojo suit huit muscles — pectoraux, dos, épaules, biceps,
-triceps, quadriceps, ischios et fessiers, abdominaux. Un exercice que la table ne connaît pas
-(créé à la volée depuis l'arène) n'a pas de muscle : il n'apparaît pas dans la barre.
+Chaque exercice du catalogue engage un ou plusieurs **muscles principaux** et, souvent, des
+**muscles secondaires** (`shared/muscles.mjs`, champs `primary` et `secondary` de l'exercice). Un
+polyarticulaire a souvent plusieurs principaux : le squat travaille autant les quadriceps que les
+fessiers, le soulevé de terre les fessiers, les ischios et les lombaires ; le développé couché
+travaille les pectoraux, et en partie les triceps et le deltoïde avant. Un secondaire reçoit un
+vrai stimulus (les lombaires sous un squat barre), pas un simple maintien (la poigne d'un rowing).
 
-Dans l'arène, chaque muscle porte un **compteur** : ses séries efficaces de la semaine (voir
-ci-dessous), du lundi jusqu'à la série qui vient d'être validée — il monte à chaque fin de
-série. Sa couleur ne dit que son palier : **sans couleur** sous 6, **jaune** à partir de 6 (le
-maintien), **vert** à partir de 12 (la progression). Le muscle en cours se reconnaît à son cadre
-blanc, et sous chaque muscle un segment par exercice de la séance rangé sous lui (clair : fini,
-blanc : en cours). Les compteurs s'écrivent au demi inférieur (`7,5`), pour ne jamais montrer
-un palier pas encore atteint. Face à un serveur pas encore mis à jour, qui envoie des
-exercices sans muscles, le client les complète par la même table, sans rien écrire.
+Le dojo suit **seize muscles**, en six familles :
+
+| Famille | Muscles |
+|---|---|
+| Pectoraux | pectoraux |
+| Dos | dorsaux, trapèzes et rhomboïdes, lombaires |
+| Épaules | deltoïde antérieur, latéral, postérieur |
+| Tronc | abdominaux |
+| Bras | biceps, triceps, avant-bras |
+| Jambes | quadriceps, ischio-jambiers, fessiers, adducteurs, mollets |
+
+La table `EXERCISE_MUSCLES` classe chaque exercice connu par son identifiant ; les variantes d'un
+même geste partagent leur engagement (`BENCH`, `ROW`, `PULL_UP`, `HINGE`…). Un exercice que la
+table ne connaît pas (créé à la volée) prend les muscles d'un homonyme, ou celui d'où on l'a
+cherché ; sinon il n'a pas de muscle et ne compte nulle part.
+
+Dans l'arène, la barre des muscles range les seize muscles sur deux rangées de huit colonnes :
+pectoraux, dos, épaules et tronc, puis bras et jambes, chaque famille sous un en-tête (son
+pictogramme et son nom) qui couvre ses colonnes. Chaque muscle porte un **compteur** : ses séries
+efficaces de la semaine (voir ci-dessous), du lundi jusqu'à la série qui vient d'être validée — il
+monte à chaque fin de série. Sa couleur ne dit que son palier : **sans couleur** sous 6, **jaune**
+à partir de 6 (le maintien), **vert** à partir de 12 (la progression). Les muscles principaux de
+l'exercice en cours se reconnaissent à leur cadre blanc, et sous chaque muscle un segment par
+exercice de la séance qui l'a pour principal (clair : fini, blanc : en cours). Les compteurs
+s'écrivent au demi inférieur (`7,5`), pour ne jamais montrer un palier pas encore atteint.
+
+**Toucher un muscle** ouvre le catalogue sur les exercices qui le travaillent : en principal
+d'abord, puis en secondaire (un exercice principal sur l'un des muscles n'est pas répété en
+secondaire). L'en-tête d'une famille cherche sur tous ses muscles. Toucher un exercice l'ajoute en
+fin de séance, comme `+ exercice` ; `tous ✕` retire le filtre. Il en va de même en séance libre et
+quand on complète une séance depuis l'historique.
 
 Les fichiers d'avant portaient des familles de mouvements (poussée horizontale, tirage
-vertical…) : au chargement, chaque exercice reçoit ses muscles de la table, à défaut ceux que
-disait sa famille, et la famille disparaît.
+vertical…), puis huit muscles et un seul principal (`muscle`). Au chargement, un exercice sous
+l'une de ces formes reçoit ses muscles de la table revue ; un exercice qu'elle ne connaît pas
+garde ses anciens muscles, traduits (« ischios et fessiers » devient les deux, « dos » les
+dorsaux, « épaules » le deltoïde latéral). L'état d'origine est archivé une fois
+(`backups/sport-before-muscles.json`). Un exercice déjà sous la forme courante garde ses muscles,
+même si la table en dit d'autres. Face à un serveur pas encore mis à jour, le client complète et
+traduit de la même façon, sans rien écrire ; une opération d'un téléphone d'avant qui porte encore
+`muscle` ne défait pas les principaux déjà posés.
 
 ### Volume de la semaine
 
@@ -447,7 +479,7 @@ L'hypertrophie est la seule référence du dojo, et son indicateur est le nombre
 efficaces** reçues par chaque muscle dans la semaine (`src/store/volume.ts`). Sous **6**, le
 volume ne suffit pas à progresser ; de 6 à 12, il **maintient** ; à partir de **12**, il fait
 **progresser** — jusqu'à 20, au-delà le surplus ne rapporte plus guère. Une série compte pour
-une sur le muscle principal de l'exercice et pour une demie sur chacun de ses secondaires,
+une sur chacun des muscles principaux de l'exercice et pour une demie sur chacun de ses secondaires,
 pondérée selon ce qu'elle a été :
 
 | Série | Poids |
@@ -466,7 +498,7 @@ l'échec, sauf si elle est plus légère que la série la plus lourde de l'exerc
 (c'était l'échauffement).
 
 La semaine va du lundi jusqu'au jour, séances terminées du seul joueur. Le **briefing** montre
-huit jauges, une par muscle : l'acquis de la semaine en plein, et en hachures ce que la séance
+seize jauges, une par muscle, rangées par famille comme la barre de l'arène : l'acquis de la semaine en plein, et en hachures ce que la séance
 ajoutera si elle est jouée comme prévue (les séries de chaque exercice au poids du bas de sa
 fourchette, la cible de RIR supposée tenue ; une cible de RIR 4 ou plus n'ajoute rien). Les
 **résultats** montrent la semaine, séance comprise. Les couleurs sont celles de la barre de

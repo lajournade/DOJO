@@ -4,20 +4,18 @@
  * seance apportera, en hachures au-dessus de l'acquis ; les resultats montrent la semaine,
  * seance comprise.
  *
+ * Les muscles se rangent par famille, comme dans la barre de l'arene (`MuscleGrid`).
  * Les couleurs sont celles de la barre de l'arene : sans couleur sous 6, jaune au maintien,
  * vert en progression. Aucune jauge n'est rouge.
  */
-import { MUSCLES } from '../../shared/muscles.mjs';
+import { FAMILY_ORDER, MUSCLE_FAMILIES, MUSCLES, musclesOf } from '../../shared/muscles.mjs';
 import { effectiveSets } from '../format';
 import { WEEK_SETS, ZONE_SPOKEN, zoneOf } from '../store/volume';
 import type { Volume } from '../store/volume';
 import type { Muscle } from '../types';
+import { MuscleFamilyGroup, MuscleFamilyList, MuscleGrid } from './MuscleGrid';
 import { MuscleIcon } from './MuscleIcon';
 import './WeekVolume.css';
-
-// `MUSCLES` est la liste des muscles : ses cles en sont l'ordre d'affichage.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- voir ci-dessus
-const muscleOrder = Object.keys(MUSCLES) as Muscle[];
 
 /** Le haut de la jauge : un peu au-dela de 20, pour que le depassement se voie. */
 const SCALE = WEEK_SETS.max * 1.2;
@@ -48,49 +46,61 @@ export function WeekVolume({ volume, planned }: Props) {
           progression {WEEK_SETS.growth}–{WEEK_SETS.max}
         </span>
       </div>
-      {/* `role="list"` : Safari retire la semantique de liste a un `<ul>` sans puces. */}
-      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- voir ci-dessus */}
-      <ul role="list" className="week-volume-tiles">
-        {muscleOrder.map((muscle) => {
-          const done = volume.get(muscle) ?? 0;
-          const coming = planned?.get(muscle) ?? 0;
-          const zone = zoneOf(done + coming);
-          const label = [
-            MUSCLES[muscle].label,
-            `${effectiveSets(done)} séries efficaces cette semaine`,
-            coming > 0 && `${effectiveSets(coming)} prévues aujourd'hui`,
-            ZONE_SPOKEN[zone],
-          ]
-            .filter((part) => typeof part === 'string')
-            .join(', ');
-          return (
-            <li
-              key={muscle}
-              data-muscle={muscle}
-              data-zone={zone}
-              aria-label={label}
-              className="week-volume-tile"
-            >
-              <span aria-hidden="true" className="week-volume-icon">
-                <MuscleIcon muscle={muscle} />
+      <div className="week-volume-grid">
+        <MuscleGrid label="Séries efficaces par muscle">
+          {FAMILY_ORDER.map((family) => (
+            <MuscleFamilyGroup key={family} family={family}>
+              <span aria-hidden="true" className="muscle-family-caption label-text">
+                <MuscleIcon family={family} />
+                <span className="muscle-family-name">{MUSCLE_FAMILIES[family].short}</span>
               </span>
-              <span aria-hidden="true" className="week-volume-gauge">
-                <span className="week-volume-band" style={BAND} />
-                <span className="week-volume-floor" style={FLOOR} />
-                <span className="week-volume-done" style={{ height: share(done) }} />
-                <span
-                  className="week-volume-coming"
-                  style={{ bottom: share(done), height: share(coming) }}
-                />
-              </span>
-              <span aria-hidden="true" className="week-volume-figure label-text">
-                {effectiveSets(done)}
-                {coming > 0 && <span className="week-volume-plus">+{effectiveSets(coming)}</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+              <MuscleFamilyList>
+                {musclesOf(family).map((muscle) => (
+                  <VolumeTile
+                    key={muscle}
+                    muscle={muscle}
+                    done={volume.get(muscle) ?? 0}
+                    coming={planned?.get(muscle) ?? 0}
+                  />
+                ))}
+              </MuscleFamilyList>
+            </MuscleFamilyGroup>
+          ))}
+        </MuscleGrid>
+      </div>
     </section>
+  );
+}
+
+/** La jauge d'un muscle : l'acquis de la semaine, et ce que la seance a venir y ajoutera. */
+function VolumeTile({ muscle, done, coming }: { muscle: Muscle; done: number; coming: number }) {
+  const zone = zoneOf(done + coming);
+  const label = [
+    MUSCLES[muscle].label,
+    `${effectiveSets(done)} séries efficaces cette semaine`,
+    coming > 0 && `${effectiveSets(coming)} prévues aujourd'hui`,
+    ZONE_SPOKEN[zone],
+  ]
+    .filter((part) => typeof part === 'string')
+    .join(', ');
+  return (
+    <li data-muscle={muscle} data-zone={zone} aria-label={label} className="week-volume-tile">
+      <span aria-hidden="true" className="week-volume-gauge">
+        <span className="week-volume-band" style={BAND} />
+        <span className="week-volume-floor" style={FLOOR} />
+        <span className="week-volume-done" style={{ height: share(done) }} />
+        <span
+          className="week-volume-coming"
+          style={{ bottom: share(done), height: share(coming) }}
+        />
+      </span>
+      <span aria-hidden="true" className="week-volume-name label-text">
+        {MUSCLES[muscle].abbr}
+      </span>
+      <span aria-hidden="true" className="week-volume-figure label-text">
+        {effectiveSets(done)}
+        {coming > 0 && <span className="week-volume-plus">+{effectiveSets(coming)}</span>}
+      </span>
+    </li>
   );
 }

@@ -97,8 +97,8 @@ d'opération retiré garde son handler tant qu'une file d'appareil peut encore l
   dernier journal du jour, migration des anciens `liveSessions`. `shared/plan.mjs` : supersets et
   curseur (`supersetRange`, `groupCursor`, `resumeCursor`), utilisés par l'arène **et** par
   `session.resume`. `shared/entries.mjs` : lecture d'une série (`isDone`, `isAbandoned`,
-  `secondsOf`…). `shared/muscles.mjs` : les muscles et ce que chaque exercice
-  y engage (principal, secondaires). `shared/programs.mjs` : la famille de programme qui s'efface.
+  `secondsOf`…). `shared/muscles.mjs` : les seize muscles en six familles, et ce que chaque
+  exercice y engage (principaux, secondaires). `shared/programs.mjs` : la famille de programme qui s'efface.
 - Client : `src/store/state.ts` → `dispatch(type, payload)` (typé par `OpPayloads`) applique l'op
   localement sur une copie (nouvelle racine pour React), l'empile dans la file `localStorage`
   (`src/store/queue.ts`, repli mémoire si le stockage refuse d'écrire) et déclenche l'envoi.
@@ -160,7 +160,7 @@ Vitest hérite de `vite.config.ts`. Environnement Node par défaut ; les tests d
 - `tests/shared/`, `tests/server/`, `tests/client/store/` : logique, persistance, migrations,
   routes. `tests/server/index.test.ts` lance le vrai `node server/index.mjs` (port, fichier,
   SIGTERM). `tests/client/screens|components|fx/` : écrans et composants isolés.
-- `tests/conops/` : un scénario métier par cas d'usage (01 à 22) ; monte `<App/>` sous jsdom
+- `tests/conops/` : un scénario métier par cas d'usage (01 à 23) ; monte `<App/>` sous jsdom
   contre le **vrai serveur** sur un port libre avec un `sport.json` temporaire. Utilitaires :
   `support/appareil.ts` (gestes : `clic`, `saisir`, `appuyerLong`, `appuyerBrievement`,
   `basculerAppareil`…), `support/serveur.ts` (relit le fichier), `support/fabrique.ts` (états de

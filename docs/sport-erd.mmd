@@ -50,8 +50,8 @@ erDiagram
     EXERCICE {
         string id PK
         string name
-        string muscle "principal, nullable"
-        string secondary "liste"
+        string primary "liste des muscles principaux"
+        string secondary "liste des muscles secondaires"
         string tracking "reps ou duration"
         string machineId FK "nullable - avant les machines"
     }

@@ -10,6 +10,7 @@ import { confirmAction } from '../../fx/confirm';
 import { navigate } from '../../router';
 import { doneEntries } from '../../store/selectors';
 import { abortSession, appendStep, extendStep, stepStatus, undoLastSet } from '../../store/session';
+import type { MuscleFocus } from '../../store/catalog';
 import type { Volume } from '../../store/volume';
 import type { LiveSession, UserView } from '../../types';
 import { CLOSE_RESUME } from './messages';
@@ -23,7 +24,7 @@ interface Props {
 
 export function ResumeEnd({ live, catalog, week, onEnd }: Props) {
   // Le catalogue, ouvert pour un exercice de plus.
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<{ focus?: MuscleFocus } | null>(null);
   return (
     <div className="min-h-dvh bg-ink pad-top pad-bottom">
       <div className="pad-x pb-3">
@@ -32,7 +33,12 @@ export function ResumeEnd({ live, catalog, week, onEnd }: Props) {
         </KeyButton>
       </div>
       {/* La barre est bord a bord, comme dans l'arene : dans la marge, ses libelles se touchent. */}
-      <MuscleProgress live={live} exercises={catalog.exercises} week={week} />
+      <MuscleProgress
+        live={live}
+        exercises={catalog.exercises}
+        week={week}
+        onFocus={(focus) => setPicking({ focus })}
+      />
       <div className="pad-x">
         <h1 className="label-text mt-4 text-p3 text-bone">Compléter la séance</h1>
         <p className="my-3 text-p2 text-ash">
@@ -52,7 +58,7 @@ export function ResumeEnd({ live, catalog, week, onEnd }: Props) {
                 </KeyButton>
               ),
           )}
-          <KeyButton size="sm" onClick={() => setPicking(true)}>
+          <KeyButton size="sm" onClick={() => setPicking({})}>
             + exercice
           </KeyButton>
           <KeyButton size="sm" onClick={onEnd}>
@@ -75,9 +81,10 @@ export function ResumeEnd({ live, catalog, week, onEnd }: Props) {
         <ExercisePicker
           catalog={catalog}
           title="AJOUTER"
-          onClose={() => setPicking(false)}
+          focus={picking.focus}
+          onClose={() => setPicking(null)}
           onPick={(exerciseId) => {
-            setPicking(false);
+            setPicking(null);
             appendStep(live, exerciseId);
           }}
         />

@@ -1,17 +1,12 @@
-.week-volume-tiles {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: clamp(3px, 1.2vw, 8px);
-  margin: 6px 0 0;
-  padding: 0;
-  list-style-type: none;
+.week-volume-grid {
+  margin-top: 6px;
 }
 
 .week-volume-tile {
   /* Sous le maintien : sans couleur particuliere, comme dans la barre de l'arene. */
   --zone: var(--color-ash);
   display: grid;
-  grid-template-rows: 20px 48px auto;
+  grid-template-rows: 40px auto auto;
   justify-items: center;
   gap: 3px;
   min-width: 0;
@@ -26,7 +21,10 @@
   --zone: var(--color-jade);
 }
 
-.week-volume-icon {
+.week-volume-name {
+  font-size: clamp(7px, 2.2vw, 8px);
+  line-height: 10px;
+  white-space: nowrap;
   color: var(--zone);
 }
 

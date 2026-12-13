@@ -1,9 +1,10 @@
 /**
- * Le pictogramme d'un muscle : un dessin monochrome de 14 × 10 pixels, decrit en clair comme
- * les combattants (`#` allume, `.` eteint) et rendu en `box-shadow` a la couleur du texte.
- * La barre de l'arene et les jauges de la semaine le partagent.
+ * Le pictogramme d'une famille de muscles : un dessin monochrome de 14 × 10 pixels, decrit en
+ * clair comme les combattants (`#` allume, `.` eteint) et rendu en `box-shadow` a la couleur
+ * du texte. Il ouvre l'en-tete de chaque famille, dans la barre de l'arene et les jauges de la
+ * semaine.
  */
-import type { Muscle } from '../types';
+import type { MuscleFamily } from '../types';
 import './MuscleIcon.css';
 
 const GLYPHS = {
@@ -47,7 +48,7 @@ const GLYPHS = {
     '....##..#.....',
   ],
   // Les bras flechis.
-  biceps: [
+  bras: [
     '.#..........#.',
     '.#.#.#....#.#.',
     '#...####...#.#',
@@ -59,21 +60,8 @@ const GLYPHS = {
     '....##.##.....',
     '....#####.....',
   ],
-  // L'extension a la poulie : la poignee descend le long du cable.
-  triceps: [
-    '.........#####',
-    '...##.......#.',
-    '...##.......#.',
-    '..####......#.',
-    '.######.....#.',
-    '.#.###.##...#.',
-    '.#.###...####.',
-    '...###....##..',
-    '...#.#........',
-    '..##.##.......',
-  ],
   // Le squat.
-  quadriceps: [
+  jambes: [
     '......##......',
     '......##......',
     '.....####.....',
@@ -85,21 +73,8 @@ const GLYPHS = {
     '...#...#......',
     '..###.###.....',
   ],
-  // Le souleve de terre.
-  'ischios-fessiers': [
-    '.........##...',
-    '.........##...',
-    '.......##.....',
-    '.....####.....',
-    '...####.##....',
-    '..#.##...#....',
-    '..#.#....#....',
-    '.#..#....#....',
-    '.#..##...#....',
-    '.##.##..####..',
-  ],
   // La sangle abdominale.
-  abdos: [
+  tronc: [
     '...######.....',
     '...#..#.#.....',
     '...#..#.#.....',
@@ -111,27 +86,27 @@ const GLYPHS = {
     '....#..#......',
     '....####......',
   ],
-} satisfies Record<Muscle, string[]>;
+} satisfies Record<MuscleFamily, string[]>;
 
-/** Un pixel allume devient une ombre de 2 × 2 px : le dessin entier tient dans un seul element. */
+/** Un pixel allume devient une ombre de 1 × 1 px : le dessin entier tient dans un seul element. */
 const shadowOf = (rows: string[]) =>
   rows
     .flatMap((row, y) =>
       Array.from({ length: row.length }, (_, x) =>
-        row[x] === '#' ? `${x * 2}px ${y * 2}px currentColor` : null,
+        row[x] === '#' ? `${x}px ${y}px currentColor` : null,
       ),
     )
     .filter(Boolean)
     .join(', ');
 
 const SHADOWS = new Map(
-  Object.entries(GLYPHS).map(([muscle, rows]) => [muscle, shadowOf(rows)] as const),
+  Object.entries(GLYPHS).map(([family, rows]) => [family, shadowOf(rows)] as const),
 );
 
-export function MuscleIcon({ muscle }: { muscle: Muscle }) {
+export function MuscleIcon({ family }: { family: MuscleFamily }) {
   return (
     <span aria-hidden="true" className="muscle-icon">
-      <span style={{ boxShadow: SHADOWS.get(muscle) }} />
+      <span style={{ boxShadow: SHADOWS.get(family) }} />
     </span>
   );
 }

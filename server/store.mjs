@@ -121,6 +121,23 @@ function migrate(s) {
 }
 
 /**
+ * Pose sur chaque exercice ses muscles sous la forme courante (`withExerciseMuscles`) :
+ * plusieurs principaux, des secondaires, les seize muscles fins. Renvoie vrai si un exercice
+ * a change.
+ * @param {AppState['exercises']} exercises
+ */
+function classifyExercises(exercises) {
+  let changed = false;
+  for (const [index, exercise] of exercises.entries()) {
+    const classified = withExerciseMuscles(exercise);
+    if (classified === exercise) continue;
+    exercises[index] = classified;
+    changed = true;
+  }
+  return changed;
+}
+
+/**
  * @param {object} [options]
  * @param {string} [options.file]  le fichier d'etat (`DOJO_DATA` cote serveur)
  * @param {string} [options.seed]  l'etat initial si le fichier n'existe pas
@@ -191,13 +208,9 @@ export function createStore({
     const equipped = migrateMachines(current);
     if (equipped && !fresh) await archiveOnce('sport-before-machines.json');
 
-    let classified = false;
-    for (const [index, exercise] of current.exercises.entries()) {
-      const classifiedExercise = withExerciseMuscles(exercise);
-      if (classifiedExercise === exercise) continue;
-      current.exercises[index] = classifiedExercise;
-      classified = true;
-    }
+    const classified = classifyExercises(current.exercises);
+    // Avant les muscles fins (ou les muscles tout court) : l'etat d'origine est archive.
+    if (classified && !fresh) await archiveOnce('sport-before-muscles.json');
     // La famille des programmes (`goal`) a disparu : un fichier qui en porte encore est reecrit.
     const programs = current.programs.map((program) => withoutGoal(program));
     const ungrouped = programs.some((program, index) => program !== current.programs[index]);

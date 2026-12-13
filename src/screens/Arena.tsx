@@ -11,6 +11,7 @@ import { MuscleProgress } from '../components/MuscleProgress';
 import { ImpactFx } from '../components/ImpactFx';
 import type { Hit } from '../components/ImpactFx';
 import { ExercisePicker } from '../components/ExercisePicker';
+import type { ExercisePickerProps } from '../components/ExercisePicker';
 import { SessionMap } from '../components/SessionMap';
 import { sfx } from '../fx/audio';
 import { comboLabel } from '../fx/combo';
@@ -48,6 +49,12 @@ import { cursorOf, useScratch, writeScratch } from './arena/scratch';
 import { SecondaryActions } from './arena/SecondaryActions';
 import { StepCard } from './arena/StepCard';
 
+/** Le catalogue ouvert, et pour quoi faire. */
+interface Picker {
+  mode: 'replace' | 'add';
+  focus?: ExercisePickerProps['focus'];
+}
+
 /** Duree du flash et du bond a chaque serie validee. */
 const STRIKE_MS = 220;
 
@@ -73,8 +80,9 @@ export function Arena() {
   const [showMap, setShowMap] = useState(false);
   // Monte la vue couteuse de progression uniquement a la demande.
   const [showHistory, setShowHistory] = useState(false);
-  // Le catalogue plein ecran, ouvert pour remplacer l'exercice en cours ou en ajouter un.
-  const [picker, setPicker] = useState<'replace' | 'add' | null>(null);
+  // Le catalogue plein ecran, ouvert pour remplacer l'exercice en cours ou en ajouter un ;
+  // depuis la barre des muscles, sur les exercices du muscle touche.
+  const [picker, setPicker] = useState<Picker | null>(null);
   const { shake, key: shakeKey, props: shakeProps } = useShake();
   const breath = useFrame(2, 2.5);
   // L'arene se redessine a chaque image : le volume de la semaine ne se recalcule qu'au
@@ -277,20 +285,21 @@ export function Arena() {
             setShowMap(false);
             sfx.select();
           }}
-          onAdd={() => setPicker('add')}
+          onAdd={() => setPicker({ mode: 'add' })}
         />
       )}
 
       {picker && (
         <ExercisePicker
           catalog={state}
-          title={picker === 'replace' ? 'REMPLACER' : 'AJOUTER'}
-          currentId={picker === 'replace' ? step.exerciseId : undefined}
+          title={picker.mode === 'replace' ? 'REMPLACER' : 'AJOUTER'}
+          currentId={picker.mode === 'replace' ? step.exerciseId : undefined}
+          focus={picker.focus}
           onClose={() => setPicker(null)}
           onPick={(exerciseId) => {
             // Le remplacant herite du compteur tel qu'il est, retouches comprises ; un
             // exercice de plus, on y va : meme depart que le saut.
-            if (picker === 'replace') replaceStep(live, exerciseId, { weight, reps });
+            if (picker.mode === 'replace') replaceStep(live, exerciseId, { weight, reps });
             else appendStep(live, exerciseId);
             setPicker(null);
             setShowMap(false);
@@ -316,7 +325,12 @@ export function Arena() {
         flash={flash}
         elapsed={elapsed}
       />
-      <MuscleProgress live={live} exercises={state.exercises} week={week} />
+      <MuscleProgress
+        live={live}
+        exercises={state.exercises}
+        week={week}
+        onFocus={(focus) => setPicker({ mode: 'add', focus })}
+      />
 
       {/* Seule cette zone defile : la barre d'action reste sous le pouce. */}
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-3">
@@ -347,8 +361,8 @@ export function Arena() {
           showNotes={showNotes}
           onToggleNotes={() => setShowNotes((v) => !v)}
           onHistory={() => setShowHistory(true)}
-          onAddExercise={() => setPicker('add')}
-          onReplace={() => setPicker('replace')}
+          onAddExercise={() => setPicker({ mode: 'add' })}
+          onReplace={() => setPicker({ mode: 'replace' })}
           onUndo={() => {
             undoLastSet(live);
             setCombo(0);

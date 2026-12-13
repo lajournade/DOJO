@@ -1,20 +1,15 @@
 .muscle-icon {
   position: relative;
   display: block;
-  width: 28px;
-  height: 20px;
+  flex-shrink: 0;
+  width: 14px;
+  height: 10px;
 }
 
 .muscle-icon > span {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 2px;
-  height: 2px;
+  width: 1px;
+  height: 1px;
   color: inherit;
-}
-
-@media (max-width: 335px) {
-  .muscle-icon {
-    transform: scale(0.85);
-  }
 }

@@ -125,8 +125,10 @@ On y lit :
 - les étiquettes de progression : `+2,5 kg`, `+1 rep`, `bloqué`, `transposé`, `première fois`
   (expliquées au [§ 6](#6-la-progression--montée-blocage-nouveau-cycle)), et `superset A` quand
   deux exercices s'enchaînent ;
-- **[22]** en tête de la liste, la **semaine** de chaque muscle : huit jauges (pectoraux, dos,
-  épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), avec la bande de la
+- **[22]** en tête de la liste, la **semaine** de chaque muscle : seize jauges rangées par famille
+  sur deux rangées — pectoraux ; dos (dorsaux, trapèzes, lombaires) ; épaules (deltoïde avant,
+  latéral, arrière) ; tronc (abdominaux) ; bras (biceps, triceps, avant-bras) ; jambes
+  (quadriceps, ischios, fessiers, adducteurs, mollets) —, avec la bande de la
   progression 12–20 et un trait à 6. Le plein est ce que vous avez déjà fait cette semaine, les
   hachures ce que cette séance ajoutera ; `8` puis `+3` sous une jauge se lit « 8 séries
   efficaces, 3 de plus aujourd'hui ». Sans couleur : pas assez pour progresser ; jaune : le
@@ -150,7 +152,7 @@ De haut en bas :
 |---|---|
 | En-tête | `← quitter`, votre nom (et `1P`/`2P` quand vous êtes plusieurs), `exos →` (la liste des exercices de la séance) |
 | Bandeau de combat | votre portrait, deux barres de vie — l'exercice (`EXO 1/3`), un segment par série, puis la séance (`P1-A`) — et le **chrono** de la séance, aussi haut que le portrait |
-| Muscles | les huit muscles (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios et fessiers, abdominaux), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Le muscle en cours est encadré de blanc ; dessous, un segment par exercice de la séance |
+| Muscles | les seize muscles, rangés par famille sous un en-tête (`DOS`, `ÉPAULES`, `BRAS`, `JAMBES`…), chacun avec son **compteur** de séries efficaces de la semaine, qui monte à chaque série validée. Sans couleur sous 6, **jaune** à partir de 6 (maintien), **vert** à partir de 12 (progression). Les muscles principaux de l'exercice en cours sont encadrés de blanc ; dessous, un segment par exercice de la séance qui les travaille en principal. Toucher un muscle, ou l'en-tête d'une famille, cherche ses exercices ([23]) |
 | Exercice | le nom, en grand, puis des étiquettes à lire (votre record, `superset`, `montée`, `bloqué`) |
 | Compteurs | **charge** (pas de 2,5 kg) et **répétitions**, avec la fourchette prescrite dans l'intitulé (`répétitions (8–12)`) |
 | Touches | toutes sous les compteurs et de la même hauteur : `+ série`, `remplacer`, `historique ↗`, `conseil`, deux par rangée, puis `annuler la dernière` et `terminer` sur toute la largeur. Cette zone défile ; la jauge reste en place |
@@ -279,7 +281,8 @@ fini, `en cours`, `entamé` sur ce qu'on a laissé en route, et le compte des ex
 
 **remplacer** ouvre le **catalogue** sur tout l'écran : une barre de recherche, puis chaque
 exercice de votre salle avec l'étiquette cyan de sa **machine** et ses **muscles** — pastille
-pleine pour le muscle principal, cerclée pour les secondaires. Deux exercices peuvent porter le
+pleine pour les muscles principaux (un polyarticulaire en a souvent plusieurs : le squat travaille
+quadriceps et fessiers), cerclée pour les secondaires ; une couleur par famille. Deux exercices peuvent porter le
 même nom (« Curl biceps ») : la machine les distingue, et chacun a sa propre progression. Touchez
 une ligne pour la choisir ; Entrée prend la première. `← retour` ou Échap referme sans rien
 changer. Inutile de soigner la saisie : « developpe », « COUCHE dev » ou « devlope » retrouvent
@@ -308,6 +311,20 @@ Dans la liste des exercices (`exos →`), `+ exercice` ouvre le catalogue et ajo
 que vous quittiez reste `entamé` et reviendra à son tour. Un exercice inconnu prend les valeurs par
 défaut : 8 à 12 répétitions, RIR 2. Là encore, le programme n'est pas
 modifié, mais le rab entre au journal comme le reste.
+
+### Chercher un exercice par muscle [23]
+
+Un muscle reste sans couleur et vous voulez le travailler ? Touchez-le dans la barre des muscles :
+le catalogue s'ouvre sur les seuls exercices qui le travaillent, **en principal** d'abord, puis
+**en secondaire**. Touchez-en un : il s'ajoute en fin de séance et l'arène y va, comme avec
+`+ exercice`. L'en-tête d'une famille (`JAMBES`, `DOS`…) cherche sur tous ses muscles ; `tous ✕`
+retire le filtre pour revenir au catalogue entier, et la recherche reste possible dans la liste
+filtrée. Si aucun exercice ne travaille ce muscle, tapez un nom pour le créer : il travaillera ce
+muscle en principal. La barre fait de même en séance libre et quand vous complétez une séance.
+
+<p>
+  <img src="manuel/33-par-muscle.png" width="260" alt="Le catalogue ouvert depuis les triceps : en principal, les dips et deux extensions triceps ; en secondaire, les développés couché, incliné et militaire">
+</p>
 
 ### Abandonner un exercice [17]
 
@@ -347,9 +364,9 @@ répétitions, durée, les nouveaux records et un **rang** qui compare votre vol
 sur la même séance (S au-delà de +6 %, A à partir de +1 %, B jusqu'à −4 %, C en dessous).
 Dessous, les jauges de la **semaine**, cette séance comprise. `continue` ramène au dojo.
 
-**[22] Les séries efficaces.** Une série compte pour une sur le muscle principal de
-l'exercice, pour une demie sur ses muscles secondaires (le développé couché nourrit aussi
-triceps et épaules). Encore faut-il qu'elle ait été menée près de l'échec : à **RIR 4 ou plus**
+**[22] Les séries efficaces.** Une série compte pour une sur chacun des muscles principaux de
+l'exercice, pour une demie sur chacun de ses secondaires (le développé couché nourrit aussi
+triceps et deltoïde avant ; le squat compte pour une sur les quadriceps **et** les fessiers). Encore faut-il qu'elle ait été menée près de l'échec : à **RIR 4 ou plus**
 elle ne compte pas — c'est le cas de l'échauffement. Entre 6 et 30 répétitions, elle compte
 pour une ; de 1 à 5 répétitions, pour trois quarts ; au-delà de 30, pour une demie. Par muscle
 et par semaine, du lundi au dimanche : sous **6** séries efficaces, pas assez pour progresser ;
@@ -399,7 +416,8 @@ exercices au fur et à mesure.
   séance libre terminée sans aucune série ne laisse aucune trace.
 
 La barre des muscles est aussi précieuse ici : ses compteurs montrent ce que vous avez déjà
-travaillé cette semaine, pour équilibrer la séance vers les muscles restés sans couleur.
+travaillé cette semaine, pour équilibrer la séance vers les muscles restés sans couleur — et
+toucher l'un d'eux ouvre le catalogue sur ses exercices ([23]).
 
 ## 11. S'entraîner à deux
 

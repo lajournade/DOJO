@@ -16,9 +16,10 @@ import type { Exercise } from '../../../src/types';
 import { item, journal, seance, seanceEnCours, serie } from '../../support/fabrique';
 
 const exercises: Exercise[] = [
-  { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs', secondary: ['triceps'] },
-  { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
-  { id: 'gainage', name: 'Gainage', muscle: 'abdos', tracking: 'duration' },
+  { id: 'developpe-couche', name: 'Développé couché', primary: ['pecs'], secondary: ['triceps'] },
+  // Un polyarticulaire : deux principaux.
+  { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
+  { id: 'gainage', name: 'Gainage', primary: ['abdos'], tracking: 'duration' },
   { id: 'curl-libre', name: 'Curl libre' },
 ];
 
@@ -52,7 +53,7 @@ describe(setWeight, () => {
 });
 
 describe(volumeOf, () => {
-  it('credite le muscle principal pour une serie et chaque secondaire pour une demie', () => {
+  it('credite chaque muscle principal pour une serie et chaque secondaire pour une demie', () => {
     const log = journal({
       date: '2026-09-15',
       series: [
@@ -70,6 +71,7 @@ describe(volumeOf, () => {
       pecs: 2,
       triceps: 1,
       quadriceps: 1,
+      fessiers: 1,
       abdos: 1,
     });
   });
@@ -104,6 +106,7 @@ describe(plannedVolume, () => {
       pecs: 4,
       triceps: 2,
       quadriceps: 3,
+      fessiers: 3,
       abdos: 2,
     });
     // Sans fourchette, une serie prevue compte pour une.
@@ -148,9 +151,9 @@ describe(addVolumes, () => {
     const a = new Map([['pecs', 2]] as const);
     const b = new Map([
       ['pecs', 1.5],
-      ['dos', 1],
+      ['dorsaux', 1],
     ] as const);
-    expect(Object.fromEntries(addVolumes(a, b))).toStrictEqual({ pecs: 3.5, dos: 1 });
+    expect(Object.fromEntries(addVolumes(a, b))).toStrictEqual({ pecs: 3.5, dorsaux: 1 });
   });
 });
 

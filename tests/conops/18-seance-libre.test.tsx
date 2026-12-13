@@ -174,10 +174,10 @@ describe('ConOps 18 — la séance libre', () => {
       const worked = () => muscles().filter((muscle) => muscle.querySelector('[data-status]'));
       const abdos = () => app.racine.querySelector('[data-muscle="abdos"]');
       // Tous les muscles sont affiches des le depart, meme sans exercice.
-      expect(muscles()).toHaveLength(8);
+      expect(muscles()).toHaveLength(16);
       expect(worked()).toHaveLength(0);
       await add('Gainage', true, true);
-      expect(muscles()).toHaveLength(8);
+      expect(muscles()).toHaveLength(16);
       expect(worked()).toHaveLength(1);
       expect(abdos()?.querySelector('[data-status="active"]')).not.toBeNull();
       await app.clic('valider la série');
@@ -195,16 +195,18 @@ describe('ConOps 18 — la séance libre', () => {
       await app.appuyer('augmenter');
       await app.clic('valider la série');
       await add('Squat barre');
+      // Le squat a deux principaux : quadriceps et fessiers, dans l'ordre de la barre.
       expect(worked().map((muscle) => muscle.dataset.muscle)).toStrictEqual([
-        'quadriceps',
         'abdos',
+        'quadriceps',
+        'fessiers',
       ]);
       await app.valider(2);
       await app.attendre('série 2');
-      expect(muscles()).toHaveLength(8);
-      expect(worked()).toHaveLength(2);
-      expect(app.racine.querySelector('[data-muscle][aria-current]')).toBe(
-        app.racine.querySelector('[data-muscle="quadriceps"]'),
+      expect(muscles()).toHaveLength(16);
+      expect(worked()).toHaveLength(3);
+      expect(app.racine.querySelectorAll('[data-muscle][aria-current]')).toStrictEqual(
+        app.racine.querySelectorAll('[data-muscle="quadriceps"], [data-muscle="fessiers"]'),
       );
     });
 
@@ -236,12 +238,20 @@ describe('ConOps 18 — la séance libre', () => {
       // Cinq series : pas encore assez pour maintenir, la tuile reste sans couleur.
       expect(compteur('quadriceps')).toBe('5');
       expect(tuile('quadriceps').dataset.zone).toBe('low');
-      // Le squat engage aussi les ischios et fessiers, pour une demie par serie.
-      expect(compteur('ischios-fessiers')).toBe('2,5');
-      expect(compteur('dos')).toBe('0');
+      // Le squat travaille autant les fessiers, et les adducteurs pour une demie par serie.
+      expect(compteur('fessiers')).toBe('5');
+      expect(compteur('adducteurs')).toBe('2,5');
+      expect(compteur('ischios')).toBe('0');
+      expect(compteur('dorsaux')).toBe('0');
 
+      // Le catalogue ouvert d'office se referme ; toucher les quadriceps le rouvre sur leurs
+      // exercices, et le squat y est en principal.
+      await app.clic('← retour');
+      await app.cliquer('[data-muscle="quadriceps"] button');
+      await app.attendre('travaille : Quadriceps');
+      await app.cliquer('[data-exercise-id="squat-barre"]');
+      await app.attendre('valider la série');
       // Le squat en cours : le muscle se signale, sans changer de couleur.
-      await add('Squat barre', true);
       expect(tuile('quadriceps').getAttribute('aria-current')).toBe('true');
       expect(tuile('quadriceps').dataset.zone).toBe('low');
       // Un echauffement a RIR 4 et plus ne compte pas.
@@ -253,7 +263,7 @@ describe('ConOps 18 — la séance libre', () => {
       await app.attendre('série 3');
       expect(compteur('quadriceps')).toBe('6');
       expect(tuile('quadriceps').dataset.zone).toBe('maintain');
-      expect(tuile('quadriceps').getAttribute('aria-label')).toContain(
+      expect(tuile('quadriceps').querySelector('button')?.getAttribute('aria-label')).toContain(
         '6 séries efficaces cette semaine, maintien, progression dès 12',
       );
     });

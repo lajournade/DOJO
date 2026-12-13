@@ -18,9 +18,9 @@ export const tonnage = (entries: SetEntry[]) =>
 /** Les series reellement jouees : ni abandons, ni lignes vides. */
 export const doneEntries = (entries: SetEntry[]) => entries.filter((entry) => isDone(entry));
 
-/** Le muscle principal de chaque exercice du catalogue, par identifiant (absent s'il n'en a pas). */
+/** Les muscles principaux de chaque exercice du catalogue, par identifiant (vide sans muscle). */
 export const muscleIndex = (exercises: Exercise[]) =>
-  new Map(exercises.map(({ id, muscle }) => [id, muscle]));
+  new Map(exercises.map(({ id, primary = [] }) => [id, primary]));
 
 /** Les journaux du joueur dans la semaine d'une date : du lundi jusqu'a ce jour, inclus. */
 export const weekLogs = (logs: SessionLog[], userId: string, date: string) => {

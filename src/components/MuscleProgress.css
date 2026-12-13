@@ -1,14 +1,15 @@
 .muscle-progress {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(3px, 1.2vw, 8px);
-  margin: 0;
-  padding: 7px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+  padding: 5px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
   border: 1px solid var(--color-lit);
   border-inline: 0;
   background: var(--color-dim);
-  list-style-type: none;
+}
+
+.muscle-progress .muscle-family-caption {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 14px;
+  text-align: left;
 }
 
 .muscle-progress-tile {
@@ -16,11 +17,7 @@
   --muscle-tone: var(--color-ash);
   --muscle-edge: var(--color-lit);
   --muscle-fill: var(--color-ink-2);
-  --muscle-count: var(--color-ink-3);
-  --muscle-count-text: var(--color-bone);
-  display: grid;
-  grid-template-rows: 32px 12px 5px;
-  gap: 3px;
+  --muscle-count: var(--color-bone);
   min-width: 0;
   color: var(--muscle-tone);
 }
@@ -31,7 +28,6 @@
   --muscle-edge: var(--color-impact);
   --muscle-fill: color-mix(in srgb, var(--color-impact) 14%, var(--color-dim));
   --muscle-count: var(--color-impact);
-  --muscle-count-text: var(--color-dim);
 }
 
 .muscle-progress-tile[data-zone='growth'] {
@@ -39,21 +35,34 @@
   --muscle-edge: var(--color-jade);
   --muscle-fill: color-mix(in srgb, var(--color-jade) 15%, var(--color-dim));
   --muscle-count: var(--color-jade);
-  --muscle-count-text: var(--color-dim);
 }
 
-.muscle-progress-icon {
-  position: relative;
+/* Toute la case se touche : le nom, le compteur et les segments. */
+.muscle-progress-button {
   display: grid;
+  grid-template-rows: 26px 4px;
+  gap: 3px;
+  width: 100%;
+  color: inherit;
+}
+
+.muscle-progress-box {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
   place-items: center;
   border: 2px solid var(--muscle-edge);
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--muscle-fill);
   box-shadow: inset 0 0 0 1px var(--color-dim);
+  transition: transform 75ms;
+}
+
+.muscle-progress-button:active .muscle-progress-box {
+  transform: translateY(1px);
 }
 
 /* Le muscle en cours : un cadre clair, qui ne se confond avec aucun palier. */
-.muscle-progress-tile[aria-current] .muscle-progress-icon {
+.muscle-progress-tile[aria-current] .muscle-progress-box {
   box-shadow:
     inset 0 0 0 1px var(--color-dim),
     0 0 0 2px var(--color-bone);
@@ -63,21 +72,16 @@
   color: var(--color-bone);
 }
 
-/* Le compteur de series efficaces de la semaine, a cheval sur le coin de l'icone. */
+.muscle-progress-label,
 .muscle-progress-count {
-  position: absolute;
-  top: -6px;
-  right: -5px;
-  min-width: 13px;
-  height: 12px;
-  padding: 0 2px;
-  border-radius: 6px;
-  background: var(--muscle-count);
-  color: var(--muscle-count-text);
-  font-size: 8px;
-  line-height: 12px;
-  text-align: center;
+  font-size: clamp(7px, 2.2vw, 8px);
+  line-height: 10px;
   white-space: nowrap;
+}
+
+/* Le compteur de series efficaces de la semaine. */
+.muscle-progress-count {
+  color: var(--muscle-count);
   animation: muscle-count-pop 360ms ease-out;
 }
 
@@ -95,13 +99,6 @@
   .muscle-progress-count {
     animation: none;
   }
-}
-
-.muscle-progress-label {
-  align-self: center;
-  text-align: center;
-  font-size: clamp(7px, 2.2vw, 10px);
-  white-space: nowrap;
 }
 
 .muscle-progress-segments {

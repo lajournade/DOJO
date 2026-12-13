@@ -129,7 +129,10 @@ describe('flush et pull', () => {
       exercises: [
         { id: 'barbell-bench-press', name: 'Barbell Bench Press', family: 'horizontal-push' },
         { id: 'machine-inconnue', name: 'Machine inconnue', family: 'quads' },
-        { id: 'squat-barre', name: 'Squat barre', muscle: 'dos' },
+        // Un serveur d'avant les muscles fins : un seul muscle, et des noms d'avant.
+        { id: 'curl-perso', name: 'Curl perso', muscle: 'biceps', secondary: ['epaules'] },
+        // Un serveur a jour : ses muscles l'emportent sur la table.
+        { id: 'squat-barre', name: 'Squat barre', primary: ['dorsaux'] },
       ],
     };
     vi.stubGlobal(
@@ -142,12 +145,22 @@ describe('flush et pull', () => {
       {
         id: 'barbell-bench-press',
         name: 'Barbell Bench Press',
-        muscle: 'pecs',
-        secondary: ['triceps', 'epaules'],
+        primary: ['pecs'],
+        secondary: ['triceps', 'deltoide-anterieur'],
       },
-      { id: 'machine-inconnue', name: 'Machine inconnue', muscle: 'quadriceps' },
-      // Un muscle deja pose par le serveur l'emporte sur la table.
-      { id: 'squat-barre', name: 'Squat barre', muscle: 'dos' },
+      {
+        id: 'machine-inconnue',
+        name: 'Machine inconnue',
+        primary: ['quadriceps'],
+        secondary: [],
+      },
+      {
+        id: 'curl-perso',
+        name: 'Curl perso',
+        primary: ['biceps'],
+        secondary: ['deltoide-lateral'],
+      },
+      { id: 'squat-barre', name: 'Squat barre', primary: ['dorsaux'] },
     ]);
   });
 

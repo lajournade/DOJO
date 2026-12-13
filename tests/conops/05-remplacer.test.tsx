@@ -26,8 +26,8 @@ describe('remplacer un exercice en cours de seance', () => {
     });
     const state = etat({ logs: [presse] });
     Object.assign(state.exercises.find((e) => e.id === 'presse-a-cuisses')!, {
-      muscle: 'quadriceps',
-      secondary: ['ischios-fessiers'],
+      primary: ['quadriceps'],
+      secondary: ['fessiers', 'adducteurs'],
       machineId: 'leg-press',
     });
     state.exercises.find((e) => e.id === 'squat-barre')!.machineId = 'squat-rack';
@@ -121,9 +121,9 @@ describe('remplacer un exercice en cours de seance', () => {
     expect(ligne.querySelector<HTMLElement>('[data-muscle-tag="quadriceps"]')?.dataset.role).toBe(
       'primary',
     );
-    expect(
-      ligne.querySelector<HTMLElement>('[data-muscle-tag="ischios-fessiers"]')?.dataset.role,
-    ).toBe('secondary');
+    expect(ligne.querySelector<HTMLElement>('[data-muscle-tag="fessiers"]')?.dataset.role).toBe(
+      'secondary',
+    );
     expect(ligne.textContent).toContain('Leg Press');
     // Par un autre nom de la machine (« Power Rack »), sans le nom de l'exercice.
     await app.saisir(recherche, 'power rack');

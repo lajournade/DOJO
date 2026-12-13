@@ -1,0 +1,57 @@
+/* Huit colonnes : chaque famille en couvre autant qu'elle a de muscles, et ses muscles
+   reprennent la meme grille, au meme ecart. */
+.muscle-grid {
+  --muscle-gap: clamp(3px, 1.2vw, 8px);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px var(--muscle-gap);
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.muscle-family {
+  grid-column: span var(--family-span);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 3px;
+  min-width: 0;
+}
+
+.muscle-family-list {
+  display: grid;
+  grid-template-columns: repeat(var(--family-span), minmax(0, 1fr));
+  gap: var(--muscle-gap);
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+/* L'en-tete de famille : pictogramme et nom sur un trait qui couvre ses colonnes. */
+.muscle-family-caption {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--color-lit);
+  color: var(--color-ash);
+  font-size: clamp(7px, 2.2vw, 8px);
+  line-height: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.muscle-family-name {
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+/* Une famille d'un seul muscle : sa case le nomme deja, l'en-tete garde son pictogramme. */
+.muscle-family[data-single] .muscle-family-caption {
+  justify-content: center;
+}
+
+.muscle-family[data-single] .muscle-family-name {
+  display: none;
+}

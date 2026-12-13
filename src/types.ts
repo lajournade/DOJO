@@ -1,9 +1,12 @@
 /** Modele partage avec le serveur (shared/ops.mjs applique les memes transformations). */
 import type { MACHINE_CATEGORIES } from '../shared/machines.mjs';
-import type { MUSCLES } from '../shared/muscles.mjs';
+import type { MUSCLE_FAMILIES, MUSCLES } from '../shared/muscles.mjs';
 
-/** Les huit muscles que suit le dojo (`shared/muscles.mjs`). */
+/** Les seize muscles que suit le dojo (`shared/muscles.mjs`). */
 export type Muscle = keyof typeof MUSCLES;
+
+/** Les six familles qui les rangent : pectoraux, dos, epaules, tronc, bras, jambes. */
+export type MuscleFamily = keyof typeof MUSCLE_FAMILIES;
 
 /** Les familles de machines (`shared/machines.mjs`) : guidees, a disques, cables, libres, cardio. */
 export type MachineCategory = keyof typeof MACHINE_CATEGORIES;
@@ -32,9 +35,12 @@ export type Tracking = 'reps' | 'duration';
 export interface Exercise {
   id: string;
   name: string;
-  /** Le muscle principal : une serie y compte pour une. Absent : l'exercice ne compte nulle part. */
-  muscle?: Muscle;
-  /** Les muscles secondaires : une serie y compte pour une demie. */
+  /**
+   * Les muscles principaux, un ou plusieurs (un polyarticulaire) : une serie compte pour une
+   * sur chacun. Absents : l'exercice ne compte nulle part.
+   */
+  primary?: Muscle[];
+  /** Les muscles secondaires : une serie compte pour une demie sur chacun. */
   secondary?: Muscle[];
   /** Absent dans les anciens catalogues : repetitions. */
   tracking?: Tracking;

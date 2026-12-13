@@ -44,6 +44,7 @@ describe('les composants à horloge et la progression par muscle', () => {
   });
 
   it('affiche un muscle actif et validé, avec un segment par occurrence', async () => {
+    const choisir = vi.fn();
     const plan = [
       ...Array.from({ length: 5 }, () => etape(item('squat-barre', { sets: 1 }))),
       etape(item('traction', { sets: 1 })),
@@ -61,16 +62,17 @@ describe('les composants à horloge et la progression par muscle', () => {
       <MuscleProgress
         live={live}
         exercises={[
-          { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
-          { id: 'traction', name: 'Traction', muscle: 'dos' },
+          { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
+          { id: 'traction', name: 'Traction', primary: ['dorsaux'] },
           { id: 'curl-libre', name: 'Curl libre' },
         ]}
         week={new Map()}
+        onFocus={choisir}
       />,
     );
 
     const quads = racine.querySelector('[data-muscle="quadriceps"]');
-    expect(quads?.getAttribute('aria-label')).toBe(
+    expect(quads?.querySelector('button')?.getAttribute('aria-label')).toBe(
       'Quadriceps, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 1 sur 5 exercices validés, muscle actif',
     );
     expect(quads?.getAttribute('aria-current')).toBe('true');
@@ -80,10 +82,38 @@ describe('les composants à horloge et la progression par muscle', () => {
         (segment) => segment.dataset.status,
       ),
     ).toStrictEqual(['done', 'pending', 'active', 'pending', 'pending']);
-    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(8);
+    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(16);
     expect(racine.querySelectorAll('[data-muscle="abdos"] [data-status]')).toHaveLength(0);
-    expect(racine.querySelectorAll('[data-muscle="dos"] [data-status]')).toHaveLength(1);
-    expect(racine.querySelectorAll('[data-status]')).toHaveLength(6);
+    expect(racine.querySelectorAll('[data-muscle="dorsaux"] [data-status]')).toHaveLength(1);
+    // Le squat a deux principaux : ses segments sont sous les quadriceps et sous les fessiers.
+    expect(racine.querySelector('[data-muscle="fessiers"]')?.getAttribute('aria-current')).toBe(
+      'true',
+    );
+    expect(racine.querySelectorAll('[data-status]')).toHaveLength(11);
+
+    // Les familles, dans l'ordre de la barre, chacune sur autant de colonnes que de muscles.
+    expect(
+      Array.from(racine.querySelectorAll<HTMLElement>('[data-family]'), (f) => [
+        f.dataset.family,
+        f.querySelectorAll('[data-muscle]').length,
+      ]),
+    ).toStrictEqual([
+      ['pecs', 1],
+      ['dos', 3],
+      ['epaules', 3],
+      ['tronc', 1],
+      ['bras', 3],
+      ['jambes', 5],
+    ]);
+
+    // Toucher un muscle, ou l'en-tete de sa famille, demande ses exercices.
+    await act(async () => quads?.querySelector('button')?.click());
+    expect(choisir).toHaveBeenLastCalledWith({ label: 'Quadriceps', muscles: ['quadriceps'] });
+    await act(async () => bouton('Jambes : voir les exercices').click());
+    expect(choisir).toHaveBeenLastCalledWith({
+      label: 'Jambes',
+      muscles: ['quadriceps', 'ischios', 'fessiers', 'adducteurs', 'mollets'],
+    });
   });
 
   it('affiche tous les muscles en séance libre, même sans exercice', async () => {
@@ -92,12 +122,13 @@ describe('les composants à horloge et la progression par muscle', () => {
         live={{ ...seanceEnCours({ plan: [] }), mode: 'free' }}
         exercises={[]}
         week={new Map()}
+        onFocus={vi.fn()}
       />,
     );
 
-    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(8);
+    expect(racine.querySelectorAll('[data-muscle]')).toHaveLength(16);
     expect(racine.querySelectorAll('[data-status]')).toHaveLength(0);
-    expect(racine.querySelector('[data-muscle="abdos"]')?.getAttribute('aria-label')).toBe(
+    expect(racine.querySelector('[data-muscle="abdos"] button')?.getAttribute('aria-label')).toBe(
       'Abdominaux, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
     );
   });
@@ -108,39 +139,42 @@ describe('les composants à horloge et la progression par muscle', () => {
       <MuscleProgress
         live={seanceEnCours({ plan })}
         exercises={[
-          { id: 'squat-barre', name: 'Squat barre', muscle: 'quadriceps' },
-          { id: 'traction', name: 'Traction', muscle: 'dos' },
-          { id: 'developpe-couche', name: 'Développé couché', muscle: 'pecs' },
+          { id: 'squat-barre', name: 'Squat barre', primary: ['quadriceps', 'fessiers'] },
+          { id: 'traction', name: 'Traction', primary: ['dorsaux'] },
+          { id: 'developpe-couche', name: 'Développé couché', primary: ['pecs'] },
         ]}
         week={
           new Map([
             ['quadriceps', 5.5],
             ['pecs', 6],
-            ['dos', 12],
+            ['dorsaux', 12],
           ])
         }
+        onFocus={vi.fn()}
       />,
     );
     const tuile = (muscle: string) =>
       racine.querySelector<HTMLElement>(`[data-muscle="${muscle}"]`);
+    const nom = (muscle: string) =>
+      tuile(muscle)?.querySelector('button')?.getAttribute('aria-label');
     const compteur = (muscle: string) => tuile(muscle)?.querySelector('[data-count]')?.textContent;
 
     // Sous 6 : sans couleur, meme en cours ; le muscle actif se reconnait a son cadre.
     expect(tuile('quadriceps')?.dataset.zone).toBe('low');
     expect(compteur('quadriceps')).toBe('5,5');
-    expect(tuile('quadriceps')?.getAttribute('aria-label')).toBe(
+    expect(nom('quadriceps')).toBe(
       'Quadriceps, 5,5 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6, 0 sur 1 exercices validés, muscle actif',
     );
     // A 6 : jaune, le maintien.
     expect(tuile('pecs')?.dataset.zone).toBe('maintain');
-    expect(tuile('pecs')?.getAttribute('aria-label')).toBe(
+    expect(nom('pecs')).toBe(
       'Pectoraux, 6 séries efficaces cette semaine, maintien, progression dès 12',
     );
     // A 12 : vert, la progression.
-    expect(tuile('dos')?.dataset.zone).toBe('growth');
-    expect(compteur('dos')).toBe('12');
-    expect(tuile('dos')?.getAttribute('aria-label')).toBe(
-      'Dos, 12 séries efficaces cette semaine, en progression, 0 sur 1 exercices validés',
+    expect(tuile('dorsaux')?.dataset.zone).toBe('growth');
+    expect(compteur('dorsaux')).toBe('12');
+    expect(nom('dorsaux')).toBe(
+      'Dorsaux, 12 séries efficaces cette semaine, en progression, 0 sur 1 exercices validés',
     );
     expect(compteur('abdos')).toBe('0');
   });

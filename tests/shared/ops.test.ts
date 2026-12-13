@@ -186,8 +186,8 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
     const s = etat({ exercises: [] });
     const exercise = { id: 'gainage', name: 'Gainage' };
     applyOp(s, op('exercise.upsert', { exercise }));
-    expect(s.exercises[0]).toStrictEqual({ ...exercise, muscle: 'abdos' });
-    expect(exercise).not.toHaveProperty('muscle');
+    expect(s.exercises[0]).toStrictEqual({ ...exercise, primary: ['abdos'], secondary: [] });
+    expect(exercise).not.toHaveProperty('primary');
 
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, name: 'Planche' } }));
     applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, tracking: 'duration' } }));
@@ -195,8 +195,14 @@ describe('la bibliotheque, le catalogue et les joueurs', () => {
       id: exercise.id,
       name: 'Planche',
       tracking: 'duration',
-      muscle: 'abdos',
+      primary: ['abdos'],
+      secondary: [],
     });
+
+    // Un telephone d'avant envoie encore l'ancien muscle : il ne defait pas le classement.
+    applyOp(s, op('exercise.upsert', { exercise: { id: exercise.id, muscle: 'dos' } as never }));
+    expect(s.exercises[0]).toMatchObject({ primary: ['abdos'], secondary: [] });
+    expect(s.exercises[0]).not.toHaveProperty('muscle');
   });
 
   it('user.upsert cree ou fusionne partiellement, user.remove emporte journal et seance', () => {

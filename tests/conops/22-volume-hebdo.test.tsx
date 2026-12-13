@@ -40,7 +40,10 @@ describe('le volume de la semaine', () => {
       ],
     });
     const couche = depart.exercises.find((exercise) => exercise.id === 'developpe-couche');
-    Object.assign(couche ?? {}, { muscle: 'pecs', secondary: ['triceps', 'epaules'] });
+    Object.assign(couche ?? {}, {
+      primary: ['pecs'],
+      secondary: ['triceps', 'deltoide-anterieur'],
+    });
     serveur = await demarrerServeur(depart);
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');
@@ -55,7 +58,7 @@ describe('le volume de la semaine', () => {
     await app.clic('A');
     await app.attendre('fight');
     expect(app.texte()).toContain('progression 12–20');
-    expect(app.racine.querySelectorAll('.week-volume [data-muscle]')).toHaveLength(8);
+    expect(app.racine.querySelectorAll('.week-volume [data-muscle]')).toHaveLength(16);
     expect(tuile('.week-volume', 'pecs')?.getAttribute('aria-label')).toBe(
       "Pectoraux, 10 séries efficaces cette semaine, 3 prévues aujourd'hui, en progression",
     );
@@ -63,8 +66,8 @@ describe('le volume de la semaine', () => {
     expect(tuile('.week-volume', 'triceps')?.getAttribute('aria-label')).toBe(
       "Triceps, 5 séries efficaces cette semaine, 1,5 prévues aujourd'hui, maintien, progression dès 12",
     );
-    expect(tuile('.week-volume', 'dos')?.getAttribute('aria-label')).toBe(
-      'Dos, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
+    expect(tuile('.week-volume', 'dorsaux')?.getAttribute('aria-label')).toBe(
+      'Dorsaux, 0 séries efficaces cette semaine, insuffisant pour progresser, maintien dès 6',
     );
   });
 

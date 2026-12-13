@@ -7,7 +7,8 @@
  * le meme, et la fusion partielle d'`exercise.upsert` les reunit.
  */
 import { MACHINE_CATEGORIES, machinesOfGym } from '../../shared/machines.mjs';
-import type { Exercise, Machine, MachineCategory, UserView } from '../types';
+import { MUSCLE_FAMILIES, MUSCLES, musclesOf } from '../../shared/muscles.mjs';
+import type { Exercise, Machine, MachineCategory, Muscle, MuscleFamily, UserView } from '../types';
 import { slug } from './programs';
 import { fold, searchBy } from './search';
 import { dispatch } from './state';
@@ -55,6 +56,39 @@ export function searchCatalog(rows: CatalogRow[], query: string): CatalogRow[] {
   return searchBy(rows, query, (row) => `${row.exercise.name} ${machineText(row.machine)}`);
 }
 
+/** Les muscles dont on cherche les exercices : une case de la barre de l'arene, ou une famille. */
+export interface MuscleFocus {
+  label: string;
+  muscles: Muscle[];
+}
+
+export const focusOnMuscle = (muscle: Muscle): MuscleFocus => ({
+  label: MUSCLES[muscle].label,
+  muscles: [muscle],
+});
+
+export const focusOnFamily = (family: MuscleFamily): MuscleFocus => ({
+  label: MUSCLE_FAMILIES[family].label,
+  muscles: musclesOf(family),
+});
+
+/**
+ * La liste du catalogue, en sections : une seule sans filtre ; avec un filtre par muscle, les
+ * exercices qui le travaillent en principal, puis ceux qui le travaillent en secondaire.
+ */
+export function catalogSections(rows: CatalogRow[], filter: MuscleFocus | null) {
+  if (!filter) return [{ title: null, rows }];
+  const works = (list: Muscle[] = []) => list.some((muscle) => filter.muscles.includes(muscle));
+  const primary = rows.filter(({ exercise }) => works(exercise.primary));
+  const secondary = rows.filter(
+    ({ exercise }) => !works(exercise.primary) && works(exercise.secondary),
+  );
+  return [
+    { title: 'en principal', rows: primary },
+    { title: 'en secondaire', rows: secondary },
+  ];
+}
+
 /** Les machines qui repondent a la saisie, rangees par famille dans l'ordre des familles. */
 export function searchMachines(machines: Machine[], query: string) {
   const found = fold(query).trim() ? searchBy(machines, query, machineText) : machines;
@@ -76,9 +110,16 @@ export const exerciseIdFor = (name: string, machineId: string) => `${slug(name)}
 /**
  * L'exercice de ce nom sur cette machine : celui du catalogue s'il existe, sinon un neuf, qui
  * entre au catalogue. Un homonyme sur une autre machine lui prete ses muscles et sa mesure —
- * un curl reste un curl, sur un banc ou a la poulie. Rend son identifiant, `null` sans nom.
+ * un curl reste un curl, sur un banc ou a la poulie. Sans homonyme, il travaille en principal
+ * les muscles d'ou on l'a cherche (`muscles`, la case touchee dans la barre de l'arene). Rend
+ * son identifiant, `null` sans nom.
  */
-export function ensureExercise(catalog: Catalog, name: string, machineId: string): string | null {
+export function ensureExercise(
+  catalog: Catalog,
+  name: string,
+  machineId: string,
+  muscles: readonly Muscle[] = [],
+): string | null {
   const label = name.trim();
   if (!slug(label)) return null;
   const same = catalog.exercises.find(
@@ -88,7 +129,8 @@ export function ensureExercise(catalog: Catalog, name: string, machineId: string
   const id = exerciseIdFor(label, machineId);
   const twin = catalog.exercises.find((e) => slug(e.name) === slug(label));
   const exercise: Exercise = { id, name: label, machineId };
-  if (twin?.muscle) exercise.muscle = twin.muscle;
+  if (twin?.primary?.length) exercise.primary = twin.primary;
+  else if (muscles.length > 0) exercise.primary = [...muscles];
   if (twin?.secondary) exercise.secondary = twin.secondary;
   if (twin?.tracking) exercise.tracking = twin.tracking;
   dispatch('exercise.upsert', { exercise });

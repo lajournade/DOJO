@@ -18,7 +18,7 @@ describe('le superset', () => {
 
   beforeAll(async () => {
     const state = etat();
-    state.exercises.find((e) => e.id === 'developpe-couche')!.muscle = 'pecs';
+    state.exercises.find((e) => e.id === 'developpe-couche')!.primary = ['pecs'];
     serveur = await demarrerServeur(state);
     app = await demarrerAppareil(serveur, { localStorage: { 'dojo.user.v1': 'u-1' } });
     await app.attendre('choisis ton combat');

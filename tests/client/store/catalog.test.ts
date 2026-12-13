@@ -2,12 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   catalogRows,
+  catalogSections,
   exerciseIdFor,
+  focusOnFamily,
+  focusOnMuscle,
   gymMachines,
   machineOf,
   searchCatalog,
   searchMachines,
 } from '../../../src/store/catalog';
+import type { CatalogRow } from '../../../src/store/catalog';
 import type { AppState, Exercise } from '../../../src/types';
 import { etat, joueur, vue } from '../../support/fabrique';
 
@@ -16,9 +20,9 @@ import { etat, joueur, vue } from '../../support/fabrique';
  * recherche par nom ou par machine, et la creation d'un exercice sur sa machine.
  */
 const EXERCICES: Exercise[] = [
-  { id: 'curl-halteres', name: 'Curl biceps', muscle: 'biceps', machineId: 'dumbbells' },
-  { id: 'curl-poulie', name: 'Curl biceps', muscle: 'biceps', machineId: 'cable-tower' },
-  { id: 'tirage', name: 'Tirage vertical', muscle: 'dos', machineId: 'lat-pulldown' },
+  { id: 'curl-halteres', name: 'Curl biceps', primary: ['biceps'], machineId: 'dumbbells' },
+  { id: 'curl-poulie', name: 'Curl biceps', primary: ['biceps'], machineId: 'cable-tower' },
+  { id: 'tirage', name: 'Tirage vertical', primary: ['dorsaux'], machineId: 'lat-pulldown' },
   { id: 'ancien', name: 'Ancien exercice' },
   // Une machine d'une marque que la salle n'a pas.
   { id: 'presse-ailleurs', name: 'Presse', machineId: 'presse-hammer' },
@@ -121,8 +125,8 @@ describe('creer un exercice sur sa machine', () => {
     depart.exercises.push({
       id: 'gainage',
       name: 'Gainage',
-      muscle: 'abdos',
-      secondary: ['epaules'],
+      primary: ['abdos'],
+      secondary: ['lombaires'],
       tracking: 'duration',
       machineId: 'mat',
     });
@@ -140,19 +144,95 @@ describe('creer un exercice sur sa machine', () => {
         id: 'curl-biceps--preacher-curl-bench',
         name: 'Curl biceps',
         machineId: 'preacher-curl-bench',
-        muscle: 'biceps',
+        primary: ['biceps'],
       },
       {
         id: 'gainage--ab-bench',
         name: 'gainage',
         machineId: 'ab-bench',
-        muscle: 'abdos',
-        secondary: ['epaules'],
+        primary: ['abdos'],
+        secondary: ['lombaires'],
         tracking: 'duration',
       },
       // Sans homonyme : ni muscle ni mesure, comme tout exercice neuf.
       { id: 'hip-thrust--hip-thrust', name: 'Hip thrust', machineId: 'hip-thrust' },
     ]);
     expect(m.queue.size).toBe(3);
+  });
+
+  it("cree depuis un muscle : l'exercice le travaille en principal, sauf homonyme", async () => {
+    const m = await charger(structuredClone(catalogue()));
+    expect(m.ensureExercise(m.getView(), 'Mollets debout', 'calf-raise', ['mollets'])).toBe(
+      'mollets-debout--calf-raise',
+    );
+    // Un homonyme sait mieux : un curl reste un curl.
+    m.ensureExercise(m.getView(), 'Curl biceps', 'ez-bar', ['mollets']);
+    expect(m.getView().exercises.slice(-2)).toStrictEqual([
+      {
+        id: 'mollets-debout--calf-raise',
+        name: 'Mollets debout',
+        machineId: 'calf-raise',
+        primary: ['mollets'],
+      },
+      { id: 'curl-biceps--ez-bar', name: 'Curl biceps', machineId: 'ez-bar', primary: ['biceps'] },
+    ]);
+  });
+});
+
+describe(catalogSections, () => {
+  const rangees = (rows: CatalogRow[]) => rows.map((row) => row.exercise.id);
+  const exercices: Exercise[] = [
+    { id: 'squat', name: 'Squat', primary: ['quadriceps', 'fessiers'], secondary: ['lombaires'] },
+    { id: 'hip-thrust', name: 'Hip thrust', primary: ['fessiers'], secondary: ['ischios'] },
+    { id: 'rdl', name: 'Souleve roumain', primary: ['ischios', 'fessiers'], secondary: [] },
+    { id: 'leg-curl', name: 'Leg curl', primary: ['ischios'] },
+    { id: 'curl', name: 'Curl' },
+  ];
+  const lignes: CatalogRow[] = exercices.map((exercise) => ({ exercise, machine: null }));
+
+  it('sans filtre, une seule section : tout le catalogue', () => {
+    const [tous, ...reste] = catalogSections(lignes, null);
+    expect(tous.title).toBeNull();
+    expect(rangees(tous.rows)).toHaveLength(5);
+    expect(reste).toStrictEqual([]);
+  });
+
+  it('un muscle : ceux qui le travaillent en principal, puis en secondaire', () => {
+    const [principal, secondaire] = catalogSections(lignes, {
+      label: 'Ischio-jambiers',
+      muscles: ['ischios'],
+    });
+    expect(principal.title).toBe('en principal');
+    expect(rangees(principal.rows)).toStrictEqual(['rdl', 'leg-curl']);
+    expect(secondaire.title).toBe('en secondaire');
+    expect(rangees(secondaire.rows)).toStrictEqual(['hip-thrust']);
+  });
+
+  it("une famille : un exercice principal sur l'un de ses muscles n'est pas repete en secondaire", () => {
+    const [principal, secondaire] = catalogSections(lignes, {
+      label: 'Dos',
+      muscles: ['dorsaux', 'trapezes', 'lombaires'],
+    });
+    expect(rangees(principal.rows)).toStrictEqual([]);
+    expect(rangees(secondaire.rows)).toStrictEqual(['squat']);
+    const [jambes, aucun] = catalogSections(lignes, {
+      label: 'Jambes',
+      muscles: ['quadriceps', 'ischios', 'fessiers'],
+    });
+    expect(rangees(jambes.rows)).toStrictEqual(['squat', 'hip-thrust', 'rdl', 'leg-curl']);
+    expect(aucun.rows).toStrictEqual([]);
+  });
+});
+
+describe(focusOnFamily, () => {
+  it('nomme le muscle ou la famille, et en donne les muscles', () => {
+    expect(focusOnMuscle('deltoide-posterieur')).toStrictEqual({
+      label: 'Deltoïde postérieur',
+      muscles: ['deltoide-posterieur'],
+    });
+    expect(focusOnFamily('epaules')).toStrictEqual({
+      label: 'Épaules',
+      muscles: ['deltoide-anterieur', 'deltoide-lateral', 'deltoide-posterieur'],
+    });
   });
 });

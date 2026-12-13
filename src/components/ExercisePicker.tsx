@@ -4,39 +4,58 @@
  * (`searchCatalog`) : ni la casse, ni les accents, ni l'ordre des mots, ni une faute de frappe
  * n'empechent de retrouver un exercice, par son nom ou par sa machine (« curl poulie »).
  *
+ * Ouvert depuis la barre des muscles (`focus`), il ne montre que les exercices qui travaillent
+ * le muscle ou la famille touches : en principal d'abord, puis en secondaire. Le filtre se
+ * retire d'une touche, pour revenir au catalogue entier.
+ *
  * Un nom que le catalogue n'a pas sur la bonne machine se cree : `+ creer` demande alors sur
  * quelle machine il se joue — deux extensions triceps ne se chargent pas pareil a la poulie
- * seule et a la double poulie. Sert au remplacement et a l'ajout dans l'arene, a la seance
- * libre, a la reprise et a l'editeur de programme.
+ * seule et a la double poulie. Cree depuis un muscle, il le travaille en principal. Sert au
+ * remplacement et a l'ajout dans l'arene, a la seance libre, a la reprise et a l'editeur de
+ * programme.
  */
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
   catalogRows,
+  catalogSections,
   ensureExercise,
   gymMachines,
   searchCatalog,
   searchMachines,
 } from '../store/catalog';
+import type { MuscleFocus } from '../store/catalog';
 import type { UserView } from '../types';
 import { HeaderButton } from './Buttons';
-import { MachineTag, MuscleLegend, MuscleTags } from './CatalogTags';
+import { MuscleLegend } from './CatalogTags';
+import { ExerciseRow, FilterChip } from './ExerciseRow';
 
 type Catalog = Pick<UserView, 'exercises' | 'machines' | 'gyms' | 'user'>;
 
-interface Props {
+export interface ExercisePickerProps {
   catalog: Catalog;
   /** Le titre de l'ecran, court et sans accent (Press Start 2P) : remplacer, ajouter… */
   title: string;
   /** L'exercice deja en place, signale dans la liste. */
   currentId?: string;
+  /** Les muscles dont on cherche les exercices (la barre des muscles de l'arene). */
+  focus?: MuscleFocus;
   onPick: (exerciseId: string) => void;
   onClose: () => void;
 }
 
-export function ExercisePicker({ catalog, title, currentId, onPick, onClose }: Props) {
+export function ExercisePicker({
+  catalog,
+  title,
+  currentId,
+  focus,
+  onPick,
+  onClose,
+}: ExercisePickerProps) {
   const [query, setQuery] = useState('');
+  // Le filtre par muscle se retire d'une touche : le catalogue entier revient.
+  const [filter, setFilter] = useState(focus ?? null);
   // Le nom a creer : la liste cede la place au choix de sa machine.
   const [creating, setCreating] = useState<string | null>(null);
 
@@ -52,6 +71,8 @@ export function ExercisePicker({ catalog, title, currentId, onPick, onClose }: P
           catalog={catalog}
           title={title}
           currentId={currentId}
+          filter={filter}
+          onClearFilter={() => setFilter(null)}
           query={query}
           onQuery={setQuery}
           onPick={onPick}
@@ -64,7 +85,9 @@ export function ExercisePicker({ catalog, title, currentId, onPick, onClose }: P
           name={creating}
           onBack={() => setCreating(null)}
           onPick={(machineId) => {
-            const id = ensureExercise(catalog, creating, machineId);
+            // Cree depuis un muscle, l'exercice le travaille ; une famille entiere ne dit rien.
+            const muscles = filter?.muscles.length === 1 ? filter.muscles : [];
+            const id = ensureExercise(catalog, creating, machineId, muscles);
             if (id) onPick(id);
           }}
         />
@@ -139,6 +162,8 @@ function ExerciseList({
   catalog,
   title,
   currentId,
+  filter,
+  onClearFilter,
   query,
   onQuery,
   onPick,
@@ -148,6 +173,8 @@ function ExerciseList({
   catalog: Catalog;
   title: string;
   currentId?: string;
+  filter: MuscleFocus | null;
+  onClearFilter: () => void;
   query: string;
   onQuery: (q: string) => void;
   onPick: (exerciseId: string) => void;
@@ -155,7 +182,8 @@ function ExerciseList({
   onClose: () => void;
 }) {
   const rows = useMemo(() => catalogRows(catalog), [catalog]);
-  const found = searchCatalog(rows, query);
+  const sections = catalogSections(searchCatalog(rows, query), filter);
+  const found = sections.flatMap((section) => section.rows);
   const name = query.trim();
 
   return (
@@ -180,40 +208,34 @@ function ExerciseList({
         </p>
         <MuscleLegend />
       </div>
-      <ul aria-label="exercices" className="grid gap-1.5">
-        {found.map(({ exercise, machine }) => {
-          const current = exercise.id === currentId;
-          return (
-            <li key={exercise.id}>
-              <button
-                type="button"
-                data-exercise-id={exercise.id}
-                aria-current={current || undefined}
-                onClick={() => onPick(exercise.id)}
-                className={`bevel-sm keycap w-full p-2.5 text-left ${current ? 'bg-ink-3' : 'bg-ink-2'}`}
-              >
-                <span className="flex items-start gap-2">
-                  <span className="min-w-0 flex-1 text-p2 font-bold uppercase leading-6 text-bone">
-                    {exercise.name}
-                  </span>
-                  {current && (
-                    <span className="label-text shrink-0 bg-impact px-1.5 text-p1 leading-6 text-line">
-                      actuel
-                    </span>
-                  )}
-                </span>
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <MachineTag machine={machine} />
-                  <MuscleTags exercise={exercise} />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {filter && <FilterChip filter={filter} onClear={onClearFilter} />}
+      {sections.map(
+        (section) =>
+          section.rows.length > 0 && (
+            <section key={section.title ?? 'tous'} className="mb-3">
+              {section.title && (
+                <h2 className="label-text mb-1.5 text-p1 uppercase text-impact">{section.title}</h2>
+              )}
+              <ul aria-label={section.title ?? 'exercices'} className="grid gap-1.5">
+                {section.rows.map((row) => (
+                  <ExerciseRow
+                    key={row.exercise.id}
+                    row={row}
+                    current={row.exercise.id === currentId}
+                    onPick={onPick}
+                  />
+                ))}
+              </ul>
+            </section>
+          ),
+      )}
       {found.length === 0 && (
         <p className="label-text py-3 text-p2 text-ash">
-          {name ? 'Aucun exercice ne répond.' : 'Le catalogue est vide.'}
+          {name
+            ? 'Aucun exercice ne répond.'
+            : filter
+              ? `Aucun exercice ne travaille : ${filter.label.toLowerCase()}. Tapez un nom pour le créer.`
+              : 'Le catalogue est vide.'}
         </p>
       )}
       {name && (

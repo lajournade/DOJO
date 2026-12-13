@@ -8,8 +8,8 @@
  * l'echec, une serie ne fait presque plus rien. Les poids ci-dessous traduisent cette
  * tendance des etudes : une heuristique a ajuster, pas un coefficient scientifique.
  *
- * Une serie compte pour une sur le muscle principal de l'exercice et pour une demie sur
- * chacun de ses muscles secondaires (`shared/muscles.mjs`). Trois paliers par muscle et par
+ * Une serie compte pour une sur chacun des muscles principaux de l'exercice et pour une demie
+ * sur chacun de ses muscles secondaires (`shared/muscles.mjs`). Trois paliers par muscle et par
  * semaine : sous 6 series efficaces, le volume ne suffit pas a progresser ; de 6 a 12, il
  * maintient ; a partir de 12, il fait progresser — jusqu'a 20, au-dela le surplus ne rapporte
  * plus guere. Rien n'est jamais rouge : moins de series, c'est un choix possible, pas un
@@ -57,10 +57,12 @@ export function setWeight(entry: SetEntry, timed: boolean, workWeight: number): 
 
 export type Volume = ReadonlyMap<Muscle, number>;
 
-/** Ajoute `sets` series sur le muscle principal de l'exercice, et sa part sur les secondaires. */
+/** Ajoute `sets` series sur chaque muscle principal de l'exercice, et sa part sur les secondaires. */
 function credit(volume: Map<Muscle, number>, exercise: Exercise | undefined, sets: number) {
-  if (!exercise?.muscle || sets <= 0) return;
-  volume.set(exercise.muscle, (volume.get(exercise.muscle) ?? 0) + sets);
+  if (!exercise || sets <= 0) return;
+  for (const muscle of exercise.primary ?? []) {
+    volume.set(muscle, (volume.get(muscle) ?? 0) + sets);
+  }
   for (const muscle of exercise.secondary ?? []) {
     volume.set(muscle, (volume.get(muscle) ?? 0) + sets * SECONDARY_SHARE);
   }

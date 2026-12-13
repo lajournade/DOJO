@@ -142,10 +142,39 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   vertical…) ne disaient pas quel muscle reçoit le travail, et c'est par muscle que se compte
   le volume d'hypertrophie. Chaque exercice a un muscle principal (une série y compte pour une)
   et des secondaires (une demie). Huit muscles, pour que la barre de l'arène garde ses huit
-  tuiles et ses pictogrammes ; les mollets, absents du catalogue, n'y sont pas. Les champs
+  tuiles et ses pictogrammes ; les mollets, absents du catalogue, n'y sont pas (revu depuis :
+  seize muscles, voir plus bas). Les champs
   `muscle` et `secondary` sont plats sur l'exercice, pour que la fusion partielle
   d'`exercise.upsert` reste simple. Les pictogrammes s'écrivent en clair (`#` et `.`), comme
   les combattants, plutôt qu'en masques hexadécimaux.
+- **Seize muscles en six familles, plusieurs principaux par exercice.** Les huit muscles
+  confondaient ce qu'un programme doit distinguer : un dos travaillé en largeur (dorsaux) ou en
+  épaisseur (trapèzes), l'avant de l'épaule (sollicité par chaque développé) et son côté ou son
+  arrière (qu'il faut isoler), les fessiers et les ischios. Un muscle principal unique comptait
+  le squat pour les seuls quadriceps. Un exercice porte désormais `primary` et `secondary`, deux
+  listes ; une série compte pour une sur chaque principal. La table a été revue exercice par
+  exercice ; un secondaire n'y figure que s'il reçoit un vrai stimulus (lombaires sous un squat
+  barre, oui ; poigne d'un rowing, non), pour ne pas gonfler les compteurs. Les obliques restent
+  dans les abdominaux : aucun exercice du catalogue ne les isole. Adducteurs et mollets entrent,
+  faute de quoi leurs machines (Hip Adductor, Calf Raise) n'auraient nulle part où compter.
+- **La barre garde ses huit colonnes, sur deux rangées.** Seize cases en une rangée feraient
+  22 px de large ; deux rangées de huit gardent la largeur d'avant (une touche au pouce), et les
+  familles tombent juste : pectoraux, dos, épaules, tronc (1 + 3 + 3 + 1), puis bras et jambes
+  (3 + 5). Chaque famille a un en-tête (pictogramme et nom) qui couvre ses colonnes ; une famille
+  d'un seul muscle n'y garde que le pictogramme, sa case le nomme. Les pictogrammes passent aux
+  familles (six), à l'échelle 1 dans les en-têtes. La barre prend une cinquantaine de pixels de
+  plus ; la zone qui défile en dessous les absorbe.
+- **Une couleur par famille dans le catalogue, plus par muscle.** Seize couleurs ne se
+  distingueraient plus ; la pastille dit la famille, son libellé (`DELT AV`, `TRAPÈZES`) le muscle.
+- **Toucher un muscle cherche ses exercices, et les ajoute.** C'est la demande de l'utilisateur :
+  la barre devient une entrée du catalogue, filtré sur le muscle (ou la famille, par son en-tête),
+  en principal puis en secondaire. Le geste ajoute en fin de séance, comme `+ exercice` — pas de
+  remplacement, qui garde sa touche. Un exercice créé depuis un seul muscle le travaille en
+  principal ; depuis une famille, il ne prend rien (une famille ne dit pas quel muscle).
+- **Le reclassement écrase l'ancien muscle, pas les muscles déjà fins.** Un exercice sous l'ancienne
+  forme (`muscle`) prend la table revue — c'est le but de la passe ; sous la forme courante, ses
+  muscles priment sur la table, comme avant. L'état d'origine est archivé une fois
+  (`sport-before-muscles.json`).
 - **Le volume se compte en séries efficaces, pas en tonnage ni en densité.** Le tonnage
   avantage les charges lourdes et les exercices polyarticulaires, alors que l'hypertrophie est à
   peu près la même entre 6 et 30 répétitions près de l'échec. Les poids (0,75 / 1 / 0,5, 0 à
