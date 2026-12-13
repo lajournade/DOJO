@@ -70,10 +70,10 @@ describe('le profil du joueur', () => {
 
   it('choisit sa salle, et voit les marques qui l’equipent', async () => {
     expect(app.element('aucune').getAttribute('aria-pressed')).toBe('true');
-    expect(app.texte()).not.toContain('Matrix');
+    expect(app.texte()).not.toContain('Technogym');
     await app.clic('Basic-Fit');
     expect(app.element('Basic-Fit').getAttribute('aria-pressed')).toBe('true');
-    expect(app.texte()).toContain('Matrix · Technogym');
+    expect(app.texte()).toContain('Technogym');
     await app.attendreSynchro();
     expect((await ludo())?.gymId).toBe('basic-fit');
     await app.clic('aucune');

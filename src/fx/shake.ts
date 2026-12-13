@@ -19,8 +19,9 @@ export function useShake() {
   const props = {
     className: state.intensity ? 'shaking' : undefined,
     style: { '--shake': state.intensity } satisfies CSSProperties,
-    key: state.key,
   };
 
-  return { shake, props };
+  // La cle change a chaque coup, pour rejouer l'animation : elle se pose directement sur
+  // l'element (`key={key}`). Etalee avec les props, React avertit dans la console.
+  return { shake, key: state.key, props };
 }

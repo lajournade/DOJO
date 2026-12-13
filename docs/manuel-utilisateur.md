@@ -74,7 +74,7 @@ programmes.
 - **Thème** : `bleu` ou `rose` change les couleurs de l'application pour vous seul. Le choix vous
   suit d'un téléphone à l'autre.
 - **Salle** : `Basic-Fit` ou `aucune`. Les marques qui équipent la salle s'affichent dessous
-  (Matrix · Technogym) ; le catalogue ne vous propose alors que leurs machines, et le matériel
+  (Technogym) ; le catalogue ne vous propose alors que leurs machines, et le matériel
   sans marque (barres, haltères, bancs, tapis). Sans salle, toutes les machines.
 - **Programmes** : votre programme en cours, seul. Touchez sa carte (`›`) pour ouvrir la
   bibliothèque ([§ 14](#14-les-programmes)) et en changer. Choisir un programme là-bas vous ramène ici ; le dojo

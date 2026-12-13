@@ -380,7 +380,7 @@ partager un nom ; chacun garde son historique, sa progression et ses records. Un
 change le mouvement reste un autre nom (le développé incliné n'est pas le développé couché).
 
 Trois tables dans l'état (`shared/machines.mjs`) : les **salles** (`gyms`) et les marques qui les
-équipent — Basic-Fit : Matrix et Technogym —, les **machines** (`machines`), chacune avec le nom
+équipent — Basic-Fit : Technogym —, les **machines** (`machines`), chacune avec le nom
 qu'on lit dessus (en anglais, pour la reconnaître en salle), ses autres noms, sa marque et sa
 famille (guidées, à disques, câbles, racks et poids libres, cardio), et pour chaque exercice son
 `machineId`. Le matériel banal (barres, haltères, bancs, tapis) n'a pas de marque : on le trouve

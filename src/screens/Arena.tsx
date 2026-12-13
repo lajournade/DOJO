@@ -75,7 +75,7 @@ export function Arena() {
   const [showHistory, setShowHistory] = useState(false);
   // Le catalogue plein ecran, ouvert pour remplacer l'exercice en cours ou en ajouter un.
   const [picker, setPicker] = useState<'replace' | 'add' | null>(null);
-  const { shake, props: shakeProps } = useShake();
+  const { shake, key: shakeKey, props: shakeProps } = useShake();
   const breath = useFrame(2, 2.5);
   // L'arene se redessine a chaque image : le volume de la semaine ne se recalcule qu'au
   // changement du journal ou de la seance. Celle-ci y entre serie apres serie.
@@ -254,6 +254,7 @@ export function Arena() {
 
   return (
     <div
+      key={shakeKey}
       {...shakeProps}
       className={`${shakeProps.className ?? ''} flex h-dvh flex-col overflow-hidden bg-ink`}
     >

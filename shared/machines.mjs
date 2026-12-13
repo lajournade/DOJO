@@ -24,7 +24,7 @@ export const MACHINE_CATEGORIES = {
 };
 
 /** La marque des machines Basic-Fit. */
-const MATRIX = 'Matrix';
+const TECHNOGYM = 'Technogym';
 
 /**
  * @param {MachineCategory} category
@@ -37,7 +37,7 @@ const family = (category, brand, rows) =>
 
 /** Le parc d'un club Basic-Fit, tel qu'on le trouve couramment. */
 export const MACHINES = [
-  ...family('selectorized', MATRIX, [
+  ...family('selectorized', TECHNOGYM, [
     ['chest-press', 'Chest Press'],
     ['pec-fly-rear-delt', 'Pec Fly / Rear Delt', 'Pec Deck'],
     ['shoulder-press', 'Shoulder Press'],
@@ -61,7 +61,7 @@ export const MACHINES = [
     ['back-extension', 'Back Extension', 'Lower Back'],
     ['rotary-torso', 'Rotary Torso'],
   ]),
-  ...family('plate', MATRIX, [
+  ...family('plate', TECHNOGYM, [
     ['hack-squat', 'Hack Squat'],
     ['leg-press-45', 'Leg Press 45°'],
     ['hip-thrust', 'Hip Thrust'],
@@ -78,7 +78,7 @@ export const MACHINES = [
     ['standing-calf-raise', 'Standing Calf Raise'],
     ['seated-dip', 'Seated Dip'],
   ]),
-  ...family('cable', MATRIX, [
+  ...family('cable', TECHNOGYM, [
     [
       'cable-crossover',
       'Cable Crossover',
@@ -103,7 +103,7 @@ export const MACHINES = [
     ['ez-bar', 'EZ Bar', 'barre EZ'],
     ['mat', 'Mat', 'tapis, sol'],
   ]),
-  ...family('cardio', MATRIX, [
+  ...family('cardio', TECHNOGYM, [
     ['treadmill', 'Treadmill', 'tapis de course'],
     ['cross-trainer', 'Cross Trainer', 'Elliptical'],
     ['upright-bike', 'Upright Bike'],
@@ -117,7 +117,7 @@ export const MACHINES = [
 
 /** Les salles connues, et les marques qui les equipent. */
 /** @type {Gym[]} */
-export const GYMS = [{ id: 'basic-fit', name: 'Basic-Fit', brands: [MATRIX, 'Technogym'] }];
+export const GYMS = [{ id: 'basic-fit', name: 'Basic-Fit', brands: [TECHNOGYM] }];
 
 /**
  * Le catalogue d'avant les machines, ramene a des noms simples : chaque exercice joue y trouve

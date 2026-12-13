@@ -253,13 +253,13 @@ describe('le fichier d’état', () => {
       expect(JSON.parse(await readFile(archive, 'utf8'))).toStrictEqual(avant);
 
       expect(state.gyms).toStrictEqual([
-        { id: 'basic-fit', name: 'Basic-Fit', brands: ['Matrix', 'Technogym'] },
+        { id: 'basic-fit', name: 'Basic-Fit', brands: ['Technogym'] },
       ]);
       expect(state.machines.find((m: { id: string }) => m.id === 'lat-pulldown')).toStrictEqual({
         id: 'lat-pulldown',
         name: 'Lat Pulldown',
         aka: 'Lat Machine',
-        brand: 'Matrix',
+        brand: 'Technogym',
         category: 'selectorized',
       });
       // Les joueurs deja la vont a la salle connue.

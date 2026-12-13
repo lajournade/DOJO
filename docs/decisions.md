@@ -189,7 +189,7 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   connue). Le joueur choisit sa salle par `user.upsert` (`gymId`), sans nouvelle opération.
 - **Le matériel banal n'a pas de marque.** Barres, haltères, bancs, racks et tapis portent
   `brand: null` : présents dans toute salle, ils restent proposés quelle que soit la marque. Les
-  machines de la liste Basic-Fit sont rangées chez Matrix ; Basic-Fit déclare Matrix et Technogym.
+  machines de la liste Basic-Fit sont des Technogym, la seule marque que déclare Basic-Fit.
 - **Les noms des machines restent ceux qu'on lit dessus, en anglais**, avec leurs autres noms en
   recherche (`aka` : « Lat Machine », « haltères », « poulie »). C'est ce qui permet de reconnaître
   la machine en salle.
