@@ -7,16 +7,14 @@
  * une charge quand elle change.
  */
 import type { Exercise, Program, ProgramItem } from '../types';
+import { fold } from './search';
 
 /** Ce que pre-remplit un exercice neuf : 8 a 12 repetitions, deux en reserve. */
 export const ITEM_DEFAULTS = { repMin: 8, repMax: 12, rir: 2 } as const;
 
 /** Identifiant lisible et stable derive du nom, aligne sur celui de l'import du classeur. */
 export function slug(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replaceAll(/[\u0300-\u036F]/gu, '')
-    .toLowerCase()
+  return fold(text)
     .replaceAll(/[^a-z0-9]+/gu, '-')
     .replaceAll(/^-|-$/gu, '')
     .slice(0, 48);

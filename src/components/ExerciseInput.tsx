@@ -3,12 +3,13 @@
  * valide. Un nom vide ne fait rien — c'est la meme chose qu'annuler. Sert au remplacement
  * dans l'arene (le titre devient la cellule) et a l'ajout depuis la carte.
  */
+import { ExerciseNameField } from './ExerciseNameField';
 
 interface Props {
   value: string;
   /** Les noms du catalogue, proposes en completion. */
   names: string[];
-  /** Identifiant du `<datalist>` : a distinguer si deux cellules cohabitent a l'ecran. */
+  /** Identifiant des propositions : a distinguer si deux cellules cohabitent a l'ecran. */
   listId?: string;
   onChange: (v: string) => void;
   onCancel: () => void;
@@ -26,28 +27,18 @@ export function ExerciseInput({
   const submit = () => (value.trim() ? onSubmit() : onCancel());
   return (
     <div className="bevel-sm flex min-w-0 flex-1 items-center gap-2 bg-ink-2 p-2">
-      <input
+      <ExerciseNameField
         autoFocus
-        list={listId}
         value={value}
-        aria-label="nom de l'exercice"
-        placeholder="nom de l'exercice"
-        enterKeyHint="done"
-        autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
+        names={names}
+        listId={listId}
+        variant="cell"
+        onChange={onChange}
         onKeyDown={(e) => {
           if (e.key === 'Enter') submit();
           if (e.key === 'Escape') onCancel();
         }}
-        className="min-w-0 flex-1 bg-transparent text-p2 font-bold uppercase text-bone outline-none placeholder:text-ash/50"
       />
-      <datalist id={listId}>
-        {names.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </datalist>
       <button
         type="button"
         onClick={submit}

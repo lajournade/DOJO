@@ -36,7 +36,9 @@ describe('ConOps 18 — la séance libre', () => {
   }
   async function add(name: string, first = false, timed = false) {
     if (!first) await app.clic('Ajouter un exercice');
-    const input = first ? 'input[list="exercices"]' : 'input[list="exercices-carte"]';
+    const input = first
+      ? 'input[aria-controls="exercices"]'
+      : 'input[aria-controls="exercices-carte"]';
     await app.saisir(input, name);
     await app.touche(input, 'Enter');
     if (timed) {
@@ -143,9 +145,11 @@ describe('ConOps 18 — la séance libre', () => {
     it('revient à un exercice déjà joué, ou annule sa dernière série', async () => {
       await boot();
       // Une saisie commencee puis annulee laisse la cellule vide.
-      await app.saisir('input[list="exercices"]', 'Tractions');
+      await app.saisir('input[aria-controls="exercices"]', 'Tractions');
       await app.cliquer('[aria-label="annuler"]');
-      expect(app.racine.querySelector<HTMLInputElement>('input[list="exercices"]')?.value).toBe('');
+      expect(
+        app.racine.querySelector<HTMLInputElement>('input[aria-controls="exercices"]')?.value,
+      ).toBe('');
       await add('Dips', true);
       await app.valider(2);
       await add('Curl libre');

@@ -41,12 +41,12 @@ describe('remplacer un exercice en cours de seance', () => {
 
   it("un nom vide ou l'echappement annule, le titre reste un titre", async () => {
     await app.clic('remplacer');
-    expect(app.racine.querySelector('input[list="exercices"]')).not.toBeNull();
-    await app.touche('input[list="exercices"]', 'Enter');
-    expect(app.racine.querySelector('input[list="exercices"]')).toBeNull();
+    expect(app.racine.querySelector('input[aria-controls="exercices"]')).not.toBeNull();
+    await app.touche('input[aria-controls="exercices"]', 'Enter');
+    expect(app.racine.querySelector('input[aria-controls="exercices"]')).toBeNull();
     await app.clic('remplacer');
-    await app.touche('input[list="exercices"]', 'Escape');
-    expect(app.racine.querySelector('input[list="exercices"]')).toBeNull();
+    await app.touche('input[aria-controls="exercices"]', 'Escape');
+    expect(app.racine.querySelector('input[aria-controls="exercices"]')).toBeNull();
     await app.clic('remplacer');
     await app.clic('✕');
     expect(app.texte()).toContain('Squat barre');
@@ -55,7 +55,7 @@ describe('remplacer un exercice en cours de seance', () => {
   it('un nom nouveau garde le compteur et entre au catalogue', async () => {
     await app.appuyer('augmenter'); // 0 → 2,5 kg : le compteur porte une valeur a garder
     await app.clic('remplacer');
-    await app.saisir('input[list="exercices"]', 'Curl biceps');
+    await app.saisir('input[aria-controls="exercices"]', 'Curl biceps');
     await app.clic('✓');
     await app.attendre('Curl biceps');
     expect(app.racine.querySelector('[data-muscle][aria-current]')).toBeNull();
@@ -76,8 +76,8 @@ describe('remplacer un exercice en cours de seance', () => {
 
   it("un exercice connu ramene ses series et sa charge de l'historique", async () => {
     await app.clic('remplacer');
-    await app.saisir('input[list="exercices"]', 'presse a cuisses');
-    await app.touche('input[list="exercices"]', 'Enter');
+    await app.saisir('input[aria-controls="exercices"]', 'presse a cuisses');
+    await app.touche('input[aria-controls="exercices"]', 'Enter');
     await app.attendre('Presse à cuisses');
     expect(
       app.racine.querySelector('[data-muscle="quadriceps"][aria-current] [data-status="active"]'),
@@ -94,9 +94,25 @@ describe('remplacer un exercice en cours de seance', () => {
     });
   });
 
+  it('retrouve un exercice sans majuscules, sans accents, dans le desordre et avec une faute', async () => {
+    await app.clic('remplacer');
+    const champ = 'input[aria-controls="exercices"]';
+    const propositions = () =>
+      [...app.racine.querySelectorAll('#exercices:not([hidden]) button')].map((b) => b.textContent);
+    await app.saisir(champ, 'cuises PRESSE');
+    expect(propositions()).toStrictEqual(['Presse à cuisses']);
+    await app.cliquer('#exercices button');
+    expect(app.racine.querySelector<HTMLInputElement>(champ)?.value).toBe('Presse à cuisses');
+    expect(propositions()).toStrictEqual([]);
+    await app.saisir(champ, 'squat');
+    expect(propositions()).toStrictEqual(['Squat barre']);
+    await app.touche(champ, 'Escape');
+    expect(app.racine.querySelector(champ)).toBeNull();
+  });
+
   it('remplacer par le meme exercice ne change rien', async () => {
     await app.clic('remplacer');
-    await app.saisir('input[list="exercices"]', 'Presse à cuisses');
+    await app.saisir('input[aria-controls="exercices"]', 'Presse à cuisses');
     await app.clic('✓');
     expect(app.texte()).toContain('série 1 sur 4');
     await app.valider();

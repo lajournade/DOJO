@@ -274,8 +274,11 @@ fini, `en cours`, `entamé` sur ce qu'on a laissé en route, et le compte des ex
 
 ### La machine ne se libérera pas : remplacer [05]
 
-**remplacer** transforme le titre de l'exercice en champ de saisie : tapez un nom, la liste du
-catalogue le complète, puis `✓` (ou Entrée). `✕` ou Échap annule.
+**remplacer** transforme le titre de l'exercice en champ de saisie : tapez un nom, les exercices du
+catalogue qui y répondent s'affichent dessous — touchez-en un pour remplir le champ — puis `✓` (ou
+Entrée). `✕` ou Échap annule. Inutile de soigner la saisie : « developpe », « COUCHE dev » ou
+« devlope » retrouvent « Développé couché ». Il en va de même partout où l'on nomme un exercice
+(carte, séance libre, éditeur de programme).
 
 <p>
   <img src="manuel/13-remplacer.png" width="260" alt="Le titre de l'exercice devenu champ de saisie, avec les boutons valider et annuler">

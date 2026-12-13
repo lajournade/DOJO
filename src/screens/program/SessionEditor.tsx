@@ -4,6 +4,7 @@
  */
 import { KeyButton, PrimaryButton } from '../../components/Buttons';
 import { Fragment, useState } from 'react';
+import { ExerciseNameField } from '../../components/ExerciseNameField';
 import { confirmAction } from '../../fx/confirm';
 import { blankItem, slug } from '../../store/programs';
 import type { ProgramItem, ProgramSession, Tracking } from '../../types';
@@ -107,14 +108,6 @@ export function SessionEditor({
         />
       </Field>
 
-      <datalist id="exercices">
-        {names.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </datalist>
-
       {draft.items.map((item, index) => (
         <Fragment key={item.id}>
           {/* Le lien se pose entre deux lignes, la ou il agit. */}
@@ -138,16 +131,15 @@ export function SessionEditor({
 
           <div className="bevel-sm bg-ink-2 p-3">
             <div className="flex items-center gap-2">
-              <input
+              <ExerciseNameField
                 value={labels[item.id] ?? ''}
-                list="exercices"
-                aria-label="nom de l'exercice"
-                placeholder="nom de l'exercice"
-                onChange={(e) => {
-                  setLabels({ ...labels, [item.id]: e.target.value });
-                  setTypes({ ...types, [item.id]: resolveTrackingName(e.target.value) });
+                names={names}
+                listId={`exercices-${item.id}`}
+                variant="editor"
+                onChange={(value) => {
+                  setLabels({ ...labels, [item.id]: value });
+                  setTypes({ ...types, [item.id]: resolveTrackingName(value) });
                 }}
-                className="min-w-0 flex-1 bg-transparent font-bold text-bone outline-none placeholder:text-ash/50"
               />
               <IconButton label="monter l'exercice" onClick={() => move(index, -1)}>
                 ↑

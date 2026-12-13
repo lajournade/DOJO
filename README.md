@@ -356,7 +356,9 @@ côté : `terminer` clôt la séance avec ce qui a été joué.
 
 Et si la machine ne se libérera pas, `remplacer` met un autre exercice à sa place — pour
 cette séance seulement, le programme n'en sait rien. Le titre devient une cellule : on y
-tape un nom, le catalogue le complète. Un exercice déjà joué ramène son nombre de séries et
+tape un nom, le catalogue le complète. La recherche est floue : ni majuscules, ni accents,
+ni ordre des mots ne comptent, et une faute de frappe passe (« cuises presse » trouve
+« Presse à cuisses ») — la même dans l'éditeur de programme. Un exercice déjà joué ramène son nombre de séries et
 sa charge de l'historique ; un nom nouveau garde ce qui était au compteur, à corriger à la
 main, et entre au catalogue pour être proposé la prochaine fois.
 

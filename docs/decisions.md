@@ -122,6 +122,14 @@ commit cités ; les règles qui en découlent sont dans `CLAUDE.md`.
   iPhone 12 Pro) ; en tête de la liste, elles se lisent en arrivant et cèdent la place au
   défilement.
 
+- **La complétion d'un nom d'exercice est maison, et floue** (`src/store/search.ts`,
+  `ExerciseNameField`). Le `<datalist>` natif ne retrouvait pas « Développé » tapé « developpe » :
+  sa comparaison dépend du navigateur et ignore au mieux la casse, jamais les accents. La recherche
+  replie casse et accents (la forme de `slug`), accepte les mots dans le désordre, place un début de
+  mot avant un milieu de mot, et tolère une faute (deux au-delà de six lettres, aucune sous quatre :
+  au-dessous, tout ressemblerait à tout). Un choix remplit le champ sans valider : `✓` reste le geste
+  qui engage.
+
 ## Conseils et volume
 
 - **L'hypertrophie est la seule référence.** Les familles de programme (force, hypertrophie,

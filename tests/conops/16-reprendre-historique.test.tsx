@@ -61,7 +61,7 @@ describe('compléter la dernière séance du jour depuis le journal', () => {
 
   it('ajoute un exercice puis clôture en remplaçant le journal', async () => {
     await app.clic('+ exercice');
-    await app.saisir('input[list="exercices"]', 'Dips');
+    await app.saisir('input[aria-controls="exercices"]', 'Dips');
     await app.clic('✓');
     await app.attendre('Dips');
     await app.valider();
@@ -134,10 +134,10 @@ describe('revenir sur la dernière série d’une reprise, puis la clôturer', (
 
   it('ouvre puis annule la saisie d’un exercice à ajouter', async () => {
     await app.clic('+ exercice');
-    await app.saisir('input[list="exercices"]', 'Dips');
+    await app.saisir('input[aria-controls="exercices"]', 'Dips');
     await app.cliquer('[aria-label="annuler"]');
     await app.attendre('+ exercice');
-    expect(app.racine.querySelector('input[list="exercices"]')).toBeNull();
+    expect(app.racine.querySelector('input[aria-controls="exercices"]')).toBeNull();
   });
 
   it('revient au journal sans rien clôturer', async () => {

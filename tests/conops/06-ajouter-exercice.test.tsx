@@ -41,8 +41,8 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('exos →');
     await app.attendre('restants');
     await app.clic('exercice');
-    await app.saisir('input[list="exercices-carte"]', 'dips');
-    await app.touche('input[list="exercices-carte"]', 'Enter');
+    await app.saisir('input[aria-controls="exercices-carte"]', 'dips');
+    await app.touche('input[aria-controls="exercices-carte"]', 'Enter');
     await app.attendre('exo 3/3');
     expect(app.texte()).toContain('Dips');
     expect(app.texte()).toContain('série 1 sur 2');
@@ -63,7 +63,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.attendre('restants');
     expect(app.texte()).toContain('entamé'); // Le squat, laisse a sa deuxieme serie
     await app.clic('exercice');
-    await app.saisir('input[list="exercices-carte"]', 'Soulevé de terre');
+    await app.saisir('input[aria-controls="exercices-carte"]', 'Soulevé de terre');
     await app.clic('✓');
     await app.attendre('exo 4/4');
     expect(app.texte()).toContain('Soulevé de terre');
@@ -96,7 +96,7 @@ describe('ajouter un exercice depuis la carte', () => {
     await app.clic('exercice');
     await app.clic('✓');
     expect(app.texte()).toContain('restants');
-    expect(app.racine.querySelector('input[list="exercices-carte"]')).toBeNull();
+    expect(app.racine.querySelector('input[aria-controls="exercices-carte"]')).toBeNull();
     await app.clic('← retour');
   });
 

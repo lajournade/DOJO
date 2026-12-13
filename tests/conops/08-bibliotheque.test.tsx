@@ -58,7 +58,7 @@ describe('la bibliotheque de programmes', () => {
     await app.attendre('nom de la séance');
     expect(app.champ('nom de la séance').value).toBe('Séance A');
     const noms = () =>
-      [...app.racine.querySelectorAll<HTMLInputElement>('input[list="exercices"]')].map(
+      [...app.racine.querySelectorAll<HTMLInputElement>('input[aria-autocomplete="list"]')].map(
         (n) => n.value,
       );
     expect(noms()).toHaveLength(1);
@@ -66,17 +66,17 @@ describe('la bibliotheque de programmes', () => {
     expect(app.champ('rep max').value).toBe('12');
 
     await app.saisirChamp('nom de la séance', 'Poussée');
-    await app.saisir('input[list="exercices"]', 'Squat barre');
+    await app.saisir('input[aria-autocomplete="list"]', 'Squat barre');
     await app.clic('+ ajouter un exercice');
     await app.clic('+ ajouter un exercice');
     await app.attendre(() => noms().length === 3);
     // Un inconnu, avec ses propres valeurs et un conseil ; puis un connu.
-    await app.saisir('input[list="exercices"]', 'Curl marteau', 1);
+    await app.saisir('input[aria-autocomplete="list"]', 'Curl marteau', 1);
     await app.saisirChamp('séries', '4', 1);
     await app.saisirChamp('rep min', '6', 1);
     await app.saisirChamp('rir max', '3', 1);
     await app.saisir('textarea', 'coude fixe', 1);
-    await app.saisir('input[list="exercices"]', 'Dips', 2);
+    await app.saisir('input[aria-autocomplete="list"]', 'Dips', 2);
 
     // Les dips remontent d'un cran ; le premier rang, lui, ne bouge pas.
     await app.clicNieme('↑', 2);
@@ -138,7 +138,7 @@ describe('la bibliotheque de programmes', () => {
     await app.clic('A');
     await app.attendre('nom de la séance');
     await app.clicNieme('✕', 2);
-    expect(app.racine.querySelectorAll('input[list="exercices"]')).toHaveLength(2);
+    expect(app.racine.querySelectorAll('input[aria-autocomplete="list"]')).toHaveLength(2);
     await app.clic('+ ajouter un exercice');
     await app.clic('enregistrer');
     await app.attendre('2 exercices');
